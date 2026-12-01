@@ -1,0 +1,48 @@
+public import Coder
+public import HTTP
+import Parser
+import RFC_3986
+public import RFC_9110
+import Serializer
+
+extension HTTP.Query.Field {
+
+    public struct Optional: Sendable {
+
+        public let name: Swift.String
+
+        public init(_ name: Swift.String) {
+            self.name = name
+        }
+    }
+}
+
+extension HTTP.Query.Field.Optional: Parsing, Serializing, Coding {
+
+    public typealias Input = HTTP.Router.Request
+
+    public typealias Output = Wrapped?
+
+    public typealias Buffer = HTTP.Router.Request
+
+    public typealias Failure = HTTP.Router.Error
+
+    public typealias Body = Never
+
+    public borrowing func parse(_ input: inout Input) throws(Failure) -> Wrapped? {
+        let name = self.name
+        guard
+            let (_, query) = input.target.remaining,
+            let query,
+            query.parameters.contains(where: { HTTP.Target.decoded($0.key) == name })
+        else {
+            return nil
+        }
+        return try HTTP.Query.Field<Wrapped>(name).parse(&input)
+    }
+
+    public func serialize(_ output: Wrapped?, into buffer: inout Buffer) throws(Failure) {
+        guard let output else { return }
+        try HTTP.Query.Field<Wrapped>(name).serialize(output, into: &buffer)
+    }
+}

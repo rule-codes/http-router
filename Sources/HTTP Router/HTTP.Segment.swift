@@ -1,0 +1,99 @@
+public import Coder
+public import HTTP
+import Parser
+import RFC_3986
+public import RFC_9110
+import Serializer
+
+extension HTTP {
+
+    public struct Segment: Sendable, Hashable {
+
+        public let value: Swift.String
+
+        public init(_ value: Swift.String) {
+            self.value = value
+        }
+    }
+}
+
+extension HTTP.Segment: Parsing, Serializing, Coding {
+
+    public typealias Input = HTTP.Router.Request
+
+    public typealias Output = Void
+
+    public typealias Buffer = HTTP.Router.Request
+
+    public typealias Failure = HTTP.Router.Error
+
+    public typealias Body = Never
+
+    public borrowing func parse(_ input: inout Input) throws(Failure) {
+        guard try input.target.segment() == value else {
+            throw .mismatch
+        }
+        try input.target.drop()
+    }
+
+    public func serialize(_ output: Void, into buffer: inout Buffer) throws(Failure) {
+        try buffer.target.append(value)
+    }
+}
+
+extension HTTP.Target {
+
+    var remaining: (path: IETF.RFC.`3986`.URI.Path, query: IETF.RFC.`3986`.URI.Query?)? {
+        switch self {
+        case .origin(let path, let query):
+            return (path, query)
+
+        case .resource(let uri):
+            guard let path = uri.path else { return nil }
+            return (path, uri.query)
+
+        case .authority, .asterisk:
+            return nil
+        }
+    }
+
+    func segment() throws(HTTP.Router.Error) -> Swift.String {
+        guard let segment = remaining?.path.firstSegment else {
+            throw .mismatch
+        }
+        return Self.decoded(segment)
+    }
+
+    mutating func drop() throws(HTTP.Router.Error) {
+        guard let (path, query) = remaining else { throw .mismatch }
+        self = try .relative(Array(path.segments.dropFirst()), isAbsolute: path.isAbsolute, query: query)
+    }
+
+    mutating func append(_ segment: Swift.String) throws(HTTP.Router.Error) {
+        let (path, query) = remaining ?? ([] as IETF.RFC.`3986`.URI.Path, nil)
+        let encoded = Self.encoded(segment, allowing: .pathSegment)
+        self = try .relative(path.segments + [encoded], isAbsolute: true, query: query)
+    }
+
+    static func relative(
+        _ segments: [Swift.String],
+        isAbsolute: Bool,
+        query: IETF.RFC.`3986`.URI.Query?
+    ) throws(HTTP.Router.Error) -> Self {
+        let path: IETF.RFC.`3986`.URI.Path
+        do throws(IETF.RFC.`3986`.URI.Path.Error) {
+            path = try IETF.RFC.`3986`.URI.Path(segments: segments, isAbsolute: isAbsolute)
+        } catch {
+            throw .unprintable
+        }
+        return .origin(path: path, query: query)
+    }
+
+    static func decoded(_ raw: Swift.String) -> Swift.String {
+        Swift.String(decoding: IETF.RFC.`3986`.percentDecode(Array(raw.utf8)), as: UTF8.self)
+    }
+
+    static func encoded(_ value: Swift.String, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
+        Swift.String(decoding: IETF.RFC.`3986`.percentEncode(Array(value.utf8), allowing: allowed), as: UTF8.self)
+    }
+}

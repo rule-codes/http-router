@@ -1,0 +1,189 @@
+// swift-tools-version: 6.4
+
+import PackageDescription
+
+let package = Package(
+    name: "http-router",
+    platforms: [
+        .macOS(.v27),
+        .iOS(.v27),
+        .tvOS(.v27),
+        .watchOS(.v27),
+        .visionOS(.v27),
+    ],
+    products: [
+        .library(
+            name: "HTTP",
+            targets: ["HTTP"]
+        ),
+        .library(
+            name: "HTTP Router",
+            targets: ["HTTP Router"]
+        ),
+        .library(
+            name: "HTTP Reply",
+            targets: ["HTTP Reply"]
+        ),
+        .library(
+            name: "HTTP Router Foundation Integration",
+            targets: ["HTTP Router Foundation Integration"]
+        ),
+        .library(
+            name: "HTTP Router Sitemap",
+            targets: ["HTTP Router Sitemap"]
+        ),
+    ],
+    traits: [
+        .trait(name: "Foundation", description: "Codable JSON bodies through swift-json's Foundation integration"),
+        .trait(name: "Sitemap", description: "A router's routes as a sitemap of swift-sitemaps-org-sitemap"),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/checkpoint", branch: "main"),
+        .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Checkpoint", "Optic", "Skip", "Byte", "Operation", "Map"]),
+        .package(url: "https://github.com/rule-codes/either", branch: "main"),
+        .package(url: "https://github.com/rule-codes/operation", branch: "main"),
+        .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Coproduct"]),
+        .package(url: "https://github.com/rule-codes/parser", branch: "main"),
+        .package(url: "https://github.com/rule-codes/serializer", branch: "main"),
+        .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
+        .package(url: "https://github.com/rule-codes/interface", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
+        .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(url: "https://github.com/rule-codes/sitemaps-org-sitemap", branch: "main"),
+    ],
+    targets: [
+        .target(
+            name: "HTTP",
+            dependencies: [
+                .product(name: "RFC 9110", package: "ietf-rfc-9110")
+            ]
+        ),
+        .target(
+            name: "HTTP Router",
+            dependencies: [
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Checkpoint", package: "checkpoint"),
+                .product(name: "Coder", package: "coder"),
+                .target(name: "HTTP"),
+                .product(name: "Operation", package: "operation"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "RFC 6265", package: "ietf-rfc-6265"),
+                .product(name: "RFC 6750", package: "ietf-rfc-6750"),
+                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Serializer", package: "serializer"),
+            ]
+        ),
+        .target(
+            name: "HTTP Router Foundation Integration",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "JSON Foundation Integration", package: "json"),
+            ]
+        ),
+        .target(
+            name: "HTTP Router Sitemap",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Sitemap", package: "sitemaps-org-sitemap"),
+                .product(name: "Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
+            ]
+        ),
+        .target(
+            name: "HTTP Reply",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Checkpoint", package: "checkpoint"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Either", package: "either"),
+                .target(name: "HTTP"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Serializer", package: "serializer"),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Router Tests",
+            dependencies: [
+                .product(name: "Parser", package: "parser"),
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["Foundation"])),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Checkpoint", package: "checkpoint"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Either", package: "either"),
+                .target(name: "HTTP"),
+                .product(name: "Operation", package: "operation"),
+                .product(name: "Optic", package: "optic"),
+                .product(name: "Prism Macro", package: "optic"),
+                .product(name: "Case Macro", package: "optic"),
+                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "RFC 6265", package: "ietf-rfc-6265"),
+                .product(name: "RFC 6750", package: "ietf-rfc-6750"),
+                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Serializer", package: "serializer"),
+                .product(name: "Interface Macro", package: "interface"),
+                .product(name: "Tagged", package: "tagged"),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Router Sitemap Tests",
+            dependencies: [
+                .target(name: "HTTP Router Sitemap", condition: .when(traits: ["Sitemap"])),
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Serializer", package: "serializer"),
+                .product(name: "Sitemap", package: "sitemaps-org-sitemap"),
+                .product(name: "Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Reply Tests",
+            dependencies: [
+                .target(name: "HTTP Reply"),
+                .target(name: "HTTP Router"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Either", package: "either"),
+                .target(name: "HTTP"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Serializer", package: "serializer"),
+                .product(name: "Tagged", package: "tagged"),
+            ]
+        ),
+    ],
+    swiftLanguageModes: [.v6]
+)
+
+for target in package.targets where ![.system, .binary, .plugin, .macro].contains(target.type) {
+    target.swiftSettings =
+        (target.swiftSettings ?? []) + [
+            .strictMemorySafety(),
+            .enableUpcomingFeature("ExistentialAny"),
+            .enableUpcomingFeature("InternalImportsByDefault"),
+            .enableUpcomingFeature("MemberImportVisibility"),
+            .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+            .enableUpcomingFeature("InferIsolatedConformances"),
+            .enableExperimentalFeature("Lifetimes"),
+            .treatAllWarnings(as: .error),
+        ]
+}
