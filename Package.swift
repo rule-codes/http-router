@@ -136,7 +136,7 @@ let package = Package(
                 .product(name: "RFC 6750", package: "ietf-rfc-6750"),
                 .product(name: "RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
-                .product(name: "Interface Macro", package: "interface"),
+                .product(name: "Interface", package: "interface"),
                 .product(name: "Tagged", package: "tagged"),
             ]
         ),

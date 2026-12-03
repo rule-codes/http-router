@@ -4,7 +4,7 @@ import Coder
 import Either
 import HTTP
 import HTTP_Router
-import Interface_Macro
+import Interface
 import Operation
 import Optic
 import Parser
