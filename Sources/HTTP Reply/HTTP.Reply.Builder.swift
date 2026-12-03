@@ -70,7 +70,7 @@ extension HTTP.Reply.Builder {
     public static func buildPartialBlock<First: Coding, Second: Coding>(
         accumulated first: First,
         next second: Second
-    ) -> Coder::OneOf.Two<First, Second>
+    ) -> OneOf.Coder.Two<First, Second>
     where
         First.Input == HTTP.Router.Response,
         First.Buffer == HTTP.Router.Response,

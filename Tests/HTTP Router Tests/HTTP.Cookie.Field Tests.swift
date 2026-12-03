@@ -21,7 +21,7 @@ extension Session: HTTP.Routable {
             .post
             HTTP.Segment("refresh")
             HTTP.Segment.End()
-            Coder::OneOf.Two(
+            OneOf.Coder.Two(
                 HTTP.Body.Coded(UTF8Text()),
                 HTTP.Cookie.Field("refresh_token", UTF8Text()),
                 absent: HTTP.Router.Error.mismatch
