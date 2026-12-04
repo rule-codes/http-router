@@ -31,10 +31,13 @@
                 switch output {
                 case .home(let language):
                     buffer.target = HTTP.Target(unchecked: language.map { "/\($0)" } ?? "/")
+
                 case .item(let language, let name):
                     buffer.target = HTTP.Target(unchecked: (language.map { "/\($0)" } ?? "") + "/items/\(name)")
+
                 case .search(let text):
                     buffer.target = HTTP.Target(unchecked: "/search?q=\(text)&page=1")
+
                 case .elsewhere:
                     buffer.target = HTTP.Target(unchecked: "https://elsewhere.example/")
                 }
