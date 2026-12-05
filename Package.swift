@@ -55,7 +55,11 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-5322", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
-        .package(url: "https://github.com/rule-codes/sitemaps-org-sitemap", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/sitemaps-org-sitemap",
+            branch: "main",
+            traits: [.defaults, .trait(name: "BCP47", condition: .when(traits: ["Sitemap"]))]
+        ),
     ],
     targets: [
         .target(
