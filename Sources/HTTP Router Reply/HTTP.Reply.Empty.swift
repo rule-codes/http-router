@@ -4,7 +4,7 @@
     public import HTTP
     public import HTTP_Router
     import Parser
-    public import RFC_9110
+    public import IETF_RFC_9110
     import Serializer
 
     extension HTTP.Reply {

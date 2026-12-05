@@ -3,7 +3,7 @@
     public import HTTP
     public import HTTP_Router
     public import Parser
-    public import RFC_9110
+    public import IETF_RFC_9110
     public import Serializer
 
     extension HTTP.Message.Response where Content == [Byte] {

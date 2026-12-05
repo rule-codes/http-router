@@ -2,11 +2,11 @@
     public import Coder
     public import HTTP
     public import HTTP_Router
-    public import RFC_3986
-    public import RFC_9110
-    public import Sitemap_Language_Alternates
+    public import IETF_RFC_3986
+    public import IETF_RFC_9110
+    public import Sitemaps_Sitemap_Language_Alternates
 
-    extension Sitemap.URLSet {
+    extension Sitemaps.Sitemap.URLSet {
 
         public init<Router: Coding>(
             _ entries: some Swift.Sequence<HTTP.Sitemap.Entry<Router.Output>>,
@@ -17,9 +17,9 @@
             Router.Buffer == HTTP.Router.Request,
             Router.Failure == HTTP.Router.Error
         {
-            var urls: [Sitemap.URL] = []
+            var urls: [Sitemaps.Sitemap.URL] = []
             for entry in entries {
-                urls.append(try Sitemap.URL(entry, router: router, base: base))
+                urls.append(try Sitemaps.Sitemap.URL(entry, router: router, base: base))
             }
             do throws(Sitemap.Limit.Error) {
                 try self.init(urls)

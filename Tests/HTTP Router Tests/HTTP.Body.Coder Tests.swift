@@ -2,7 +2,7 @@ import Byte
 import Coder
 import HTTP
 import HTTP_Router
-import RFC_9110
+import IETF_RFC_9110
 import Testing
 
 struct UTF8Text: HTTP.Body.Coder.`Protocol` {

@@ -1,10 +1,11 @@
-public import RFC_9110
+public import IETF_RFC_5322
+public import IETF_RFC_9110
 
 public enum HTTP {}
 
 extension HTTP {
     public typealias Authentication = IETF.RFC.`9110`.Authentication
-    public typealias Date = IETF.RFC.`9110`.Date
+    public typealias Date = IETF.RFC.`5322`.DateTime
     public typealias Field = IETF.RFC.`9110`.Field
     public typealias MediaType = IETF.RFC.`9110`.MediaType
     public typealias Message = IETF.RFC.`9110`.Message

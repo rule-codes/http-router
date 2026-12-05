@@ -6,7 +6,7 @@
     public import HTTP_Router
     public import JSON
     public import JSON_Foundation_Integration
-    public import RFC_9110
+    public import IETF_RFC_9110
 
     extension HTTP.Body {
 

@@ -2,11 +2,11 @@
     public import Coder
     public import HTTP
     public import HTTP_Router
-    public import RFC_3986
-    public import RFC_9110
-    public import Sitemap
+    public import IETF_RFC_3986
+    public import IETF_RFC_9110
+    public import Sitemaps_Sitemap
 
-    extension Sitemap.Location {
+    extension Sitemaps.Sitemap.Location {
 
         public init<Router: Coding>(
             _ route: borrowing Router.Output,

@@ -2,8 +2,8 @@
     import HTTP
     import HTTP_Router
     import HTTP_Router_Sitemap
-    import RFC_3986
-    import Sitemap_Language_Alternates
+    import IETF_RFC_3986
+    import Sitemaps_Sitemap_Language_Alternates
     import Testing
 
     @Suite
@@ -13,19 +13,19 @@
 
         @Test
         func `a route is located at the base followed by its target`() throws {
-            let location = try Sitemap.Location(Page.item(language: "nl", name: "lamp"), router: Page.Router(), base: Self.base)
+            let location = try Sitemaps.Sitemap.Location(Page.item(language: "nl", name: "lamp"), router: Page.Router(), base: Self.base)
             #expect(location.description == "https://example.com/nl/items/lamp")
         }
 
         @Test
         func `a route whose target is the root path is located at the base as given`() throws {
-            let location = try Sitemap.Location(Page.home(language: nil), router: Page.Router(), base: Self.base)
+            let location = try Sitemaps.Sitemap.Location(Page.home(language: nil), router: Page.Router(), base: Self.base)
             #expect(location.description == "https://example.com")
         }
 
         @Test
         func `a query is kept and escaped when written`() throws {
-            let set = try Sitemap.URLSet([HTTP.Sitemap.Entry(Page.search("law"))], router: Page.Router(), base: Self.base)
+            let set = try Sitemaps.Sitemap.URLSet([HTTP.Sitemap.Entry(Page.search("law"))], router: Page.Router(), base: Self.base)
             #expect(set.urls.map(\.location.description) == ["https://example.com/search?q=law&page=1"])
             #expect(String(decoding: set.bytes, as: UTF8.self).contains("<loc>https://example.com/search?q=law&amp;page=1</loc>"))
         }
@@ -33,22 +33,22 @@
         @Test
         func `a route that prints no origin-form target is refused`() {
             #expect(throws: HTTP.Sitemap.Error.route(.unprintable)) {
-                try Sitemap.Location(Page.elsewhere, router: Page.Router(), base: Self.base)
+                try Sitemaps.Sitemap.Location(Page.elsewhere, router: Page.Router(), base: Self.base)
             }
         }
 
         @Test
         func `no entries are refused with the protocol's limit`() {
             #expect(throws: HTTP.Sitemap.Error.limit(.entries(0))) {
-                try Sitemap.URLSet([HTTP.Sitemap.Entry<Page>](), router: Page.Router(), base: Self.base)
+                try Sitemaps.Sitemap.URLSet([HTTP.Sitemap.Entry<Page>](), router: Page.Router(), base: Self.base)
             }
         }
 
         @Test
         func `entries are written in order, each with its date and its alternates as routes of the same router`() throws {
-            let modified = try Sitemap.Datetime("2026-11-30")
-            let languages: [BCP47.Tag: Page] = [.nl: .item(language: nil, name: "lamp"), .en: .item(language: "en", name: "lamp")]
-            let set = try Sitemap.URLSet(
+            let modified = try Sitemaps.Sitemap.Datetime("2026-11-30")
+            let languages: [IETF.BCP.`47`.Tag: Page] = [.nl: .item(language: nil, name: "lamp"), .en: .item(language: "en", name: "lamp")]
+            let set = try Sitemaps.Sitemap.URLSet(
                 [
                     HTTP.Sitemap.Entry(Page.home(language: nil)),
                     HTTP.Sitemap.Entry(

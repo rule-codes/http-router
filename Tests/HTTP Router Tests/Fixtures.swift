@@ -9,8 +9,8 @@ import Operation
 import Optic
 import Parser
 import Optic_Prism_Macro
-import RFC_3986
-import RFC_9110
+import IETF_RFC_3986
+import IETF_RFC_9110
 import Serializer
 
 func bytes(_ text: String) -> [Byte] {

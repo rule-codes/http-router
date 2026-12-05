@@ -52,6 +52,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-5322", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/sitemaps-org-sitemap", branch: "main"),
@@ -60,7 +61,8 @@ let package = Package(
         .target(
             name: "HTTP",
             dependencies: [
-                .product(name: "RFC 9110", package: "ietf-rfc-9110")
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
             ]
         ),
         .target(
@@ -72,10 +74,10 @@ let package = Package(
                 .target(name: "HTTP"),
                 .product(name: "Operation", package: "operation"),
                 .product(name: "Parser", package: "parser"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "RFC 6265", package: "ietf-rfc-6265"),
-                .product(name: "RFC 6750", package: "ietf-rfc-6750"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
+                .product(name: "IETF RFC 6750", package: "ietf-rfc-6750"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
             ]
         ),
@@ -86,7 +88,7 @@ let package = Package(
                 .target(name: "HTTP"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "JSON Foundation Integration", package: "json"),
             ]
@@ -97,10 +99,10 @@ let package = Package(
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP"),
                 .product(name: "Coder", package: "coder"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "Sitemap", package: "sitemaps-org-sitemap"),
-                .product(name: "Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Sitemaps Sitemap", package: "sitemaps-org-sitemap"),
+                .product(name: "Sitemaps Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
             ]
         ),
         .target(
@@ -113,7 +115,7 @@ let package = Package(
                 .product(name: "Either", package: "either"),
                 .target(name: "HTTP"),
                 .product(name: "Parser", package: "parser"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
             ]
         ),
@@ -132,10 +134,10 @@ let package = Package(
                 .product(name: "Optic", package: "optic"),
                 .product(name: "Optic Prism Macro", package: "optic"),
                 .product(name: "Optic Case Macro", package: "optic"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "RFC 6265", package: "ietf-rfc-6265"),
-                .product(name: "RFC 6750", package: "ietf-rfc-6750"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
+                .product(name: "IETF RFC 6750", package: "ietf-rfc-6750"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Tagged", package: "tagged"),
@@ -149,11 +151,11 @@ let package = Package(
                 .target(name: "HTTP"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Parser", package: "parser"),
-                .product(name: "RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
-                .product(name: "Sitemap", package: "sitemaps-org-sitemap"),
-                .product(name: "Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
+                .product(name: "Sitemaps Sitemap", package: "sitemaps-org-sitemap"),
+                .product(name: "Sitemaps Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
             ]
         ),
         .testTarget(
@@ -166,7 +168,7 @@ let package = Package(
                 .product(name: "Either", package: "either"),
                 .target(name: "HTTP"),
                 .product(name: "Parser", package: "parser"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Tagged", package: "tagged"),
             ]

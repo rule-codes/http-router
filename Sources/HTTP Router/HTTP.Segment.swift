@@ -1,8 +1,8 @@
 public import Coder
 public import HTTP
 import Parser
-import RFC_3986
-public import RFC_9110
+import IETF_RFC_3986
+public import IETF_RFC_9110
 import Serializer
 
 extension HTTP {
@@ -82,7 +82,7 @@ extension HTTP.Target {
     ) throws(HTTP.Router.Error) -> Self {
         let path: IETF.RFC.`3986`.URI.Path
         do throws(IETF.RFC.`3986`.URI.Path.Error) {
-            path = try IETF.RFC.`3986`.URI.Path(segments: segments, isAbsolute: isAbsolute)
+            path = try IETF.RFC.`3986`.URI.Path.init(segments: segments, root: isAbsolute ? .rooted : .unrooted)
         } catch {
             throw .unprintable
         }

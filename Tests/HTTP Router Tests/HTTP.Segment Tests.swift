@@ -4,8 +4,8 @@ import HTTP_Router
 import Interface
 import Operation
 import Optic
-import RFC_3986
-import RFC_9110
+import IETF_RFC_3986
+import IETF_RFC_9110
 import Testing
 
 @Interface

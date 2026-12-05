@@ -1,8 +1,8 @@
 public import Coder
 public import HTTP
 import Parser
-import RFC_3986
-public import RFC_9110
+import IETF_RFC_3986
+public import IETF_RFC_9110
 import Serializer
 
 extension HTTP.Query {

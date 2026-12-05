@@ -2,11 +2,11 @@
     public import Coder
     public import HTTP
     public import HTTP_Router
-    public import RFC_3986
-    public import RFC_9110
-    public import Sitemap_Language_Alternates
+    public import IETF_RFC_3986
+    public import IETF_RFC_9110
+    public import Sitemaps_Sitemap_Language_Alternates
 
-    extension Sitemap.URL {
+    extension Sitemaps.Sitemap.URL {
 
         public init<Router: Coding>(
             _ entry: HTTP.Sitemap.Entry<Router.Output>,
@@ -17,16 +17,16 @@
             Router.Buffer == HTTP.Router.Request,
             Router.Failure == HTTP.Router.Error
         {
-            var alternates: [BCP47.Tag: Sitemap.Location] = [:]
+            var alternates: [IETF.BCP.`47`.Tag: Sitemaps.Sitemap.Location] = [:]
             for (language, route) in entry.alternates {
-                alternates[language] = try Sitemap.Location(route, router: router, base: base)
+                alternates[language] = try Sitemaps.Sitemap.Location(route, router: router, base: base)
             }
-            var fallback: Sitemap.Location?
+            var fallback: Sitemaps.Sitemap.Location?
             if let route = entry.default {
-                fallback = try Sitemap.Location(route, router: router, base: base)
+                fallback = try Sitemaps.Sitemap.Location(route, router: router, base: base)
             }
             self.init(
-                try Sitemap.Location(entry.route, router: router, base: base),
+                try Sitemaps.Sitemap.Location(entry.route, router: router, base: base),
                 modified: entry.modified,
                 alternates: alternates,
                 default: fallback

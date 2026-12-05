@@ -1,7 +1,7 @@
 public import Byte
 public import Checkpoint
 public import HTTP
-public import RFC_9110
+public import IETF_RFC_9110
 
 extension HTTP.Message.Response: @retroactive Checkpoint.`Protocol` where Content == [Byte] {
 

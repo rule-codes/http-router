@@ -2,7 +2,7 @@ public import Byte
 public import Coder
 public import HTTP
 import Parser
-public import RFC_9110
+public import IETF_RFC_9110
 import Serializer
 
 extension HTTP {
