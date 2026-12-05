@@ -35,7 +35,7 @@ extension HTTP.Body.Coded: Parsing, Serializing, Coding {
         }
         let expected = Coder.contentType
         if let declared = input.headers[.contentType].first {
-            guard declared.rawValue.lowercased().hasPrefix("\(expected.type)/\(expected.subtype)".lowercased()) else {
+            guard declared.text.lowercased().hasPrefix("\(expected.type)/\(expected.subtype)".lowercased()) else {
                 throw .mismatch
             }
         }

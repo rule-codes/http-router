@@ -31,7 +31,7 @@ extension HTTP.Bearer: Parsing, Serializing, Coding {
         }
         let bearer: IETF.RFC.`6750`.Bearer
         do throws(IETF.RFC.`6750`.Bearer.Error) {
-            bearer = try IETF.RFC.`6750`.Bearer.parse(from: value.rawValue)
+            bearer = try IETF.RFC.`6750`.Bearer.parse(from: value.text)
         } catch {
             throw .mismatch
         }

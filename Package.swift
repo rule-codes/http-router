@@ -21,8 +21,8 @@ let package = Package(
             targets: ["HTTP Router"]
         ),
         .library(
-            name: "HTTP Reply",
-            targets: ["HTTP Reply"]
+            name: "HTTP Router Reply",
+            targets: ["HTTP Router Reply"]
         ),
         .library(
             name: "HTTP Router Foundation Integration",
@@ -34,7 +34,8 @@ let package = Package(
         ),
     ],
     traits: [
-        .trait(name: "Foundation", description: "Codable JSON bodies through swift-json's Foundation integration"),
+        .trait(name: "JSON", description: "HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"),
+        .trait(name: "Either", description: "HTTP Router Reply: a router's responses as replies, each an Either of a refusal and a success"),
         .trait(name: "Sitemap", description: "A router's routes as a sitemap of swift-sitemaps-org-sitemap"),
     ],
     dependencies: [
@@ -103,7 +104,7 @@ let package = Package(
             ]
         ),
         .target(
-            name: "HTTP Reply",
+            name: "HTTP Router Reply",
             dependencies: [
                 .target(name: "HTTP Router"),
                 .product(name: "Byte", package: "byte"),
@@ -121,7 +122,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Parser", package: "parser"),
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["Foundation"])),
+                .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["JSON"])),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Coder", package: "coder"),
@@ -156,9 +157,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "HTTP Reply Tests",
+            name: "HTTP Router Reply Tests",
             dependencies: [
-                .target(name: "HTTP Reply"),
+                .target(name: "HTTP Router Reply"),
                 .target(name: "HTTP Router"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),

@@ -12,24 +12,35 @@ import Optic_Prism_Macro
 import RFC_3986
 import RFC_9110
 import Serializer
-public import Tagged
 
 func bytes(_ text: String) -> [Byte] {
     text.utf8.map(Byte.init(bitPattern:))
 }
 
-enum Text {}
+/// A word of a fixture route: any text, read and printed as itself.
+struct Word: LosslessStringConvertible, Hashable, Sendable {
+    let description: String
 
-typealias Word = Tagged<Text, String>
+    init(_ description: String) {
+        self.description = description
+    }
+}
 
-enum Size {}
+/// A limit of a fixture route: an integer, read and printed in decimal.
+struct Limit: LosslessStringConvertible, Hashable, Sendable {
+    let value: Int
 
-typealias Limit = Tagged<Size, Int>
+    init(_ value: Int) {
+        self.value = value
+    }
 
-extension Tagged: @retroactive LosslessStringConvertible where Underlying: LosslessStringConvertible {
-    public init?(_ description: String) {
-        guard let underlying = Underlying(description) else { return nil }
-        self.init(underlying)
+    init?(_ description: String) {
+        guard let value = Int(description) else { return nil }
+        self.init(value)
+    }
+
+    var description: String {
+        value.description
     }
 }
 

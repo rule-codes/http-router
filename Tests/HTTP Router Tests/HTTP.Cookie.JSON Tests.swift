@@ -7,7 +7,7 @@ import RFC_3986
 import RFC_9110
 import Testing
 
-#if Foundation
+#if JSON
     import HTTP_Router_Foundation_Integration
 #endif
 
@@ -20,7 +20,7 @@ enum Tokens: Equatable, Sendable {
     case refresh(String)
 }
 
-#if Foundation
+#if JSON
     extension Tokens: HTTP.Routable {
 
         static var router: some HTTP.Router.`Protocol`<Tokens> {
@@ -51,7 +51,7 @@ enum Tokens: Equatable, Sendable {
     }
 
     @Suite
-    struct `HTTP.Cookie JSON Tests` {
+    struct `HTTP.Cookie.JSON Tests` {
 
         static let jwt = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJwYXJpdHkifQ.AQID"
 

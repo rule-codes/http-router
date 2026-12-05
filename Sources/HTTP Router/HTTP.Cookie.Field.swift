@@ -37,7 +37,7 @@ extension HTTP.Cookie.Field: Parsing, Serializing, Coding {
         let name = self.name
         let pairs = input.headers
             .filter { $0.name == .cookie }
-            .flatMap { IETF.RFC.`6265`.Cookie.parse(skippingInvalidPairs: $0.value.rawValue).pairs }
+            .flatMap { IETF.RFC.`6265`.Cookie.parse(skippingInvalidPairs: $0.value.text).pairs }
         guard let pair = pairs.first(where: { $0.name == name }) else {
             throw .mismatch
         }
@@ -67,7 +67,7 @@ extension HTTP.Cookie.Field: Parsing, Serializing, Coding {
         do throws(IETF.RFC.`9110`.Field.Error) {
             field = IETF.RFC.`9110`.Field(
                 name: .cookie,
-                value: try IETF.RFC.`9110`.Field.Value(existing.map { "\($0.value.rawValue); \(pair.serialized)" } ?? pair.serialized)
+                value: try IETF.RFC.`9110`.Field.Value(existing.map { "\($0.value.text); \(pair.serialized)" } ?? pair.serialized)
             )
         } catch {
             throw .unprintable

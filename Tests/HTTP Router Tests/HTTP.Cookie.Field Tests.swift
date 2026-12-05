@@ -4,6 +4,7 @@ import Coder
 import HTTP
 import HTTP_Router
 import RFC_3986
+import RFC_6265
 import RFC_9110
 import Testing
 
@@ -59,7 +60,7 @@ struct `HTTP.Cookie.Field Tests` {
         #expect(throws: HTTP.Router.Error.unprintable) {
             try HTTP.Cookie.Field("refresh_token", UTF8Text()).serialize("a; injected=1", into: &request)
         }
-        #expect(request.headers.first { $0.name.rawValue.lowercased() == "cookie" } == nil)
+        #expect(request.headers.first { $0.name == .cookie } == nil)
     }
 
     @Test
