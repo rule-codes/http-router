@@ -19,12 +19,12 @@ struct Items: Items.Interface {
 extension Items: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.show.prism, Call.cases.show.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.show.prism, Call.cases.show.fold, absent: .mismatch) {
             .get
             HTTP.Segment("items")
             HTTP.Segment.Value<Limit>().map(to: { Items.Show.Input($0) }, from: { $0.limit })
         }
-        Coder::Case(Call.cases.rename.prism, Call.cases.rename.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.rename.prism, Call.cases.rename.fold, absent: .mismatch) {
             .post
             HTTP.Segment("items")
             HTTP.Segment("rename")
@@ -104,7 +104,7 @@ struct Pages: Pages.Interface {
 extension Pages: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.list.prism, Call.cases.list.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.list.prism, Call.cases.list.fold, absent: .mismatch) {
             .get
             HTTP.Segment("pages")
             HTTP.Query.Field<Limit>("size", default: Limit(10)).map(to: { Pages.List.Input($0) }, from: { $0.limit })

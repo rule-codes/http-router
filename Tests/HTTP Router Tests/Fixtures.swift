@@ -8,7 +8,7 @@ import Interface
 import Operation
 import Optic
 import Parser
-import Prism_Macro
+import Optic_Prism_Macro
 import RFC_3986
 import RFC_9110
 import Serializer
@@ -62,12 +62,12 @@ struct Fixture: Fixture.Interface {
 extension Fixture: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.echo.prism, Call.cases.echo.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.echo.prism, Call.cases.echo.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/echo")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Fixture.Echo.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.shout.prism, Call.cases.shout.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.shout.prism, Call.cases.shout.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/shout")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Fixture.Shout.Input($0) }, from: { $0.word }))
@@ -85,7 +85,7 @@ struct Single: Single.Interface {
 extension Single: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.respond.prism, Call.cases.respond.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.respond.prism, Call.cases.respond.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/respond")
             HTTP.Content(Swift.String.Coder.Lossless<Limit>().map(to: { Single.Respond.Input($0) }, from: { $0.limit }))
@@ -104,12 +104,12 @@ struct Committed: Committed.Interface {
 extension Committed: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.count.prism, Call.cases.count.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.count.prism, Call.cases.count.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/same")
             HTTP.Content(Swift.String.Coder.Lossless<Limit>().map(to: { Committed.Count.Input($0) }, from: { $0.limit }))
         }
-        Coder::Case(Call.cases.name.prism, Call.cases.name.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.name.prism, Call.cases.name.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/same")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Committed.Name.Input($0) }, from: { $0.word }))
@@ -162,7 +162,7 @@ extension Owned.Token {
 extension Owned: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.consume.prism, Call.cases.consume.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.consume.prism, Call.cases.consume.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/consume")
             HTTP.Content<HTTP.Router.Request, Owned.Token.Coder>(Owned.Token.Coder())
@@ -182,10 +182,10 @@ struct Linear: Linear.Interface {
 extension Linear: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.owned, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.owned, absent: .mismatch) {
             Owned.router
         }
-        Coder::Case(Call.cases.single, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.single, absent: .mismatch) {
             Single.router
         }
     }
@@ -201,7 +201,7 @@ struct Leaf: Leaf.Interface {
 extension Leaf: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.op.prism, Call.cases.op.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.op.prism, Call.cases.op.fold, absent: .mismatch) {
             .put
             HTTP.Target(unchecked: "/leaf")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Leaf.Op.Input($0) }, from: { $0.word }))
@@ -220,7 +220,7 @@ struct Middle: Middle.Interface {
 extension Middle: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.leaf, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.leaf, absent: .mismatch) {
             Leaf.router
         }
     }
@@ -239,11 +239,11 @@ struct Root: Root.Interface {
 extension Root: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.ping.prism, Call.cases.ping.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.ping.prism, Call.cases.ping.fold, absent: .mismatch) {
             .get
             HTTP.Target(unchecked: "/ping").map(to: { _ in Root.Ping.Input() }, from: { _ in () })
         }
-        Coder::Case(Call.cases.middle, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.middle, absent: .mismatch) {
             Middle.router
         }
     }
@@ -274,82 +274,82 @@ struct Wide: Wide.Interface {
 extension Wide: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Call> {
-        Coder::Case(Call.cases.c1.prism, Call.cases.c1.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c1.prism, Call.cases.c1.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c1")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C1.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c2.prism, Call.cases.c2.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c2.prism, Call.cases.c2.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c2")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C2.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c3.prism, Call.cases.c3.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c3.prism, Call.cases.c3.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c3")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C3.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c4.prism, Call.cases.c4.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c4.prism, Call.cases.c4.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c4")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C4.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c5.prism, Call.cases.c5.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c5.prism, Call.cases.c5.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c5")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C5.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c6.prism, Call.cases.c6.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c6.prism, Call.cases.c6.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c6")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C6.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c7.prism, Call.cases.c7.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c7.prism, Call.cases.c7.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c7")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C7.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c8.prism, Call.cases.c8.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c8.prism, Call.cases.c8.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c8")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C8.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c9.prism, Call.cases.c9.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c9.prism, Call.cases.c9.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c9")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C9.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c10.prism, Call.cases.c10.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c10.prism, Call.cases.c10.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c10")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C10.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c11.prism, Call.cases.c11.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c11.prism, Call.cases.c11.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c11")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C11.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c12.prism, Call.cases.c12.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c12.prism, Call.cases.c12.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c12")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C12.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c13.prism, Call.cases.c13.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c13.prism, Call.cases.c13.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c13")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C13.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c14.prism, Call.cases.c14.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c14.prism, Call.cases.c14.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c14")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C14.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c15.prism, Call.cases.c15.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c15.prism, Call.cases.c15.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c15")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C15.Input($0) }, from: { $0.word }))
         }
-        Coder::Case(Call.cases.c16.prism, Call.cases.c16.fold, absent: .mismatch) {
+        Optic.Case.Coder(Call.cases.c16.prism, Call.cases.c16.fold, absent: .mismatch) {
             .post
             HTTP.Target(unchecked: "/c16")
             HTTP.Content(Swift.String.Coder.Lossless<Word>().map(to: { Wide.C16.Input($0) }, from: { $0.word }))
@@ -366,11 +366,11 @@ enum Site {
 extension Site: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Self> {
-        Coder::Case(prisms.home, absent: .mismatch) {
+        Optic.Case.Coder(prisms.home, absent: .mismatch) {
             .get
             HTTP.Target(unchecked: "/")
         }
-        Coder::Case(prisms.api, absent: .mismatch) {
+        Optic.Case.Coder(prisms.api, absent: .mismatch) {
             Fixture.router
         }
     }

@@ -8,7 +8,7 @@ extension HTTP.Router {
     public typealias Request = HTTP.Message.Request<[Byte]>
 }
 
-extension HTTP.Message.Request: @retroactive Restorable where Content == [Byte] {
+extension HTTP.Message.Request: @retroactive Checkpoint.`Protocol` where Content == [Byte] {
 
     public typealias Checkpoint = Self
 

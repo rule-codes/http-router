@@ -1,4 +1,4 @@
-import Case_Macro
+import Optic_Case_Macro
 import Coder
 import HTTP
 import HTTP_Router
@@ -28,11 +28,11 @@ enum Portal: Equatable, Sendable {
 extension Member: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Member> {
-        Coder::Case(Member.cases.show.prism, Member.cases.show.fold, absent: .mismatch) {
+        Optic.Case.Coder(Member.cases.show.prism, Member.cases.show.fold, absent: .mismatch) {
             .get
             HTTP.Segment.Value<Limit>()
         }
-        Coder::Case(Member.cases.logout.prism, Member.cases.logout.fold, absent: .mismatch) {
+        Optic.Case.Coder(Member.cases.logout.prism, Member.cases.logout.fold, absent: .mismatch) {
             .post
             HTTP.Segment("logout")
         }
@@ -42,22 +42,22 @@ extension Member: HTTP.Routable {
 extension Portal: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Portal> {
-        Coder::Case(Portal.cases.account.prism, Portal.cases.account.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.account.prism, Portal.cases.account.fold, absent: .mismatch) {
             HTTP.Segment("account")
             Member.router
         }
-        Coder::Case(Portal.cases.items.prism, Portal.cases.items.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.items.prism, Portal.cases.items.fold, absent: .mismatch) {
             .get
             HTTP.Segment("items")
             HTTP.Segment.End()
             HTTP.Query.Field<Limit>("page", default: Limit(1))
         }
-        Coder::Case(Portal.cases.item.prism, Portal.cases.item.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.item.prism, Portal.cases.item.fold, absent: .mismatch) {
             .get
             HTTP.Segment("items")
             HTTP.Segment.Value<Word>()
         }
-        Coder::Case(Portal.cases.home.prism, Portal.cases.home.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.home.prism, Portal.cases.home.fold, absent: .mismatch) {
             .get
             HTTP.Segment.End()
         }

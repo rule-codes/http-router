@@ -181,7 +181,7 @@ struct `HTTP.Router Tests` {
     func `serializing a call no arm owns is a mismatch`() throws {
         var buffer = HTTP.Router.Request.blank
         #expect(throws: HTTP.Router.Error.mismatch) {
-            try Coder::Case(Linear.Call.cases.single, absent: HTTP.Router.Error.mismatch) { Single.router }
+            try Optic.Case.Coder(Linear.Call.cases.single, absent: HTTP.Router.Error.mismatch) { Single.router }
                 .serialize(Linear.Call.owned(.consume(Owned.Token(value: 1))), into: &buffer)
         }
         #expect(buffer == HTTP.Router.Request.blank)

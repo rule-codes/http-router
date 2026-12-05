@@ -1,5 +1,5 @@
 import Byte
-import Case_Macro
+import Optic_Case_Macro
 import Coder
 import HTTP
 import HTTP_Router
@@ -27,14 +27,14 @@ enum Notes: Equatable, Sendable {
 extension Notes: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Notes> {
-        Coder::Case(Notes.cases.text.prism, Notes.cases.text.fold, absent: .mismatch) {
+        Optic.Case.Coder(Notes.cases.text.prism, Notes.cases.text.fold, absent: .mismatch) {
             .post
             HTTP.Segment("text")
             HTTP.Segment.End()
             HTTP.Body.Coded(UTF8Text())
         }
         #if Foundation
-            Coder::Case(Notes.cases.note.prism, Notes.cases.note.fold, absent: .mismatch) {
+            Optic.Case.Coder(Notes.cases.note.prism, Notes.cases.note.fold, absent: .mismatch) {
                 .post
                 HTTP.Segment("note")
                 HTTP.Segment.End()

@@ -1,5 +1,5 @@
 import Byte
-import Case_Macro
+import Optic_Case_Macro
 import Coder
 import HTTP
 import HTTP_Router
@@ -17,11 +17,11 @@ enum Session: Equatable, Sendable {
 extension Session: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Session> {
-        Coder::Case(Session.cases.refresh.prism, Session.cases.refresh.fold, absent: .mismatch) {
+        Optic.Case.Coder(Session.cases.refresh.prism, Session.cases.refresh.fold, absent: .mismatch) {
             .post
             HTTP.Segment("refresh")
             HTTP.Segment.End()
-            OneOf.Coder.Two(
+            Parser.Choice.Coder.Two(
                 HTTP.Body.Coded(UTF8Text()),
                 HTTP.Cookie.Field("refresh_token", UTF8Text()),
                 absent: HTTP.Router.Error.mismatch

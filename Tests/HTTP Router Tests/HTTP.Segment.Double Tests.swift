@@ -1,4 +1,4 @@
-import Case_Macro
+import Optic_Case_Macro
 import Coder
 import HTTP
 import HTTP_Router
@@ -17,7 +17,7 @@ enum Deep: Equatable, Sendable {
 extension Deep: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Deep> {
-        Coder::Case(Deep.cases.member.prism, Deep.cases.member.fold, absent: .mismatch) {
+        Optic.Case.Coder(Deep.cases.member.prism, Deep.cases.member.fold, absent: .mismatch) {
             HTTP.Segment("api")
             HTTP.Segment("member")
             Member.router

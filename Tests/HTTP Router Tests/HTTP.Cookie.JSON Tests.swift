@@ -1,5 +1,5 @@
 import Byte
-import Case_Macro
+import Optic_Case_Macro
 import Coder
 import HTTP
 import HTTP_Router
@@ -24,24 +24,24 @@ enum Tokens: Equatable, Sendable {
     extension Tokens: HTTP.Routable {
 
         static var router: some HTTP.Router.`Protocol`<Tokens> {
-            Coder::Case(Tokens.cases.access.prism, Tokens.cases.access.fold, absent: .mismatch) {
+            Optic.Case.Coder(Tokens.cases.access.prism, Tokens.cases.access.fold, absent: .mismatch) {
                 HTTP.Method.post
                 HTTP.Segment("access")
                 HTTP.Segment.End()
                 HTTP.Cookie.Field("access_token", HTTP.Body.JSON<String>())
             }
-            Coder::Case(Tokens.cases.refreshAll.prism, Tokens.cases.refreshAll.fold, absent: .mismatch) {
+            Optic.Case.Coder(Tokens.cases.refreshAll.prism, Tokens.cases.refreshAll.fold, absent: .mismatch) {
                 HTTP.Method.post
                 HTTP.Segment("refresh")
                 HTTP.Body.Coded(HTTP.Body.JSON<String>())
                 HTTP.Segment("all")
                 HTTP.Segment.End()
             }
-            Coder::Case(Tokens.cases.refresh.prism, Tokens.cases.refresh.fold, absent: .mismatch) {
+            Optic.Case.Coder(Tokens.cases.refresh.prism, Tokens.cases.refresh.fold, absent: .mismatch) {
                 HTTP.Method.post
                 HTTP.Segment("refresh")
                 HTTP.Segment.End()
-                OneOf.Coder.Two(
+                Parser.Choice.Coder.Two(
                     HTTP.Body.Coded(HTTP.Body.JSON<String>()),
                     HTTP.Cookie.Field("refresh_token", HTTP.Body.JSON<String>()),
                     absent: HTTP.Router.Error.mismatch
