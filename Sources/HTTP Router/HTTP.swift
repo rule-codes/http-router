@@ -1,10 +1,10 @@
 import Byte
 public import Coder
 public import HTTP
-public import Operation
-import Parser
 import IETF_RFC_3986
 public import IETF_RFC_9110
+public import Operation
+import Parser
 import Serializer
 
 extension HTTP {

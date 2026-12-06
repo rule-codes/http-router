@@ -1,8 +1,8 @@
 public import Coder
 public import HTTP
-import Parser
 import IETF_RFC_3986
 public import IETF_RFC_9110
+import Parser
 import Serializer
 
 extension HTTP.Segment {

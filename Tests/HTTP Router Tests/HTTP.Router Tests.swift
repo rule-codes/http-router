@@ -3,11 +3,11 @@ import Coder
 import Either
 import HTTP
 import HTTP_Router
+import IETF_RFC_3986
+import IETF_RFC_9110
 import Operation
 import Optic
 import Parser
-import IETF_RFC_3986
-import IETF_RFC_9110
 import Serializer
 import Tagged
 import Testing

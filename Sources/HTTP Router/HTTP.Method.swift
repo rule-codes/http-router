@@ -1,7 +1,7 @@
 public import Coder
 public import HTTP
-import Parser
 public import IETF_RFC_9110
+import Parser
 import Serializer
 
 extension HTTP.Method: @retroactive Parsing, @retroactive Serializing, @retroactive Coding {
