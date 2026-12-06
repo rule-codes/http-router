@@ -3,7 +3,7 @@ public import HTTP
 public import IETF_RFC_3986
 public import IETF_RFC_9110
 
-extension Coder::Builder where Input == HTTP.Router.Request, Buffer == HTTP.Router.Request {
+extension Coder.Builder where Input == HTTP.Router.Request, Buffer == HTTP.Router.Request {
 
     public static func buildExpression(_ method: HTTP.Method) -> HTTP.Method {
         method

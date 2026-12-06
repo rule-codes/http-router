@@ -22,7 +22,7 @@ extension Session: HTTP.Routable {
             .post
             HTTP.Segment("refresh")
             HTTP.Segment.End()
-            Parser.Choice.Coder.Two(
+            Coder.Choice.Two(
                 HTTP.Body.Coded(UTF8Text()),
                 HTTP.Cookie.Field("refresh_token", UTF8Text()),
                 absent: HTTP.Router.Error.mismatch

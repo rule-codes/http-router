@@ -41,7 +41,7 @@ enum Tokens: Equatable, Sendable {
                 HTTP.Method.post
                 HTTP.Segment("refresh")
                 HTTP.Segment.End()
-                Parser.Choice.Coder.Two(
+                Coder.Choice.Two(
                     HTTP.Body.Coded(HTTP.Body.JSON<String>()),
                     HTTP.Cookie.Field("refresh_token", HTTP.Body.JSON<String>()),
                     absent: HTTP.Router.Error.mismatch

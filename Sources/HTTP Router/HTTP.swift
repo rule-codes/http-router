@@ -86,7 +86,7 @@ extension HTTP {
     }
 
     public static func route<Index: Operation.Symbol, Body: Coding>(
-        @Coder::Builder<HTTP.Router.Request, HTTP.Router.Request> _ body: () -> Body
+        @Coder.Builder<HTTP.Router.Request, HTTP.Router.Request> _ body: () -> Body
     ) -> Operation.Application<Index>.Coder<Body>
     where
         Index.Input: ~Copyable & Escapable,
