@@ -44,7 +44,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Checkpoint", "Optic", "Skip", "Byte", "Operation", "Map"]),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/operation", branch: "main"),
-        .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/optic", branch: "main"),
         .package(url: "https://github.com/rule-codes/parser", branch: "main"),
         .package(url: "https://github.com/rule-codes/serializer", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
