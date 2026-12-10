@@ -24,8 +24,12 @@
             part
         }
 
-        public static func buildExpression(_ method: HTTP.Method) -> HTTP.Method {
-            method
+        public static func buildExpression(_ method: HTTP.Method) -> HTTP.Method.Exact {
+            .init(method)
+        }
+
+        public static func buildExpression(_ target: HTTP.Target) -> HTTP.Target.Exact {
+            .init(target)
         }
 
         public static func buildPartialBlock<Part: Coding>(first part: Part) -> HTTP.Route<Void>

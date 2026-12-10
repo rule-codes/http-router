@@ -1,4 +1,4 @@
-#if Sitemap
+#if Sitemaps_Sitemap
     public import Coder
     public import HTTP
     public import HTTP_Router

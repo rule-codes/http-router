@@ -8,7 +8,7 @@ import Optic_Case_Macro
 import Tagged
 import Testing
 
-#if JSON
+#if Foundation
     import HTTP_Router_Foundation_Integration
 #endif
 
@@ -33,7 +33,7 @@ extension Notes: HTTP.Routable {
             HTTP.Segment.End()
             HTTP.Body.Coded(UTF8Text())
         }
-        #if JSON
+        #if Foundation
             Optic.Case.Coder(Notes.cases.note.prism, Notes.cases.note.fold, absent: .mismatch) {
                 .post
                 HTTP.Segment("note")
@@ -74,7 +74,7 @@ struct `HTTP.Body.Coded Tests` {
         }
     }
 
-    #if JSON
+    #if Foundation
         @Test
         func `a JSON body round-trips bytes and content type`() throws {
             let note = Note(title: "a")

@@ -46,9 +46,10 @@ let package = Package(
         ),
     ],
     traits: [
+        .trait(name: "JSON", description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation"),
         .trait(
-            name: "JSON",
-            description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation. HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"
+            name: "Foundation",
+            description: "HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"
         ),
         .trait(name: "Either", description: "HTTP Router Reply: a router's responses as replies, each an Either of a refusal and a success"),
         .trait(name: "Form", description: "HTTP Router Form: a form body and a form query through a form coder of form"),
@@ -57,7 +58,7 @@ let package = Package(
             description: "HTTP Router Interface: an interface's router, client and answer from its operations' typed routes",
             enabledTraits: ["Either"]
         ),
-        .trait(name: "Sitemap", description: "A router's routes as a sitemap of swift-sitemaps-org-sitemap"),
+        .trait(name: "Sitemaps_Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemaps-org-sitemap"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
@@ -81,7 +82,7 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/sitemaps-org-sitemap",
             branch: "main",
-            traits: [.defaults, .trait(name: "BCP47", condition: .when(traits: ["Sitemap"]))]
+            traits: [.defaults, .trait(name: "BCP47", condition: .when(traits: ["Sitemaps_Sitemap"]))]
         ),
     ],
     targets: [
@@ -196,7 +197,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Parser", package: "parser"),
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["JSON"])),
+                .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["Foundation"])),
                 .target(name: "HTTP Router JSON", condition: .when(traits: ["JSON"])),
                 .target(name: "HTTP Router Interface"),
                 .product(name: "JSON", package: "json"),
@@ -246,7 +247,7 @@ let package = Package(
         .testTarget(
             name: "HTTP Router Sitemap Tests",
             dependencies: [
-                .target(name: "HTTP Router Sitemap", condition: .when(traits: ["Sitemap"])),
+                .target(name: "HTTP Router Sitemap", condition: .when(traits: ["Sitemaps_Sitemap"])),
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP"),
                 .product(name: "Coder", package: "coder"),

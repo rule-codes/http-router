@@ -43,19 +43,19 @@
         @Test
         func `field coders mismatch on parse and set their field on serialize`() throws {
             var request = HTTP.Router.Request.blank
-            try HTTP.Method.post.serialize((), into: &request)
-            try HTTP.Target(unchecked: "/echo").serialize((), into: &request)
+            try HTTP.Method.Exact(.post).serialize((), into: &request)
+            try HTTP.Target.Exact(HTTP.Target(unchecked: "/echo")).serialize((), into: &request)
             #expect(request.method == .post)
             #expect(request.target == HTTP.Target(unchecked: "/echo"))
 
             var input = request
-            try HTTP.Method.post.parse(&input)
-            try HTTP.Target(unchecked: "/echo").parse(&input)
+            try HTTP.Method.Exact(.post).parse(&input)
+            try HTTP.Target.Exact(HTTP.Target(unchecked: "/echo")).parse(&input)
             #expect(throws: HTTP.Router.Error.mismatch) {
-                try HTTP.Method.get.parse(&input)
+                try HTTP.Method.Exact(.get).parse(&input)
             }
             #expect(throws: HTTP.Router.Error.mismatch) {
-                try HTTP.Target.asterisk.parse(&input)
+                try HTTP.Target.Exact(.asterisk).parse(&input)
             }
         }
 

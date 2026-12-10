@@ -1,4 +1,4 @@
-#if Sitemap
+#if Sitemaps_Sitemap
     public import HTTP
     public import Sitemaps_Sitemap_Language_Alternates
 

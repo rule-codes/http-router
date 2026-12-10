@@ -1,4 +1,4 @@
-#if JSON
+#if Foundation
     public import HTTP
     public import HTTP_Router
 

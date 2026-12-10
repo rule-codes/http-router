@@ -1,4 +1,4 @@
-#if JSON
+#if Foundation
     public import Byte
     import Coder
     import Foundation
