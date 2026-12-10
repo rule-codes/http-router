@@ -115,6 +115,7 @@
                 .list(Shop.Page(limit: 3, after: "o1")),
                 .retrieve(id: "o1", expand: []),
                 .retrieve(id: "o1", expand: ["items"]),
+                .amend(id: "o1", Shop.Order(id: "o1", item: "ink", count: 4, giftNote: nil)),
                 .cancel(id: "o1"),
                 .receipt(id: "o1"),
                 .watch(id: "o1"),
@@ -123,6 +124,24 @@
             for call in calls {
                 #expect(try HTTP.Law.reads(call, with: Shop.Orders.router))
             }
+        }
+
+        @Test
+        func `a record is a JSON body`() throws {
+            let order = Shop.Order(id: "o1", item: "ink", count: 4, giftNote: nil)
+            let request = try Shop.Orders.router.request(for: .amend(id: "o1", order))
+
+            #expect(request.method == .put)
+            #expect(request.target == HTTP.Target(unchecked: "/orders/o1"))
+            #expect(text(request.content) == #"{"id":"o1","item":"ink","count":4}"#)
+            #expect(try Shop.Orders.router.call(for: request) == .amend(id: "o1", order))
+        }
+
+        @Test
+        func `a router gives the target of a call`() throws {
+            let target = try Shop.API.router.target(for: .orders(.retrieve(id: "o1", expand: [])))
+
+            #expect(target == HTTP.Target(unchecked: "/orders/o1"))
         }
 
         @Test

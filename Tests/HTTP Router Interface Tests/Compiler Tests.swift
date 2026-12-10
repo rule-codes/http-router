@@ -31,6 +31,15 @@
             #expect(run.output.contains("Missing Part.swift"), "\(run.output)")
         }
 
+        @Test
+        func `a route with a part more than the parameters does not compile`() throws {
+            let run = try typecheck(named: "Extra Part.swift")
+
+            #expect(run.resolved, "Compiler fixture could not load its modules")
+            #expect(run.rejected, "Fixture unexpectedly typechecked")
+            #expect(run.output.contains("Extra Part.swift"), "\(run.output)")
+        }
+
         private func typecheck(named name: String) throws -> Compiler.Run {
             let products = try Compiler.Products(holding: "HTTP Router Interface", above: Bundle.module)
             let fixture = try #require(Bundle.module.resourceURL)

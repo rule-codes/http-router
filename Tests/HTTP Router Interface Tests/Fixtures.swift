@@ -94,6 +94,7 @@
                 func create(_ draft: Shop.Draft, key: Shop.Key?) async throws(Shop.Failure) -> Shop.Order
                 func list(_ page: Shop.Page) async throws(Shop.Failure) -> Shop.Listing
                 func retrieve(id: Shop.ID, expand: [String]) async throws(Shop.Failure) -> Shop.Order
+                func amend(id: Shop.ID, _ order: Shop.Order) async throws(Shop.Failure) -> Shop.Order
                 func cancel(id: Shop.ID) async throws(Shop.Failure)
                 func receipt(id: Shop.ID) async throws(Shop.Failure) -> Shop.Receipt
                 func watch(id: Shop.ID) async throws(Shop.Failure) -> AsyncThrowingStream<String, any Swift.Error>
@@ -213,6 +214,15 @@
         }
     }
 
+    extension Shop.Orders.Amend: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .put
+            HTTP.Segment("orders")
+            HTTP.Segment.Value<Shop.ID>()
+            HTTP.Body.json(Shop.Order.self)
+        }
+    }
+
     extension Shop.Orders.Cancel: HTTP.Acknowledged {
         static var route: HTTP.Route<Input> {
             .delete
@@ -318,6 +328,12 @@
                         throw .refused(404, "no order \(input.id)")
                     }
                     return order
+                },
+                amend: { input throws(Shop.Failure) in
+                    guard orders.contains(where: { $0.id == input.id.description }) else {
+                        throw .refused(404, "no order \(input.id)")
+                    }
+                    return input.order
                 },
                 cancel: { input throws(Shop.Failure) in
                     guard orders.contains(where: { $0.id == input.id.description }) else {
