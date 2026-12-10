@@ -1,0 +1,43 @@
+#if JSON
+    import Byte
+    import Coder
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_JSON
+    import IETF_RFC_9110
+    import JSON
+    import Testing
+
+    @Suite
+    struct `HTTP.Body.JSON Tests` {
+
+        static let body = HTTP.Body.JSON(JSON.Array(JSON.String()))
+
+        @Test
+        func `a value is written as JSON text and read back`() throws {
+            var bytes: [Byte] = []
+            #expect(try Self.body.encode(["a", "é"], into: &bytes) == HTTP.MediaType("application", "json"))
+            #expect(bytes == Array(#"["a","é"]"#.utf8).map(Byte.init(bitPattern:)))
+            #expect(try Self.body.parse(&bytes) == ["a", "é"])
+            #expect(bytes.isEmpty)
+        }
+
+        @Test
+        func `text that is not the coder's JSON is refused and stays`() {
+            for text in ["", "[1]", #"["a"] x"#, #"{"a":1}"#] {
+                var bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+                #expect(throws: JSON.Error.self) { try Self.body.parse(&bytes) }
+                #expect(bytes.count == text.utf8.count)
+            }
+        }
+
+        @Test
+        func `a request carries the body with its content type and routes back`() throws {
+            let body = HTTP.Body.Coded(Self.body)
+            var request = HTTP.Router.Request(method: .post, target: .init(unchecked: "/"))
+            try body.serialize(["x"], into: &request)
+            #expect(request.headers[.contentType].map(\.rawValue) == ["application/json"])
+            #expect(try body.parse(&request) == ["x"])
+        }
+    }
+#endif

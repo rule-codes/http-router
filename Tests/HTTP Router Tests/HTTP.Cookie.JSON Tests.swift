@@ -28,12 +28,12 @@ enum Tokens: Equatable, Sendable {
                 HTTP.Method.post
                 HTTP.Segment("access")
                 HTTP.Segment.End()
-                HTTP.Cookie.Field("access_token", HTTP.Body.JSON<String>())
+                HTTP.Cookie.Field("access_token", HTTP.Body.Foundation.JSON<String>())
             }
             Optic.Case.Coder(Tokens.cases.refreshAll.prism, Tokens.cases.refreshAll.fold, absent: .mismatch) {
                 HTTP.Method.post
                 HTTP.Segment("refresh")
-                HTTP.Body.Coded(HTTP.Body.JSON<String>())
+                HTTP.Body.Coded(HTTP.Body.Foundation.JSON<String>())
                 HTTP.Segment("all")
                 HTTP.Segment.End()
             }
@@ -42,8 +42,8 @@ enum Tokens: Equatable, Sendable {
                 HTTP.Segment("refresh")
                 HTTP.Segment.End()
                 Coder.Choice.Two(
-                    HTTP.Body.Coded(HTTP.Body.JSON<String>()),
-                    HTTP.Cookie.Field("refresh_token", HTTP.Body.JSON<String>()),
+                    HTTP.Body.Coded(HTTP.Body.Foundation.JSON<String>()),
+                    HTTP.Cookie.Field("refresh_token", HTTP.Body.Foundation.JSON<String>()),
                     absent: HTTP.Router.Error.mismatch
                 )
             }

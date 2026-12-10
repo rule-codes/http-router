@@ -8,7 +8,7 @@
     public import JSON_Foundation_Integration
     public import IETF_RFC_9110
 
-    extension HTTP.Body {
+    extension HTTP.Body.Foundation {
 
         public struct JSON<Value: Swift.Codable>: Sendable {
 
@@ -16,7 +16,7 @@
         }
     }
 
-    extension HTTP.Body.JSON: HTTP.Body.Coder.`Protocol` {
+    extension HTTP.Body.Foundation.JSON: HTTP.Body.Coder.`Protocol` {
 
         public typealias Input = [Byte]
 

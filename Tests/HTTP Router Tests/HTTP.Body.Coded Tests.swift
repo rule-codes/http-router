@@ -38,7 +38,7 @@ extension Notes: HTTP.Routable {
                 .post
                 HTTP.Segment("note")
                 HTTP.Segment.End()
-                HTTP.Body.Coded(HTTP.Body.JSON<Note>())
+                HTTP.Body.Coded(HTTP.Body.Foundation.JSON<Note>())
             }
         #endif
     }

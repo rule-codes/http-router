@@ -25,6 +25,10 @@ let package = Package(
             targets: ["HTTP Router Reply"]
         ),
         .library(
+            name: "HTTP Router JSON",
+            targets: ["HTTP Router JSON"]
+        ),
+        .library(
             name: "HTTP Router Foundation Integration",
             targets: ["HTTP Router Foundation Integration"]
         ),
@@ -34,7 +38,10 @@ let package = Package(
         ),
     ],
     traits: [
-        .trait(name: "JSON", description: "HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"),
+        .trait(
+            name: "JSON",
+            description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation. HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"
+        ),
         .trait(name: "Either", description: "HTTP Router Reply: a router's responses as replies, each an Either of a refusal and a success"),
         .trait(name: "Sitemap", description: "A router's routes as a sitemap of swift-sitemaps-org-sitemap"),
     ],
@@ -86,6 +93,17 @@ let package = Package(
             ]
         ),
         .target(
+            name: "HTTP Router JSON",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "JSON", package: "json"),
+            ]
+        ),
+        .target(
             name: "HTTP Router Foundation Integration",
             dependencies: [
                 .target(name: "HTTP Router"),
@@ -129,6 +147,8 @@ let package = Package(
                 .product(name: "Parser", package: "parser"),
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["JSON"])),
+                .target(name: "HTTP Router JSON", condition: .when(traits: ["JSON"])),
+                .product(name: "JSON", package: "json"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Coder", package: "coder"),
