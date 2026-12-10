@@ -1,0 +1,347 @@
+#if Interface && JSON && Form
+    import Byte
+    import Coder
+    import Either
+    import Form
+    import Form_Macros
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_Form
+    import HTTP_Router_Interface
+    import HTTP_Router_JSON
+    import HTTP_Router_Reply
+    import IETF_RFC_3986
+    import IETF_RFC_9110
+    import Interface
+    import JSON
+    import JSON_Macros
+    import Parser
+    import Serializer
+
+    func bytes(_ text: String) -> [Byte] {
+        text.utf8.map(Byte.init(bitPattern:))
+    }
+
+    func text(_ bytes: [Byte]?) -> String {
+        String(decoding: (bytes ?? []).map(\.bitPattern), as: UTF8.self)
+    }
+
+    enum Shop {
+
+        struct ID: LosslessStringConvertible, ExpressibleByStringLiteral, Hashable, Sendable {
+            let description: String
+
+            init(stringLiteral value: String) {
+                self.description = value
+            }
+
+            init(_ description: String) {
+                self.description = description
+            }
+        }
+
+        struct Key: LosslessStringConvertible, ExpressibleByStringLiteral, Hashable, Sendable {
+            let description: String
+
+            init(stringLiteral value: String) {
+                self.description = value
+            }
+
+            init(_ description: String) {
+                self.description = description
+            }
+        }
+
+        @Coded(keys: .snake, nulls: .omitted)
+        struct Order: Hashable, Sendable {
+            var id: String
+            var item: String
+            var count: Int
+            var giftNote: String?
+        }
+
+        @Coded
+        struct Listing: Hashable, Sendable {
+            var orders: [Order]
+        }
+
+        @Form(keys: .snake)
+        struct Draft: Hashable, Sendable {
+            var item: String
+            var count: Int
+            var giftNote: String?
+        }
+
+        @Form
+        struct Page: Hashable, Sendable {
+            var limit: Int?
+            var after: String?
+        }
+
+        struct Receipt: Hashable, Sendable {
+            var number: String
+        }
+
+        enum Failure: Swift.Error, Hashable, Sendable {
+            case refused(Int, String)
+            case offline
+            case garbled(HTTP.Router.Error)
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Orders: Orders.Interface, Sendable {
+            protocol Interface {
+                func create(_ draft: Shop.Draft, key: Shop.Key?) async throws(Shop.Failure) -> Shop.Order
+                func list(_ page: Shop.Page) async throws(Shop.Failure) -> Shop.Listing
+                func retrieve(id: Shop.ID, expand: [String]) async throws(Shop.Failure) -> Shop.Order
+                func cancel(id: Shop.ID) async throws(Shop.Failure)
+                func receipt(id: Shop.ID) async throws(Shop.Failure) -> Shop.Receipt
+                func watch(id: Shop.ID) async throws(Shop.Failure) -> AsyncThrowingStream<String, any Swift.Error>
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Uploads: Uploads.Interface, Sendable {
+            protocol Interface {
+                func put(to address: IETF.RFC.`3986`.URI, _ label: String) async throws(Shop.Failure)
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct API: API.Interface, Sendable {
+            protocol Interface {
+                var orders: Shop.Orders { get }
+                func ping() async throws(Shop.Failure)
+            }
+        }
+    }
+
+    extension Shop.Failure: HTTP.Failure {
+
+        struct Refusal: Coding {
+
+            typealias Input = HTTP.Router.Response
+
+            typealias Output = Shop.Failure
+
+            typealias Buffer = HTTP.Router.Response
+
+            typealias Failure = HTTP.Router.Error
+
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Shop.Failure {
+                guard input.status.isClientError || input.status.isServerError else {
+                    throw .mismatch
+                }
+                let message = text(input.content)
+                input.content = nil
+                return .refused(input.status.code, message)
+            }
+
+            func serialize(_ output: Shop.Failure, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+                guard case .refused(let code, let message) = output else {
+                    throw .unprintable
+                }
+                buffer.status = HTTP.Status(code)
+                buffer.content = bytes(message)
+            }
+        }
+
+        static var refusal: Refusal { Refusal() }
+
+        static func unreachable(_ error: any Swift.Error) -> Self { .offline }
+
+        static func unreadable(_ error: HTTP.Router.Error) -> Self { .garbled(error) }
+    }
+
+    extension Shop.Receipt: HTTP.Reply.Coded {
+
+        struct Reply: Coding {
+
+            typealias Input = HTTP.Router.Response
+
+            typealias Output = Shop.Receipt
+
+            typealias Buffer = HTTP.Router.Response
+
+            typealias Failure = HTTP.Router.Error
+
+            typealias Body = Never
+
+            static var name: HTTP.Field.Name { .init(unchecked: "Receipt-Number") }
+
+            func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Shop.Receipt {
+                guard let number = input.headers[Self.name].first else {
+                    throw .malformed
+                }
+                return .init(number: number.text)
+            }
+
+            func serialize(_ output: Shop.Receipt, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+                buffer.status = .ok
+                buffer.headers.append(HTTP.Field(name: Self.name, value: .init(unchecked: output.number)))
+            }
+        }
+
+        static var reply: Reply { Reply() }
+    }
+
+    extension Shop.Orders.Create: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .post
+            HTTP.Segment("orders")
+            HTTP.Body.form(Shop.Draft.self)
+            HTTP.Header.Field<Shop.Key>.Optional("Idempotency-Key")
+        }
+    }
+
+    extension Shop.Orders.List: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Segment("orders")
+            HTTP.Query.form(Shop.Page.self)
+        }
+    }
+
+    extension Shop.Orders.Retrieve: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Segment("orders")
+            HTTP.Segment.Value<Shop.ID>()
+            HTTP.Query.Form("expand", Form.Array(String.fields))
+        }
+    }
+
+    extension Shop.Orders.Cancel: HTTP.Acknowledged {
+        static var route: HTTP.Route<Input> {
+            .delete
+            HTTP.Segment("orders")
+            HTTP.Segment.Value<Shop.ID>()
+        }
+    }
+
+    extension Shop.Orders.Receipt: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Segment("orders")
+            HTTP.Segment.Value<Shop.ID>()
+            HTTP.Segment("receipt")
+        }
+    }
+
+    extension Shop.Orders.Watch: HTTP.Streamed {
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Segment("orders")
+            HTTP.Segment.Value<Shop.ID>()
+            HTTP.Segment("events")
+        }
+
+        static func output<Chunks: AsyncSequence & Sendable>(
+            reading response: HTTP.Message.Response<Chunks>
+        ) throws(Shop.Failure) -> AsyncThrowingStream<String, any Swift.Error> where Chunks.Element == [Byte] {
+            guard response.status == .ok, let chunks = response.content else {
+                throw .refused(response.status.code, "")
+            }
+            return AsyncThrowingStream { continuation in
+                let task = Task {
+                    do {
+                        for try await chunk in chunks {
+                            for line in text(chunk).split(separator: "\n") {
+                                continuation.yield(String(line))
+                            }
+                        }
+                        continuation.finish()
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+                continuation.onTermination = { _ in task.cancel() }
+            }
+        }
+
+        static func response(
+            writing output: AsyncThrowingStream<String, any Swift.Error>
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
+            var content: [Byte] = []
+            do {
+                for try await line in output {
+                    content += bytes(line + "\n")
+                }
+            } catch {
+                throw .unprintable
+            }
+            return .init(status: .ok, content: content)
+        }
+    }
+
+    extension Shop.Uploads.Put: HTTP.Acknowledged {
+        static var route: HTTP.Route<Input> {
+            .put
+            HTTP.Target.Value()
+            HTTP.Content<HTTP.Router.Request, Swift.String.Coder>(Swift.String.Coder())
+        }
+    }
+
+    extension Shop.API.Ping: HTTP.Acknowledged {
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Segment("ping")
+        }
+    }
+
+    extension Shop.Orders: HTTP.Interface {}
+
+    extension Shop.Uploads: HTTP.Interface {}
+
+    extension Shop.API: HTTP.Interface {}
+
+    extension Shop.Orders {
+
+        static func holding(_ orders: [Shop.Order]) -> Self {
+            Self(
+                create: { input throws(Shop.Failure) in
+                    guard input.draft.count > 0 else { throw .refused(422, "count") }
+                    return Shop.Order(
+                        id: input.key?.description ?? "o\(orders.count + 1)",
+                        item: input.draft.item,
+                        count: input.draft.count,
+                        giftNote: input.draft.giftNote
+                    )
+                },
+                list: { input in
+                    Shop.Listing(orders: Array(orders.prefix(input.page.limit ?? orders.count)))
+                },
+                retrieve: { input throws(Shop.Failure) in
+                    guard let order = orders.first(where: { $0.id == input.id.description }) else {
+                        throw .refused(404, "no order \(input.id)")
+                    }
+                    return order
+                },
+                cancel: { input throws(Shop.Failure) in
+                    guard orders.contains(where: { $0.id == input.id.description }) else {
+                        throw .refused(404, "no order \(input.id)")
+                    }
+                },
+                receipt: { input in
+                    Shop.Receipt(number: "r-\(input.id)")
+                },
+                watch: { input in
+                    AsyncThrowingStream { continuation in
+                        continuation.yield("placed \(input.id)")
+                        continuation.yield("shipped \(input.id)")
+                        continuation.finish()
+                    }
+                }
+            )
+        }
+    }
+
+    extension Shop.API {
+
+        static func holding(_ orders: [Shop.Order]) -> Self {
+            Self(ping: { _ in }, orders: .holding(orders))
+        }
+    }
+#endif

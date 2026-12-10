@@ -33,6 +33,14 @@ let package = Package(
             targets: ["HTTP Router Foundation Integration"]
         ),
         .library(
+            name: "HTTP Router Form",
+            targets: ["HTTP Router Form"]
+        ),
+        .library(
+            name: "HTTP Router Interface",
+            targets: ["HTTP Router Interface"]
+        ),
+        .library(
             name: "HTTP Router Sitemap",
             targets: ["HTTP Router Sitemap"]
         ),
@@ -43,6 +51,12 @@ let package = Package(
             description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation. HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"
         ),
         .trait(name: "Either", description: "HTTP Router Reply: a router's responses as replies, each an Either of a refusal and a success"),
+        .trait(name: "Form", description: "HTTP Router Form: a form body and a form query through a form coder of form"),
+        .trait(
+            name: "Interface",
+            description: "HTTP Router Interface: an interface's router, client and answer from its operations' typed routes",
+            enabledTraits: ["Either"]
+        ),
         .trait(name: "Sitemap", description: "A router's routes as a sitemap of swift-sitemaps-org-sitemap"),
     ],
     dependencies: [
@@ -51,17 +65,19 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Checkpoint", "Optic", "Skip", "Byte", "Operation", "Map"]),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/operation", branch: "main"),
-        .package(url: "https://github.com/rule-codes/optic", branch: "main"),
+        .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/parser", branch: "main"),
         .package(url: "https://github.com/rule-codes/serializer", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
+        .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-5322", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
+        .package(url: "https://github.com/rule-codes/form", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/sitemaps-org-sitemap",
             branch: "main",
@@ -93,9 +109,43 @@ let package = Package(
             ]
         ),
         .target(
+            name: "HTTP Router Form",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Form", package: "form"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "Serializer", package: "serializer"),
+            ]
+        ),
+        .target(
+            name: "HTTP Router Interface",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Reply"),
+                .target(name: "HTTP"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Either", package: "either"),
+                .product(name: "Interface", package: "interface"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Operation", package: "operation"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "Serializer", package: "serializer"),
+            ]
+        ),
+        .target(
             name: "HTTP Router JSON",
             dependencies: [
                 .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Interface", condition: .when(traits: ["Interface"])),
+                .target(name: "HTTP Router Reply", condition: .when(traits: ["Interface"])),
+                .product(name: "Operation", package: "operation"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "Serializer", package: "serializer"),
                 .target(name: "HTTP"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
@@ -148,6 +198,7 @@ let package = Package(
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["JSON"])),
                 .target(name: "HTTP Router JSON", condition: .when(traits: ["JSON"])),
+                .target(name: "HTTP Router Interface"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Checkpoint", package: "checkpoint"),
@@ -166,6 +217,31 @@ let package = Package(
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Tagged", package: "tagged"),
             ]
+        ),
+        .testTarget(
+            name: "HTTP Router Interface Tests",
+            dependencies: [
+                .target(name: "HTTP Router Interface"),
+                .target(name: "HTTP Router Form"),
+                .target(name: "HTTP Router JSON"),
+                .target(name: "HTTP Router Reply"),
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Either", package: "either"),
+                .product(name: "Form", package: "form"),
+                .product(name: "Form Macros", package: "form"),
+                .product(name: "Interface", package: "interface"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "JSON", package: "json"),
+                .product(name: "Compiler Test Support", package: "compiler"),
+                .product(name: "JSON Macros", package: "json"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "Serializer", package: "serializer"),
+            ],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "HTTP Router Sitemap Tests",

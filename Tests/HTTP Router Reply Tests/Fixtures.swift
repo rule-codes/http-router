@@ -13,7 +13,6 @@
         text.utf8.map(Byte.init(bitPattern:))
     }
 
-    /// A word of a fixture route: any text, read and printed as itself.
     struct Word: LosslessStringConvertible, Hashable, Sendable {
         let description: String
 
@@ -22,7 +21,6 @@
         }
     }
 
-    /// A limit of a fixture route: an integer, read and printed in decimal.
     struct Limit: LosslessStringConvertible, Hashable, Sendable {
         let value: Int
 

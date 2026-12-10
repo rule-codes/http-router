@@ -45,3 +45,14 @@
         }
     }
 #endif
+
+#if JSON
+    extension HTTP.Body {
+
+        public static func json<Value: JSON::JSON.Coded>(
+            _: Value.Type
+        ) -> HTTP.Body.Coded<HTTP.Body.JSON<Value.Coder>> where Value.Coder: Sendable {
+            .init(.init(Value.coder))
+        }
+    }
+#endif

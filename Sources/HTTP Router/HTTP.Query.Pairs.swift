@@ -1,0 +1,74 @@
+public import Coder
+public import HTTP
+import IETF_RFC_3986
+public import IETF_RFC_9110
+import Parser
+import Serializer
+
+extension HTTP.Query {
+
+    public struct Pairs: Sendable, Hashable {
+
+        public let name: Swift.String?
+
+        public init(named name: Swift.String? = nil) {
+            self.name = name
+        }
+    }
+}
+
+extension HTTP.Query.Pairs {
+
+    func takes(_ key: Swift.String) -> Bool {
+        guard let name else { return true }
+        return key == name || key.hasPrefix(name + "[")
+    }
+}
+
+extension HTTP.Query.Pairs: Parsing, Serializing, Coding {
+
+    public typealias Input = HTTP.Router.Request
+
+    public typealias Output = [HTTP.Query.Pair]
+
+    public typealias Buffer = HTTP.Router.Request
+
+    public typealias Failure = HTTP.Router.Error
+
+    public typealias Body = Never
+
+    public borrowing func parse(_ input: inout Input) throws(Failure) -> [HTTP.Query.Pair] {
+        guard let (path, query) = input.target.remaining, let query else {
+            return []
+        }
+        var taken: [HTTP.Query.Pair] = []
+        var rest: [(Swift.String, Swift.String?)] = []
+        for parameter in query.parameters {
+            let key = HTTP.Target.decoded(parameter.key)
+            if takes(key) {
+                taken.append(.init(key, parameter.value.map(HTTP.Target.decoded) ?? ""))
+            } else {
+                rest.append((parameter.key, parameter.value))
+            }
+        }
+        input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(rest))
+        return taken
+    }
+
+    public func serialize(_ output: [HTTP.Query.Pair], into buffer: inout Buffer) throws(Failure) {
+        guard !output.isEmpty else { return }
+        guard output.allSatisfy({ takes($0.name) }) else {
+            throw .unprintable
+        }
+        let (path, query) = buffer.target.remaining ?? ([] as IETF.RFC.`3986`.URI.Path, nil)
+        let parameters =
+            (query?.parameters.map { ($0.key, $0.value) } ?? [])
+            + output.map {
+                (
+                    HTTP.Target.encoded($0.name, allowing: .queryComponent),
+                    HTTP.Target.encoded($0.value, allowing: .queryComponent) as Swift.String?
+                )
+            }
+        buffer.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters))
+    }
+}

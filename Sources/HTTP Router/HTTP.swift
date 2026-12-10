@@ -9,8 +9,6 @@ import Serializer
 
 extension HTTP {
 
-    /// The address a request moves to when its route prints at another path: the route's canonical path with the
-    /// request's own query, or nil when the request already asked for the canonical path. A fragment is dropped.
     public static func moved<Domain: HTTP.Routable>(
         _: Domain.Type,
         _ request: HTTP.Router.Request,

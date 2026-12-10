@@ -1,0 +1,284 @@
+#if Interface && JSON && Form
+    import Byte
+    import Coder
+    import Either
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_Interface
+    import HTTP_Router_JSON
+    import HTTP_Router_Reply
+    import IETF_RFC_3986
+    import IETF_RFC_9110
+    import Interface
+    import JSON
+    import Testing
+
+    private let pen = Shop.Order(id: "o1", item: "pen", count: 2, giftNote: nil)
+
+    private let ink = Shop.Order(id: "o2", item: "ink", count: 1, giftNote: "for you")
+
+    private struct Down: Swift.Error {}
+
+    private func served(_ shop: Shop.API) -> Shop.API {
+        Shop.API(sending: { (request: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in
+            await HTTP.answer(request, with: shop)
+        })
+    }
+
+    private func reply<Output: JSON.Coded>(
+        _: Output.Type
+    ) -> some Coding & Parsing<HTTP.Router.Response, Either<Shop.Failure, Output>, HTTP.Router.Error>
+        & Serializing<Either<Shop.Failure, Output>, HTTP.Router.Response, HTTP.Router.Error>
+    {
+        HTTP.reply {
+            HTTP.Reply.Refusal(Shop.Failure.refusal)
+            HTTP.Reply.Success(HTTP.Reply.Status(.ok, HTTP.Reply.JSON(Output.coder)))
+        }
+    }
+
+    @Suite
+    struct `HTTP.Route Tests` {
+
+        @Test
+        func `the parts of a route in parameter order are the operation's input`() throws {
+            let input = Shop.Orders.Retrieve.Input(id: "o1", expand: ["items", "buyer"])
+            let request = try Shop.Orders.Retrieve.route.request(for: input)
+
+            #expect(request.method == .get)
+            #expect(request.target.reference == "/orders/o1?expand%5B0%5D=items&expand%5B1%5D=buyer")
+            #expect(try Shop.Orders.Retrieve.route.call(for: request) == input)
+        }
+
+        @Test
+        func `a form body and a header are parts`() throws {
+            let draft = Shop.Draft(item: "pen", count: 2, giftNote: "for you")
+            let request = try Shop.Orders.Create.route.request(for: .init(draft, key: "k1"))
+
+            #expect(request.method == .post)
+            #expect(request.target.reference == "/orders")
+            #expect(text(request.content) == "item=pen&count=2&gift_note=for+you")
+            #expect(request.headers[.contentType].first?.text == "application/x-www-form-urlencoded")
+            #expect(request.headers[.init(unchecked: "Idempotency-Key")].first?.text == "k1")
+            #expect(try Shop.Orders.Create.route.call(for: request) == .init(draft, key: "k1"))
+        }
+
+        @Test
+        func `an absent optional header writes no field and reads as nil`() throws {
+            let input = Shop.Orders.Create.Input(Shop.Draft(item: "pen", count: 2, giftNote: nil), key: nil)
+            let request = try Shop.Orders.Create.route.request(for: input)
+
+            #expect(request.headers[.init(unchecked: "Idempotency-Key")].isEmpty)
+            #expect(try Shop.Orders.Create.route.call(for: request) == input)
+        }
+
+        @Test
+        func `a record is a form query`() throws {
+            let input = Shop.Orders.List.Input(Shop.Page(limit: 5, after: "o1"))
+            let request = try Shop.Orders.List.route.request(for: input)
+
+            #expect(request.target.reference == "/orders?limit=5&after=o1")
+            #expect(try Shop.Orders.List.route.call(for: request) == input)
+        }
+
+        @Test
+        func `a target is a parameter`() throws {
+            let address = IETF.RFC.`3986`.URI(unchecked: "https://upload.example/part/7?sig=abc")
+            let input = Shop.Uploads.Put.Input(to: address, "part seven")
+            let request = try Shop.Uploads.Put.route.request(for: input)
+
+            #expect(request.method == .put)
+            #expect(request.target == .resource(address))
+            #expect(text(request.content) == "part seven")
+            #expect(try Shop.Uploads.router.call(for: request) == .put(to: address, "part seven"))
+        }
+
+        @Test
+        func `a route does not read a longer path`() throws {
+            var request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/orders/o1"))
+
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try Shop.Orders.List.route.parse(&request)
+            }
+        }
+    }
+
+    @Suite
+    struct `HTTP.Router.Calls Tests` {
+
+        @Test
+        func `an interface's router reads and prints each call`() throws {
+            let draft = Shop.Draft(item: "pen", count: 2, giftNote: nil)
+            let calls: [Shop.Orders.Call] = [
+                .create(draft, key: "k1"),
+                .create(draft, key: nil),
+                .list(Shop.Page(limit: nil, after: nil)),
+                .list(Shop.Page(limit: 3, after: "o1")),
+                .retrieve(id: "o1", expand: []),
+                .retrieve(id: "o1", expand: ["items"]),
+                .cancel(id: "o1"),
+                .receipt(id: "o1"),
+                .watch(id: "o1"),
+            ]
+
+            for call in calls {
+                #expect(try HTTP.Law.reads(call, with: Shop.Orders.router))
+            }
+        }
+
+        @Test
+        func `a root's router reads and prints the calls of its children`() throws {
+            let router = Shop.API.router
+            let call = Shop.API.Call.orders(.retrieve(id: "o1", expand: ["items"]))
+            let request = try router.request(for: call)
+
+            #expect(request.target.reference == "/orders/o1?expand%5B0%5D=items")
+            #expect(try router.call(for: request) == call)
+            #expect(try router.target(for: .ping()).reference == "/ping")
+            #expect(try HTTP.Law.reads(.ping(), with: router))
+            #expect(try HTTP.request(Shop.API.self, for: call) == request)
+        }
+
+        @Test
+        func `a request no operation reads is a mismatch`() {
+            let request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/nothing"))
+
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try Shop.API.router.call(for: request)
+            }
+        }
+    }
+
+    @Suite
+    struct `HTTP.Interface Tests` {
+
+        @Test
+        func `an interface built from a send function calls through the answer`() async throws {
+            let shop = served(.holding([pen, ink]))
+
+            #expect(try await shop.orders.retrieve(id: "o2", expand: []) == ink)
+            #expect(try await shop.orders.list(Shop.Page(limit: 1, after: nil)) == Shop.Listing(orders: [pen]))
+            #expect(
+                try await shop.orders.create(Shop.Draft(item: "cap", count: 3, giftNote: nil), key: "k9")
+                    == Shop.Order(id: "k9", item: "cap", count: 3, giftNote: nil)
+            )
+            #expect(try await shop.orders.receipt(id: "o1") == Shop.Receipt(number: "r-o1"))
+            try await shop.orders.cancel(id: "o1")
+            try await shop.ping()
+        }
+
+        @Test
+        func `a refusal is written by the answer and read by the client as the same failure`() async {
+            let shop = served(.holding([pen]))
+
+            await #expect(throws: Shop.Failure.refused(404, "no order o7")) {
+                try await shop.orders.retrieve(id: "o7", expand: [])
+            }
+            await #expect(throws: Shop.Failure.refused(404, "no order o7")) {
+                try await shop.orders.cancel(id: "o7")
+            }
+            await #expect(throws: Shop.Failure.refused(422, "count")) {
+                try await shop.orders.create(Shop.Draft(item: "cap", count: 0, giftNote: nil), key: nil)
+            }
+        }
+
+        @Test
+        func `a send function that throws is the failure's unreachable`() async {
+            let shop = Shop.API(sending: { (_: HTTP.Router.Request) async throws(Down) -> HTTP.Router.Response in
+                throw Down()
+            })
+
+            await #expect(throws: Shop.Failure.offline) {
+                try await shop.orders.retrieve(id: "o1", expand: [])
+            }
+        }
+
+        @Test
+        func `a response the reply cannot read is the failure's unreadable`() async {
+            let shop = Shop.API(sending: { (_: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in
+                .init(status: .ok, content: bytes("not json"))
+            })
+
+            await #expect(throws: Shop.Failure.garbled(.malformed)) {
+                try await shop.orders.retrieve(id: "o1", expand: [])
+            }
+        }
+
+        @Test
+        func `the answer to a request no operation reads is not found`() async {
+            let request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/nothing"))
+
+            #expect(await HTTP.answer(request, with: Shop.API.holding([])).status == .notFound)
+        }
+
+        @Test
+        func `a call sent through the answer equals the implementation called directly`() async {
+            let shop = Shop.API.holding([pen, ink])
+            let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
+
+            #expect(await HTTP.Law.answers(Shop.Orders.Retrieve.self, .init(id: "o2", expand: []), at: orders, as: shop))
+            #expect(await HTTP.Law.answers(Shop.Orders.Retrieve.self, .init(id: "o7", expand: []), at: orders, as: shop))
+            #expect(await HTTP.Law.answers(Shop.Orders.List.self, .init(Shop.Page(limit: 1, after: nil)), at: orders, as: shop))
+            #expect(await HTTP.Law.answers(Shop.Orders.Receipt.self, .init(id: "o1"), at: orders, as: shop))
+            #expect(await HTTP.Law.answers(Shop.Orders.Retrieve.self, .init(id: "o1", expand: []), as: .holding([pen])))
+        }
+
+        @Test
+        func `an operation whose output is a sequence is read from the answer's chunks`() async throws {
+            let shop = served(.holding([pen]))
+            var lines: [String] = []
+
+            for try await line in try await shop.orders.watch(id: "o1") {
+                lines.append(line)
+            }
+
+            #expect(lines == ["placed o1", "shipped o1"])
+        }
+    }
+
+    @Suite
+    struct `HTTP.Reply Tests` {
+
+        @Test
+        func `one reply, generic in the output, reads and writes an output and a failure`() throws {
+            var written = HTTP.Router.Response.blank
+            try reply(Shop.Order.self).serialize(.right(pen), into: &written)
+            #expect(written.status == .ok)
+            #expect(try reply(Shop.Order.self).parse(&written) == .right(pen))
+
+            var listed = HTTP.Router.Response.blank
+            try reply(Shop.Listing.self).serialize(.right(Shop.Listing(orders: [pen, ink])), into: &listed)
+            #expect(try reply(Shop.Listing.self).parse(&listed) == .right(Shop.Listing(orders: [pen, ink])))
+
+            var refused = HTTP.Router.Response.blank
+            try reply(Shop.Order.self).serialize(.left(.refused(409, "taken")), into: &refused)
+            #expect(refused.status == .conflict)
+            #expect(text(refused.content) == "taken")
+            #expect(try reply(Shop.Order.self).parse(&refused) == .left(.refused(409, "taken")))
+        }
+
+        @Test
+        func `an operation's reply follows from its output and its failure`() throws {
+            var written = HTTP.Router.Response.blank
+            try Shop.Orders.Retrieve.reply.serialize(.right(ink), into: &written)
+            #expect(written.headers[.contentType].first?.text == "application/json")
+            #expect(text(written.content) == #"{"id":"o2","item":"ink","count":1,"gift_note":"for you"}"#)
+
+            var receipt = HTTP.Router.Response.blank
+            try Shop.Orders.Receipt.reply.serialize(.right(Shop.Receipt(number: "r-1")), into: &receipt)
+            #expect(receipt.headers[.init(unchecked: "Receipt-Number")].first?.text == "r-1")
+
+            var cancelled = HTTP.Router.Response.blank
+            try HTTP.Reply.Answer(HTTP.Reply.Ignored(), or: Shop.Failure.refusal).serialize(.right(()), into: &cancelled)
+            #expect(cancelled.status == .noContent)
+        }
+
+        @Test
+        func `a failure that is not a refusal cannot be written`() {
+            var response = HTTP.Router.Response.blank
+
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try Shop.Orders.Retrieve.reply.serialize(.left(.offline), into: &response)
+            }
+        }
+    }
+#endif
