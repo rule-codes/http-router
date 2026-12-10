@@ -16,8 +16,16 @@
 
         @Test
         func `a request for another path moves to the canonical path and keeps its query`() {
-            #expect(HTTP.moved(Fixture.self, Self.asked("/old?a=1"), to: .echo(Word("word"))) == "/echo?a=1")
-            #expect(HTTP.moved(Fixture.self, Self.asked("/old"), to: .echo(Word("word"))) == "/echo")
+            #expect(HTTP.moved(Fixture.self, Self.asked("/old?a=1"), to: .echo(Word("word"))) == HTTP.Target(unchecked: "/echo?a=1"))
+            #expect(HTTP.moved(Fixture.self, Self.asked("/old"), to: .echo(Word("word"))) == HTTP.Target(unchecked: "/echo"))
+        }
+
+        @Test
+        func `a request whose target has no path does not move`() {
+            var request = HTTP.Router.Request.blank
+            request.target = .asterisk
+
+            #expect(HTTP.moved(Fixture.self, request, to: .echo(Word("word"))) == nil)
         }
 
         @Test

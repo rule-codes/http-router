@@ -13,21 +13,17 @@ extension HTTP {
         _: Domain.Type,
         _ request: HTTP.Router.Request,
         to route: borrowing Domain.Router.Output
-    ) -> String?
+    ) -> HTTP.Target?
     where Domain.Router.Output: ~Copyable {
-        guard let asked = request.target.reference else { return nil }
+        guard let asked = request.target.remaining else { return nil }
         let printed: HTTP.Router.Request
         do throws(HTTP.Router.Error) {
             printed = try HTTP.request(Domain.self, for: route)
         } catch {
             return nil
         }
-        guard let canonical = printed.target.reference else { return nil }
-        let path = String(canonical.prefix { $0 != "?" })
-        let askedPath = asked.prefix { $0 != "?" && $0 != "#" }
-        guard askedPath != path else { return nil }
-        let query = asked.drop { $0 != "?" }.prefix { $0 != "#" }
-        return path + query
+        guard let canonical = printed.target.remaining, canonical.path != asked.path else { return nil }
+        return .origin(path: canonical.path, query: asked.query)
     }
 }
 
