@@ -1,10 +1,9 @@
-public import Checkpoint
 public import HTTP
 public import IETF_RFC_9110
 
 extension HTTP.Message {
 
-    public protocol `Protocol`: Checkpoint.`Protocol` where Checkpoint == Self {
+    public protocol `Protocol` {
 
         associatedtype Content
 
@@ -14,18 +13,14 @@ extension HTTP.Message {
     }
 }
 
-extension HTTP.Message.Request: HTTP.Message.`Protocol`, @retroactive Checkpoint.`Protocol` {
-
-    public typealias Checkpoint = Self
+extension HTTP.Message.Request: HTTP.Message.`Protocol` {
 
     public static var blank: Self {
         .init(method: .get, target: .asterisk)
     }
 }
 
-extension HTTP.Message.Response: HTTP.Message.`Protocol`, @retroactive Checkpoint.`Protocol` {
-
-    public typealias Checkpoint = Self
+extension HTTP.Message.Response: HTTP.Message.`Protocol` {
 
     public static var blank: Self {
         .init(status: .ok)
