@@ -109,6 +109,16 @@
         }
 
         @Test
+        func `a form query escapes every byte of a value outside the set it allows`() throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/orders"))
+            let query = HTTP.Query.form(Shop.Page.self, allowing: .unreserved)
+            try query.serialize(Shop.Page(limit: 5, after: "urn:o:1"), into: &request)
+
+            #expect(request.target.reference == "/orders?limit=5&after=urn%3Ao%3A1")
+            #expect(try query.parse(&request) == Shop.Page(limit: 5, after: "urn:o:1"))
+        }
+
+        @Test
         func `a target is a parameter`() throws {
             let address = try IETF.RFC.`3986`.URI("https://upload.example/part/7?sig=abc")
             let input = Shop.Uploads.Put.Input(to: address, "part seven")

@@ -3,6 +3,7 @@
     public import Form
     public import HTTP
     public import HTTP_Router
+    public import IETF_RFC_3986
     public import IETF_RFC_9110
     import Parser
     import Serializer
@@ -15,9 +16,12 @@
 
             public let coder: Value
 
-            public init(_ name: Swift.String? = nil, _ coder: Value) {
+            public let allowed: IETF.RFC.`3986`.ByteSet
+
+            public init(_ name: Swift.String? = nil, _ coder: Value, allowing allowed: IETF.RFC.`3986`.ByteSet = .queryComponent) {
                 self.name = name
                 self.coder = coder
+                self.allowed = allowed
             }
         }
     }
@@ -61,14 +65,17 @@
             } catch {
                 throw .unprintable
             }
-            try HTTP.Query.Pairs(named: name).serialize(pairs.map { .init($0.name, $0.value) }, into: &buffer)
+            try HTTP.Query.Pairs(named: name).serialize(pairs.map { .init($0.name, $0.value) }, into: &buffer, allowing: allowed)
         }
     }
 
     extension HTTP.Query {
 
-        public static func form<Value: Form::Form.Coded>(_: Value.Type) -> HTTP.Query.Form<Value.Fields> {
-            .init(nil, Value.fields)
+        public static func form<Value: Form::Form.Coded>(
+            _: Value.Type,
+            allowing allowed: IETF.RFC.`3986`.ByteSet = .queryComponent
+        ) -> HTTP.Query.Form<Value.Fields> {
+            .init(nil, Value.fields, allowing: allowed)
         }
 
         public static func form<Value: Form::Form.Coded>(

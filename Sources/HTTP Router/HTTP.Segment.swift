@@ -69,9 +69,12 @@ extension HTTP.Target {
         self = try .relative(Array(path.segments.dropFirst()), isAbsolute: path.isAbsolute, query: query)
     }
 
-    mutating func append(_ segment: Swift.String) throws(HTTP.Router.Error) {
+    mutating func append(
+        _ segment: Swift.String,
+        allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment
+    ) throws(HTTP.Router.Error) {
         let (path, query) = remaining ?? ([] as IETF.RFC.`3986`.URI.Path, nil)
-        let encoded = Self.encoded(segment, allowing: .pathSegment)
+        let encoded = Self.encoded(segment, allowing: allowed)
         self = try .relative(path.segments + [encoded], isAbsolute: true, query: query)
     }
 

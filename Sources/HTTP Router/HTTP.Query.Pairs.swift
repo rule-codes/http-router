@@ -1,6 +1,6 @@
 public import Coder
 public import HTTP
-import IETF_RFC_3986
+package import IETF_RFC_3986
 public import IETF_RFC_9110
 import Parser
 import Serializer
@@ -56,6 +56,14 @@ extension HTTP.Query.Pairs: Parsing, Serializing, Coding {
     }
 
     public func serialize(_ output: [HTTP.Query.Pair], into buffer: inout Buffer) throws(Failure) {
+        try serialize(output, into: &buffer, allowing: .queryComponent)
+    }
+
+    package func serialize(
+        _ output: [HTTP.Query.Pair],
+        into buffer: inout Buffer,
+        allowing allowed: IETF.RFC.`3986`.ByteSet
+    ) throws(Failure) {
         guard !output.isEmpty else { return }
         guard output.allSatisfy({ takes($0.name) }) else {
             throw .unprintable
@@ -66,7 +74,7 @@ extension HTTP.Query.Pairs: Parsing, Serializing, Coding {
             + output.map {
                 (
                     HTTP.Target.encoded($0.name, allowing: .queryComponent),
-                    HTTP.Target.encoded($0.value, allowing: .queryComponent) as Swift.String?
+                    HTTP.Target.encoded($0.value, allowing: allowed) as Swift.String?
                 )
             }
         buffer.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters))

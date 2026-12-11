@@ -1,5 +1,6 @@
 public import Coder
 public import HTTP
+public import IETF_RFC_3986
 public import IETF_RFC_9110
 import Parser
 import Serializer
@@ -8,7 +9,11 @@ extension HTTP.Segment {
 
     public struct Value<Wrapped: LosslessStringConvertible>: Sendable {
 
-        public init() {}
+        public let allowed: IETF.RFC.`3986`.ByteSet
+
+        public init(allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment) {
+            self.allowed = allowed
+        }
     }
 }
 
@@ -33,6 +38,6 @@ extension HTTP.Segment.Value: Parsing, Serializing, Coding {
     }
 
     public func serialize(_ output: Wrapped, into buffer: inout Buffer) throws(Failure) {
-        try buffer.target.append(output.description)
+        try buffer.target.append(output.description, allowing: allowed)
     }
 }
