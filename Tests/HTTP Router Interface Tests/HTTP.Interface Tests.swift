@@ -4,6 +4,7 @@
     import Either
     import HTTP
     import HTTP_Router
+    import HTTP_Router_Form
     import HTTP_Router_Interface
     import HTTP_Router_JSON
     import HTTP_Router_Reply
@@ -60,6 +61,16 @@
             #expect(request.headers[.contentType].first?.text == "application/x-www-form-urlencoded")
             #expect(request.headers[.init(unchecked: "Idempotency-Key")].first?.text == "k1")
             #expect(try Shop.Orders.Create.route.call(for: request) == .init(draft, key: "k1"))
+        }
+
+        @Test
+        func `a record whose coder is not Sendable is a form body`() throws {
+            let body = HTTP.Body.form(Shop.Box.self)
+            var request = HTTP.Router.Request(method: .post, target: .init(unchecked: "/boxes"))
+            try body.serialize(Shop.Box(size: .large), into: &request)
+
+            #expect(text(request.content) == "size=large")
+            #expect(try body.parse(&request) == Shop.Box(size: .large))
         }
 
         @Test

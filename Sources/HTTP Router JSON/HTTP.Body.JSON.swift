@@ -8,7 +8,7 @@
 
     extension HTTP.Body {
 
-        public struct JSON<Value: JSON::JSON.Coding & Sendable>: Sendable {
+        public struct JSON<Value: JSON::JSON.Coding> {
 
             public let coder: Value
 
@@ -17,6 +17,8 @@
             }
         }
     }
+
+    extension HTTP.Body.JSON: Sendable where Value: Sendable {}
 
     extension HTTP.Body.JSON: HTTP.Body.Coder.`Protocol` {
 
@@ -51,7 +53,7 @@
 
         public static func json<Value: JSON::JSON.Coded>(
             _: Value.Type
-        ) -> HTTP.Body.Coded<HTTP.Body.JSON<Value.Coder>> where Value.Coder: Sendable {
+        ) -> HTTP.Body.Coded<HTTP.Body.JSON<Value.Coder>> {
             .init(.init(Value.coder))
         }
     }

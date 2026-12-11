@@ -8,7 +8,7 @@
 
     extension HTTP.Body {
 
-        public struct Form<Value: Form::Form.Coding & Sendable>: Sendable {
+        public struct Form<Value: Form::Form.Coding> {
 
             public let coder: Value
 
@@ -17,6 +17,8 @@
             }
         }
     }
+
+    extension HTTP.Body.Form: Sendable where Value: Sendable {}
 
     extension HTTP.Body.Form: HTTP.Body.Coder.`Protocol` {
 
@@ -47,7 +49,7 @@
 
         public static func form<Value: Form::Form.Coded>(
             _: Value.Type
-        ) -> HTTP.Body.Coded<HTTP.Body.Form<Value.Fields>> where Value.Fields: Sendable {
+        ) -> HTTP.Body.Coded<HTTP.Body.Form<Value.Fields>> {
             .init(.init(Value.fields))
         }
     }

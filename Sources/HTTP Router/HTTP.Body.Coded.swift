@@ -7,7 +7,7 @@ import Serializer
 
 extension HTTP.Body {
 
-    public struct Coded<Coder: HTTP.Body.Coder.`Protocol`>: Sendable where Coder: Sendable {
+    public struct Coded<Coder: HTTP.Body.Coder.`Protocol`> {
 
         public let coder: Coder
 
@@ -16,6 +16,8 @@ extension HTTP.Body {
         }
     }
 }
+
+extension HTTP.Body.Coded: Sendable where Coder: Sendable {}
 
 extension HTTP.Body.Coded: Parsing, Serializing, Coding {
 

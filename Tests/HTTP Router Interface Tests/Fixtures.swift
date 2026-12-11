@@ -72,6 +72,16 @@
             var giftNote: String?
         }
 
+        enum Size: String, Hashable, Sendable, Form.Coded {
+            case small
+            case large
+        }
+
+        @Form
+        struct Box: Hashable, Sendable {
+            var size: Size
+        }
+
         @Form
         struct Page: Hashable, Sendable {
             var limit: Int?
