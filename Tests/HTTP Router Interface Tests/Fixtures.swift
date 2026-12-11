@@ -134,6 +134,13 @@
         }
 
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Ledger: Ledger.Interface, Sendable {
+            protocol Interface {
+                func line(account: Shop.ID, number: Int) -> String
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
                 var orders: Shop.Orders { get }
@@ -316,6 +323,16 @@
             .put
             HTTP.Target.Value()
             HTTP.Content<HTTP.Router.Request, Swift.String.Coder>(Swift.String.Coder())
+        }
+    }
+
+    extension Shop.Ledger.Line: HTTP.Routed {
+        static var route: HTTP.Route<Input> {
+            .get
+            "v1/ledger/accounts"
+            \.account
+            "lines"
+            \.number
         }
     }
 

@@ -51,6 +51,23 @@
         }
 
         @Test
+        func `a string is a fixed path and a key path is the segment of that parameter`() throws {
+            let input = Shop.Ledger.Line.Input(account: "a1", number: 7)
+            let request = try Shop.Ledger.Line.route.request(for: input)
+
+            #expect(request.method == .get)
+            #expect(request.target.reference == "/v1/ledger/accounts/a1/lines/7")
+            #expect(try Shop.Ledger.Line.route.call(for: request) == input)
+        }
+
+        @Test
+        func `a fixed path that differs in a later segment does not match`() {
+            let request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/v1/ledger/books/a1/lines/7"))
+
+            #expect(throws: HTTP.Router.Error.mismatch) { try Shop.Ledger.Line.route.call(for: request) }
+        }
+
+        @Test
         func `a form body and a header are parts`() throws {
             let draft = Shop.Draft(item: "pen", count: 2, giftNote: "for you")
             let request = try Shop.Orders.Create.route.request(for: .init(draft, key: "k1"))

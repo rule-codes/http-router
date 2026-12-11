@@ -32,6 +32,16 @@
             .init(target)
         }
 
+        public static func buildExpression(_ segments: Swift.String) -> HTTP.Segments {
+            .init(segments)
+        }
+
+        public static func buildExpression<Wrapped: LosslessStringConvertible>(
+            _ parameter: KeyPath<Value, Wrapped>
+        ) -> HTTP.Segment.Value<Wrapped> {
+            .init()
+        }
+
         public static func buildPartialBlock<Part: Coding>(first part: Part) -> HTTP.Route<Void>
         where
             Part.Input == HTTP.Router.Request,
