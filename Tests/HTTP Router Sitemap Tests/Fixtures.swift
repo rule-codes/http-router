@@ -23,6 +23,14 @@
             typealias Failure = HTTP.Router.Error
             typealias Body = Never
 
+            static func target(_ text: String) throws(Failure) -> HTTP.Target {
+                do throws(HTTP.Target.Error) {
+                    return try HTTP.Target(text)
+                } catch {
+                    throw .unprintable
+                }
+            }
+
             borrowing func parse(_ input: inout Input) throws(Failure) -> Page {
                 throw .mismatch
             }
@@ -30,16 +38,16 @@
             func serialize(_ output: Page, into buffer: inout Buffer) throws(Failure) {
                 switch output {
                 case .home(let language):
-                    buffer.target = HTTP.Target(unchecked: language.map { "/\($0)" } ?? "/")
+                    buffer.target = try Self.target(language.map { "/\($0)" } ?? "/")
 
                 case .item(let language, let name):
-                    buffer.target = HTTP.Target(unchecked: (language.map { "/\($0)" } ?? "") + "/items/\(name)")
+                    buffer.target = try Self.target((language.map { "/\($0)" } ?? "") + "/items/\(name)")
 
                 case .search(let text):
-                    buffer.target = HTTP.Target(unchecked: "/search?q=\(text)&page=1")
+                    buffer.target = try Self.target("/search?q=\(text)&page=1")
 
                 case .elsewhere:
-                    buffer.target = HTTP.Target(unchecked: "https://elsewhere.example/")
+                    buffer.target = try Self.target("https://elsewhere.example/")
                 }
             }
         }

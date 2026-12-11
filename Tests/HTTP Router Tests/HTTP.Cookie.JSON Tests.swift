@@ -28,7 +28,7 @@ enum Tokens: Equatable, Sendable {
                 HTTP.Method.post
                 HTTP.Segment("access")
                 HTTP.Segment.End()
-                HTTP.Cookie.Field("access_token", HTTP.Body.Foundation.JSON<String>())
+                HTTP.Cookie.Field(.accessToken, HTTP.Body.Foundation.JSON<String>())
             }
             Optic.Case.Coder(Tokens.cases.refreshAll.prism, Tokens.cases.refreshAll.fold, absent: .mismatch) {
                 HTTP.Method.post
@@ -43,7 +43,7 @@ enum Tokens: Equatable, Sendable {
                 HTTP.Segment.End()
                 Coder.Choice.Two(
                     HTTP.Body.Coded(HTTP.Body.Foundation.JSON<String>()),
-                    HTTP.Cookie.Field("refresh_token", HTTP.Body.Foundation.JSON<String>()),
+                    HTTP.Cookie.Field(.refreshToken, HTTP.Body.Foundation.JSON<String>()),
                     absent: HTTP.Router.Error.mismatch
                 )
             }
@@ -56,7 +56,7 @@ enum Tokens: Equatable, Sendable {
         static let jwt = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJwYXJpdHkifQ.AQID"
 
         static func request(_ path: String, body: String? = nil, cookie: String? = nil) throws -> HTTP.Router.Request {
-            var request = HTTP.Router.Request(method: .post, target: HTTP.Target(unchecked: path))
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target(path))
             if let cookie {
                 request.headers.append(try IETF.RFC.`9110`.Field(name: "Cookie", value: cookie))
             }

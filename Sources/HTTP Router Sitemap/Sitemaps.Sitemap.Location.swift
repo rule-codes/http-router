@@ -24,11 +24,23 @@
             } catch {
                 throw .route(error)
             }
-            guard case .origin = request.target, let target = request.target.reference else {
+            guard case .origin(let path, let query) = request.target else {
                 throw .route(.unprintable)
             }
+            var located = base
+            if !path.isEmpty || query != nil {
+                let joined: IETF.RFC.`3986`.URI.Path
+                do throws(IETF.RFC.`3986`.URI.Path.Error) {
+                    var segments = base.path?.segments ?? []
+                    if segments.last?.isEmpty == true { segments.removeLast() }
+                    joined = try IETF.RFC.`3986`.URI.Path(segments: segments + path.segments, root: .rooted)
+                } catch {
+                    throw .route(.unprintable)
+                }
+                located = base.settingPath(joined).settingQuery(query)
+            }
             do throws(Sitemap.Location.Error) {
-                try self.init(target == "/" ? base.value : base.value + target)
+                try self.init(located)
             } catch {
                 throw .location(error)
             }

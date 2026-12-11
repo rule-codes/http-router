@@ -45,8 +45,8 @@ extension Keys: HTTP.Routable {
 @Suite
 struct `HTTP.Bearer Tests` {
 
-    static func request(_ target: String, authorization: String?) -> HTTP.Router.Request {
-        var request = HTTP.Router.Request(method: .post, target: HTTP.Target(unchecked: target))
+    static func request(_ target: String, authorization: String?) throws -> HTTP.Router.Request {
+        var request = HTTP.Router.Request(method: .post, target: try HTTP.Target(target))
         if let authorization {
             request.headers.append(IETF.RFC.`9110`.Field(name: .authorization, value: .init(unchecked: authorization)))
         }
@@ -63,16 +63,16 @@ struct `HTTP.Bearer Tests` {
 
     @Test
     func `a failed branch restores the authorization header for the next branch`() throws {
-        let call = try HTTP.route(Keys.self, Self.request("/keys/revoke", authorization: "Bearer abc"))
+        let call = try HTTP.route(Keys.self, try Self.request("/keys/revoke", authorization: "Bearer abc"))
         #expect(call == .revoke(try IETF.RFC.`6750`.Bearer(token: "abc")))
     }
 
     @Test
     func `a missing or non-bearer header is a mismatch`() throws {
-        #expect(try HTTP.route(Keys.self, Self.request("/keys/revoke", authorization: nil)) == .anonymous)
-        #expect(try HTTP.route(Keys.self, Self.request("/keys/revoke", authorization: "Basic abc")) == .anonymous)
+        #expect(try HTTP.route(Keys.self, try Self.request("/keys/revoke", authorization: nil)) == .anonymous)
+        #expect(try HTTP.route(Keys.self, try Self.request("/keys/revoke", authorization: "Basic abc")) == .anonymous)
         #expect(throws: HTTP.Router.Error.self) {
-            try HTTP.route(Keys.self, Self.request("/keys/rotate", authorization: "Basic abc"))
+            try HTTP.route(Keys.self, try Self.request("/keys/rotate", authorization: "Basic abc"))
         }
     }
 }

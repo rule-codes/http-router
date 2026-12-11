@@ -9,7 +9,13 @@
     @Suite
     struct `HTTP.Sitemap Tests` {
 
-        static let base = IETF.RFC.`3986`.URI(unchecked: "https://example.com")
+        static let base: IETF.RFC.`3986`.URI = {
+            do throws(IETF.RFC.`3986`.Error) {
+                return try IETF.RFC.`3986`.URI("https://example.com")
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
 
         @Test
         func `a route is located at the base followed by its target`() throws {
@@ -21,6 +27,13 @@
         func `a route whose target is the root path is located at the base as given`() throws {
             let location = try Sitemaps.Sitemap.Location(Page.home(language: nil), router: Page.Router(), base: Self.base)
             #expect(location.description == "https://example.com")
+        }
+
+        @Test
+        func `a base with a path is followed by the target's segments`() throws {
+            let base = try IETF.RFC.`3986`.URI("https://example.com/shop/")
+            let location = try Sitemaps.Sitemap.Location(Page.item(language: nil, name: "lamp"), router: Page.Router(), base: base)
+            #expect(location.description == "https://example.com/shop/items/lamp")
         }
 
         @Test

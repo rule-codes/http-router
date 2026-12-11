@@ -1,7 +1,7 @@
 import Byte
 public import Coder
 public import HTTP
-import IETF_RFC_6265
+public import IETF_RFC_6265
 public import IETF_RFC_9110
 import Parser
 import Serializer
@@ -10,11 +10,11 @@ extension HTTP.Cookie {
 
     public struct Field<Coder: HTTP.Body.Coder.`Protocol`>: Sendable where Coder: Sendable {
 
-        public let name: Swift.String
+        public let name: IETF.RFC.`6265`.Cookie.Name
 
         public let coder: Coder
 
-        public init(_ name: Swift.String, _ coder: Coder) {
+        public init(_ name: IETF.RFC.`6265`.Cookie.Name, _ coder: Coder) {
             self.name = name
             self.coder = coder
         }
@@ -34,14 +34,13 @@ extension HTTP.Cookie.Field: Parsing, Serializing, Coding {
     public typealias Body = Never
 
     public borrowing func parse(_ input: inout Input) throws(Failure) -> Coder.Output {
-        let name = self.name
         let pairs = input.headers
             .filter { $0.name == .cookie }
             .flatMap { IETF.RFC.`6265`.Cookie.parse(skippingInvalidPairs: $0.value.text).pairs }
-        guard let pair = pairs.first(where: { $0.name == name }) else {
+        guard let value = IETF.RFC.`6265`.Cookie(pairs: pairs).value(named: name) else {
             throw .mismatch
         }
-        var bytes = pair.value.utf8.map(Byte.init(bitPattern:))
+        var bytes = value.utf8.map(Byte.init(bitPattern:))
         do throws(Coder.Failure) {
             return try coder.decode(&bytes, as: Coder.contentType)
         } catch {

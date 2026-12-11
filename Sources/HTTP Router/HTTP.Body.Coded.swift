@@ -37,7 +37,7 @@ extension HTTP.Body.Coded: Parsing, Serializing, Coding {
         }
         let expected = Coder.contentType
         if let declared = input.headers[.contentType].first {
-            guard declared.text.lowercased().hasPrefix("\(expected.type)/\(expected.subtype)".lowercased()) else {
+            guard let declared = HTTP.MediaType(parsing: declared.text), declared == expected else {
                 throw .mismatch
             }
         }
@@ -52,10 +52,21 @@ extension HTTP.Body.Coded: Parsing, Serializing, Coding {
     }
 
     public func serialize(_ output: Coder.Output, into buffer: inout Buffer) throws(Failure) {
+        var bytes: [Byte] = []
+        let mediaType: HTTP.MediaType
         do throws(Coder.Failure) {
-            try buffer.body(set: output, using: coder)
+            mediaType = try coder.encode(output, into: &bytes)
         } catch {
             throw .unprintable
         }
+        let field: HTTP.Field
+        do throws(HTTP.Field.Error) {
+            field = try HTTP.Field(contentType: mediaType)
+        } catch {
+            throw .unprintable
+        }
+        buffer.headers.remove(.contentType)
+        buffer.headers.append(field)
+        buffer.content = bytes
     }
 }

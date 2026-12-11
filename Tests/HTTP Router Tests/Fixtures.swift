@@ -6,6 +6,7 @@ import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
 import IETF_RFC_3986
+import IETF_RFC_6265
 import IETF_RFC_9110
 import Interface
 import Operation
@@ -13,6 +14,23 @@ import Optic
 import Optic_Prism_Macro
 import Parser
 import Serializer
+
+extension IETF.RFC.`6265`.Cookie.Name {
+
+    static let accessToken = checked { try Self("access_token") }
+
+    static let refreshToken = checked { try Self("refresh_token") }
+
+    static let other = checked { try Self("other") }
+}
+
+func checked<Value, Failure: Swift.Error>(_ make: () throws(Failure) -> Value) -> Value {
+    do throws(Failure) {
+        return try make()
+    } catch {
+        fatalError("\(error)")
+    }
+}
 
 func bytes(_ text: String) -> [Byte] {
     text.utf8.map(Byte.init(bitPattern:))
@@ -73,7 +91,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Fixture.Echo: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/echo")
+            HTTP.Target.origin(path: ["echo"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -81,7 +99,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Fixture.Shout: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/shout")
+            HTTP.Target.origin(path: ["shout"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -98,7 +116,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Single.Respond: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/respond")
+            HTTP.Target.origin(path: ["respond"], query: nil)
             HTTP.Content<HTTP.Router.Request, Swift.String.Coder.Lossless<Limit>>(Swift.String.Coder.Lossless<Limit>())
         }
     }
@@ -116,7 +134,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Committed.Count: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/same")
+            HTTP.Target.origin(path: ["same"], query: nil)
             HTTP.Content<HTTP.Router.Request, Swift.String.Coder.Lossless<Limit>>(Swift.String.Coder.Lossless<Limit>())
         }
     }
@@ -124,7 +142,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Committed.Name: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/same")
+            HTTP.Target.origin(path: ["same"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -178,7 +196,7 @@ enum Refusal: Swift.Error, Equatable {
         static var router: some HTTP.Router.`Protocol`<Call> {
             Optic.Case.Coder(Call.cases.consume.prism, Call.cases.consume.fold, absent: .mismatch) {
                 .post
-                HTTP.Target(unchecked: "/consume")
+                HTTP.Target.origin(path: ["consume"], query: nil)
                 HTTP.Content<HTTP.Router.Request, Owned.Token.Coder>(Owned.Token.Coder())
             }
         }
@@ -215,7 +233,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Leaf.Op: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .put
-            HTTP.Target(unchecked: "/leaf")
+            HTTP.Target.origin(path: ["leaf"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -245,7 +263,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Root.Ping: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .get
-            HTTP.Target(unchecked: "/ping")
+            HTTP.Target.origin(path: ["ping"], query: nil)
         }
     }
 
@@ -276,7 +294,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C1: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c1")
+            HTTP.Target.origin(path: ["c1"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -284,7 +302,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C2: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c2")
+            HTTP.Target.origin(path: ["c2"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -292,7 +310,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C3: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c3")
+            HTTP.Target.origin(path: ["c3"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -300,7 +318,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C4: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c4")
+            HTTP.Target.origin(path: ["c4"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -308,7 +326,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C5: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c5")
+            HTTP.Target.origin(path: ["c5"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -316,7 +334,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C6: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c6")
+            HTTP.Target.origin(path: ["c6"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -324,7 +342,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C7: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c7")
+            HTTP.Target.origin(path: ["c7"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -332,7 +350,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C8: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c8")
+            HTTP.Target.origin(path: ["c8"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -340,7 +358,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C9: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c9")
+            HTTP.Target.origin(path: ["c9"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -348,7 +366,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C10: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c10")
+            HTTP.Target.origin(path: ["c10"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -356,7 +374,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C11: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c11")
+            HTTP.Target.origin(path: ["c11"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -364,7 +382,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C12: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c12")
+            HTTP.Target.origin(path: ["c12"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -372,7 +390,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C13: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c13")
+            HTTP.Target.origin(path: ["c13"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -380,7 +398,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C14: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c14")
+            HTTP.Target.origin(path: ["c14"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -388,7 +406,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C15: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c15")
+            HTTP.Target.origin(path: ["c15"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -396,7 +414,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Wide.C16: HTTP.Routed {
         static var route: HTTP.Route<Input> {
             .post
-            HTTP.Target(unchecked: "/c16")
+            HTTP.Target.origin(path: ["c16"], query: nil)
             HTTP.Content(Swift.String.Coder.Lossless<Word>())
         }
     }
@@ -414,7 +432,7 @@ enum Refusal: Swift.Error, Equatable {
         static var router: some HTTP.Router.`Protocol`<Self> {
             Optic.Case.Coder(prisms.home, absent: .mismatch) {
                 .get
-                HTTP.Target(unchecked: "/")
+                HTTP.Target.origin(path: [], query: nil)
             }
             Optic.Case.Coder(prisms.api, absent: .mismatch) {
                 Fixture.router

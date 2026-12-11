@@ -52,19 +52,19 @@ struct Refusing: HTTP.Body.Coder.`Protocol` {
 struct `HTTP.Body.Coder Tests` {
 
     @Test
-    func `body set writes the encoded bytes and the coder's content type`() {
+    func `a coded body writes the encoded bytes and the coder's content type`() throws {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
-        request.body(set: "héllo", using: UTF8Text())
+        try HTTP.Body.Coded(UTF8Text()).serialize("héllo", into: &request)
         #expect(request.content == "héllo".utf8.map(Byte.init(bitPattern:)))
         #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.value])
         #expect(UTF8Text.contentType.value.contains("charset=utf-8"))
     }
 
     @Test
-    func `body set replaces an existing content type`() {
+    func `a coded body replaces an existing content type`() throws {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
-        request.headers.append(IETF.RFC.`9110`.Field(name: .contentType, value: .init(unchecked: "application/octet-stream")))
-        request.body(set: "x", using: UTF8Text())
+        request.headers.append(try IETF.RFC.`9110`.Field(contentType: .octetStream))
+        try HTTP.Body.Coded(UTF8Text()).serialize("x", into: &request)
         #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.value])
     }
 
@@ -79,20 +79,20 @@ struct `HTTP.Body.Coder Tests` {
     }
 
     @Test
-    func `body set propagates the coder's typed failure`() {
+    func `a coded body whose coder fails is unprintable`() {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
-        #expect(throws: Refusing.Refused(value: "refuse")) {
-            try request.body(set: "refuse", using: Refusing())
+        #expect(throws: HTTP.Router.Error.unprintable) {
+            try HTTP.Body.Coded(Refusing()).serialize("refuse", into: &request)
         }
     }
 
     @Test
-    func `body set leaves the request unchanged when encoding fails`() throws {
+    func `a coded body leaves the request unchanged when encoding fails`() throws {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
-        request.body(set: "kept", using: UTF8Text())
+        try HTTP.Body.Coded(UTF8Text()).serialize("kept", into: &request)
         let before = request
-        #expect(throws: Refusing.Refused.self) {
-            try request.body(set: "refuse", using: Refusing())
+        #expect(throws: HTTP.Router.Error.unprintable) {
+            try HTTP.Body.Coded(Refusing()).serialize("refuse", into: &request)
         }
         #expect(request.content == before.content)
         #expect(request.headers[.contentType].map(\.rawValue) == before.headers[.contentType].map(\.rawValue))

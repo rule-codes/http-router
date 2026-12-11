@@ -8,16 +8,16 @@
 
     @Suite
     struct `HTTP.moved Tests` {
-        static func asked(_ reference: String) -> HTTP.Router.Request {
+        static func asked(_ reference: String) throws -> HTTP.Router.Request {
             var request = HTTP.Router.Request.blank
-            request.target = HTTP.Target(unchecked: reference)
+            request.target = try HTTP.Target(reference)
             return request
         }
 
         @Test
-        func `a request for another path moves to the canonical path and keeps its query`() {
-            #expect(HTTP.moved(Fixture.self, Self.asked("/old?a=1"), to: .echo(Word("word"))) == HTTP.Target(unchecked: "/echo?a=1"))
-            #expect(HTTP.moved(Fixture.self, Self.asked("/old"), to: .echo(Word("word"))) == HTTP.Target(unchecked: "/echo"))
+        func `a request for another path moves to the canonical path and keeps its query`() throws {
+            #expect(try HTTP.moved(Fixture.self, Self.asked("/old?a=1"), to: .echo(Word("word"))) == HTTP.Target("/echo?a=1"))
+            #expect(try HTTP.moved(Fixture.self, Self.asked("/old"), to: .echo(Word("word"))) == HTTP.Target("/echo"))
         }
 
         @Test
@@ -29,8 +29,8 @@
         }
 
         @Test
-        func `a request for the canonical path does not move`() {
-            #expect(HTTP.moved(Fixture.self, Self.asked("/echo?a=1"), to: .echo(Word("word"))) == nil)
+        func `a request for the canonical path does not move`() throws {
+            #expect(try HTTP.moved(Fixture.self, Self.asked("/echo?a=1"), to: .echo(Word("word"))) == nil)
         }
     }
 #endif

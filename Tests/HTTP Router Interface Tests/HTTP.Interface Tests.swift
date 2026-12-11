@@ -59,14 +59,14 @@
             #expect(request.target.reference == "/orders")
             #expect(text(request.content) == "item=pen&count=2&gift_note=for+you")
             #expect(request.headers[.contentType].first?.text == "application/x-www-form-urlencoded")
-            #expect(request.headers[.init(unchecked: "Idempotency-Key")].first?.text == "k1")
+            #expect(request.headers[.idempotencyKey].first?.text == "k1")
             #expect(try Shop.Orders.Create.route.call(for: request) == .init(draft, key: "k1"))
         }
 
         @Test
         func `a record whose coder is not Sendable is a form body`() throws {
             let body = HTTP.Body.form(Shop.Box.self)
-            var request = HTTP.Router.Request(method: .post, target: .init(unchecked: "/boxes"))
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/boxes"))
             try body.serialize(Shop.Box(size: .large), into: &request)
 
             #expect(text(request.content) == "size=large")
@@ -78,7 +78,7 @@
             let input = Shop.Orders.Create.Input(Shop.Draft(item: "pen", count: 2, giftNote: nil), key: nil)
             let request = try Shop.Orders.Create.route.request(for: input)
 
-            #expect(request.headers[.init(unchecked: "Idempotency-Key")].isEmpty)
+            #expect(request.headers[.idempotencyKey].isEmpty)
             #expect(try Shop.Orders.Create.route.call(for: request) == input)
         }
 
@@ -93,7 +93,7 @@
 
         @Test
         func `a target is a parameter`() throws {
-            let address = IETF.RFC.`3986`.URI(unchecked: "https://upload.example/part/7?sig=abc")
+            let address = try IETF.RFC.`3986`.URI("https://upload.example/part/7?sig=abc")
             let input = Shop.Uploads.Put.Input(to: address, "part seven")
             let request = try Shop.Uploads.Put.route.request(for: input)
 
@@ -105,7 +105,7 @@
 
         @Test
         func `a route does not read a longer path`() throws {
-            var request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/orders/o1"))
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/orders/o1"))
 
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try Shop.Orders.List.route.parse(&request)
@@ -143,7 +143,7 @@
             let request = try Shop.Orders.router.request(for: .amend(id: "o1", order))
 
             #expect(request.method == .put)
-            #expect(request.target == HTTP.Target(unchecked: "/orders/o1"))
+            #expect(try request.target == HTTP.Target("/orders/o1"))
             #expect(text(request.content) == #"{"id":"o1","item":"ink","count":4}"#)
             #expect(try Shop.Orders.router.call(for: request) == .amend(id: "o1", order))
         }
@@ -152,7 +152,7 @@
         func `a router gives the target of a call`() throws {
             let target = try Shop.API.router.target(for: .orders(.retrieve(id: "o1", expand: [])))
 
-            #expect(target == HTTP.Target(unchecked: "/orders/o1"))
+            #expect(try target == HTTP.Target("/orders/o1"))
         }
 
         @Test
@@ -169,8 +169,8 @@
         }
 
         @Test
-        func `a request no operation reads is a mismatch`() {
-            let request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/nothing"))
+        func `a request no operation reads is a mismatch`() throws {
+            let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/nothing"))
 
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try Shop.API.router.call(for: request)
@@ -234,8 +234,8 @@
         }
 
         @Test
-        func `the answer to a request no operation reads is not found`() async {
-            let request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/nothing"))
+        func `the answer to a request no operation reads is not found`() async throws {
+            let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/nothing"))
 
             #expect(await HTTP.answer(request, with: Shop.API.holding([])).status == .notFound)
         }
@@ -295,7 +295,7 @@
 
             var receipt = HTTP.Router.Response.blank
             try Shop.Orders.Receipt.reply.serialize(.right(Shop.Receipt(number: "r-1")), into: &receipt)
-            #expect(receipt.headers[.init(unchecked: "Receipt-Number")].first?.text == "r-1")
+            #expect(receipt.headers[.receiptNumber].first?.text == "r-1")
 
             var cancelled = HTTP.Router.Response.blank
             try HTTP.Reply.Answer(HTTP.Reply.Ignored(), or: Shop.Failure.refusal).serialize(.right(()), into: &cancelled)

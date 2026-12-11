@@ -34,7 +34,7 @@
         @Test
         func `a request carries the body with its content type and routes back`() throws {
             let body = HTTP.Body.Coded(Self.body)
-            var request = HTTP.Router.Request(method: .post, target: .init(unchecked: "/"))
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
             try body.serialize(["x"], into: &request)
             #expect(request.headers[.contentType].map(\.rawValue) == ["application/json"])
             #expect(try body.parse(&request) == ["x"])

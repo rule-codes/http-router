@@ -56,10 +56,28 @@ struct `HTTP.Body.Coded Tests` {
     }
 
     @Test
+    func `a subtype that only begins like the coder's subtype is a mismatch`() throws {
+        var request = try HTTP.request(Notes.self, for: .text("x"))
+        request.headers.remove(.contentType)
+        request.headers.append(try IETF.RFC.`9110`.Field(name: "Content-Type", value: "text/plainer"))
+        #expect(throws: HTTP.Router.Error.mismatch) {
+            try HTTP.route(Notes.self, request)
+        }
+    }
+
+    @Test
+    func `a media type matches by type and subtype, whatever its case and parameters`() throws {
+        var request = try HTTP.request(Notes.self, for: .text("x"))
+        request.headers.remove(.contentType)
+        request.headers.append(try IETF.RFC.`9110`.Field(name: "Content-Type", value: "Text/Plain; format=flowed"))
+        #expect(try HTTP.route(Notes.self, request) == .text("x"))
+    }
+
+    @Test
     func `a body of another media type is a mismatch`() throws {
         var request = try HTTP.request(Notes.self, for: .text("x"))
         request.headers.remove(.contentType)
-        request.headers.append(IETF.RFC.`9110`.Field(name: .contentType, value: .init(unchecked: "image/png")))
+        request.headers.append(try IETF.RFC.`9110`.Field(contentType: .png))
         #expect(throws: HTTP.Router.Error.mismatch) {
             try HTTP.route(Notes.self, request)
         }

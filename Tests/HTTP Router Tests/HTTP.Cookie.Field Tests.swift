@@ -24,7 +24,7 @@ extension Session: HTTP.Routable {
             HTTP.Segment.End()
             Coder.Choice.Two(
                 HTTP.Body.Coded(UTF8Text()),
-                HTTP.Cookie.Field("refresh_token", UTF8Text()),
+                HTTP.Cookie.Field(.refreshToken, UTF8Text()),
                 absent: HTTP.Router.Error.mismatch
             )
         }
@@ -35,7 +35,7 @@ extension Session: HTTP.Routable {
 struct `HTTP.Cookie.Field Tests` {
 
     static func request(cookie: String?) throws -> HTTP.Router.Request {
-        var request = HTTP.Router.Request(method: .post, target: HTTP.Target(unchecked: "/refresh"))
+        var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/refresh"))
         if let cookie {
             request.headers.append(try IETF.RFC.`9110`.Field(name: "Cookie", value: cookie))
         }
@@ -50,7 +50,7 @@ struct `HTTP.Cookie.Field Tests` {
     @Test
     func `the body alternative wins when present`() throws {
         var request = try Self.request(cookie: "refresh_token=abc")
-        request.body(set: "xyz", using: UTF8Text())
+        try HTTP.Body.Coded(UTF8Text()).serialize("xyz", into: &request)
         #expect(try HTTP.route(Session.self, request) == .refresh("xyz"))
     }
 
@@ -58,7 +58,7 @@ struct `HTTP.Cookie.Field Tests` {
     func `a value outside the cookie grammar is not written`() throws {
         var request = try Self.request(cookie: nil)
         #expect(throws: HTTP.Router.Error.unprintable) {
-            try HTTP.Cookie.Field("refresh_token", UTF8Text()).serialize("a; injected=1", into: &request)
+            try HTTP.Cookie.Field(.refreshToken, UTF8Text()).serialize("a; injected=1", into: &request)
         }
         #expect(request.headers.first { $0.name == .cookie } == nil)
     }
@@ -73,9 +73,9 @@ struct `HTTP.Cookie.Field Tests` {
     @Test
     func `a cookie field serializes and parses back`() throws {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
-        try HTTP.Cookie.Field("refresh_token", UTF8Text()).serialize("abc", into: &request)
-        try HTTP.Cookie.Field("other", UTF8Text()).serialize("x", into: &request)
+        try HTTP.Cookie.Field(.refreshToken, UTF8Text()).serialize("abc", into: &request)
+        try HTTP.Cookie.Field(.other, UTF8Text()).serialize("x", into: &request)
         #expect(request.headers.map(\.value.rawValue) == ["refresh_token=abc; other=x"])
-        #expect(try HTTP.Cookie.Field("other", UTF8Text()).parse(&request) == "x")
+        #expect(try HTTP.Cookie.Field(.other, UTF8Text()).parse(&request) == "x")
     }
 }

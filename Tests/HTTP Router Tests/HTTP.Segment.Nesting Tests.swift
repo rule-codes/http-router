@@ -67,16 +67,16 @@ extension Portal: HTTP.Routable {
 @Suite
 struct `HTTP.Segment.Nesting Tests` {
 
-    static func request(_ method: HTTP.Method, _ target: String) -> HTTP.Router.Request {
-        HTTP.Router.Request(method: method, target: HTTP.Target(unchecked: target))
+    static func request(_ method: HTTP.Method, _ target: String) throws -> HTTP.Router.Request {
+        HTTP.Router.Request(method: method, target: try HTTP.Target(target))
     }
 
     static func roundTrip(_ site: Portal, _ method: HTTP.Method, _ target: String) throws {
         let request = try HTTP.request(Portal.self, for: site)
         #expect(request.method == method)
-        #expect(request.target == Self.request(method, target).target)
+        #expect(try request.target == Self.request(method, target).target)
         #expect(try HTTP.route(Portal.self, request) == site)
-        #expect(try HTTP.route(Portal.self, Self.request(method, target)) == site)
+        #expect(try HTTP.route(Portal.self, try Self.request(method, target)) == site)
     }
 
     @Test
@@ -101,27 +101,27 @@ struct `HTTP.Segment.Nesting Tests` {
     @Test
     func `the whole remaining path must be consumed`() {
         #expect(throws: HTTP.Router.Error.self) {
-            try HTTP.route(Portal.self, Self.request(.post, "/account/logout/now"))
+            try HTTP.route(Portal.self, try Self.request(.post, "/account/logout/now"))
         }
         #expect(throws: HTTP.Router.Error.self) {
-            try HTTP.route(Portal.self, Self.request(.get, "/items/seven/eight"))
+            try HTTP.route(Portal.self, try Self.request(.get, "/items/seven/eight"))
         }
     }
 
     @Test
     func `a failed branch leaves no trace on the next branch`() throws {
-        #expect(try HTTP.route(Portal.self, Self.request(.get, "/account/7")) == .account(.show(Limit(7))))
+        #expect(try HTTP.route(Portal.self, try Self.request(.get, "/account/7")) == .account(.show(Limit(7))))
         #expect(throws: HTTP.Router.Error.self) {
-            try HTTP.route(Portal.self, Self.request(.delete, "/account/logout"))
+            try HTTP.route(Portal.self, try Self.request(.delete, "/account/logout"))
         }
     }
 
     @Test
     func `query fields use the first occurrence, decode values and keep others`() throws {
-        #expect(try HTTP.route(Portal.self, Self.request(.get, "/items?page=2&page=5")) == .items(Limit(2)))
-        #expect(try HTTP.route(Portal.self, Self.request(.get, "/items?other=x&page=%34")) == .items(Limit(4)))
+        #expect(try HTTP.route(Portal.self, try Self.request(.get, "/items?page=2&page=5")) == .items(Limit(2)))
+        #expect(try HTTP.route(Portal.self, try Self.request(.get, "/items?other=x&page=%34")) == .items(Limit(4)))
         #expect(throws: HTTP.Router.Error.self) {
-            try HTTP.route(Portal.self, Self.request(.get, "/items?page=many"))
+            try HTTP.route(Portal.self, try Self.request(.get, "/items?page=many"))
         }
     }
 }
@@ -129,32 +129,32 @@ struct `HTTP.Segment.Nesting Tests` {
 @Suite
 struct `HTTP.Query.Field.Optional Tests` {
 
-    static func request(_ target: String) -> HTTP.Router.Request {
-        HTTP.Router.Request(method: .get, target: HTTP.Target(unchecked: target))
+    static func request(_ target: String) throws -> HTTP.Router.Request {
+        HTTP.Router.Request(method: .get, target: try HTTP.Target(target))
     }
 
     @Test
     func `a missing optional field is nil and a present one is parsed`() throws {
-        var missing = Self.request("/x?a=1")
+        var missing = try Self.request("/x?a=1")
         #expect(try HTTP.Query.Field<Limit>.Optional("b").parse(&missing) == nil)
-        var present = Self.request("/x?b=7")
+        var present = try Self.request("/x?b=7")
         #expect(try HTTP.Query.Field<Limit>.Optional("b").parse(&present) == Limit(7))
-        #expect(present.target == Self.request("/x").target)
+        #expect(try present.target == Self.request("/x").target)
     }
 
     @Test
     func `nil writes nothing and a value writes the field`() throws {
-        var none = Self.request("/x")
+        var none = try Self.request("/x")
         try HTTP.Query.Field<Limit>.Optional("b").serialize(nil, into: &none)
-        #expect(none.target == Self.request("/x").target)
-        var some = Self.request("/x")
+        #expect(try none.target == Self.request("/x").target)
+        var some = try Self.request("/x")
         try HTTP.Query.Field<Limit>.Optional("b").serialize(Limit(7), into: &some)
-        #expect(some.target == Self.request("/x?b=7").target)
+        #expect(try some.target == Self.request("/x?b=7").target)
     }
 
     @Test
-    func `an unparseable present value is a mismatch`() {
-        var bad = Self.request("/x?b=seven")
+    func `an unparseable present value is a mismatch`() throws {
+        var bad = try Self.request("/x?b=seven")
         #expect(throws: HTTP.Router.Error.mismatch) {
             try HTTP.Query.Field<Limit>.Optional("b").parse(&bad)
         }

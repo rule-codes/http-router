@@ -61,8 +61,14 @@
             } catch {
                 throw .unprintable
             }
+            let field: HTTP.Field
+            do throws(HTTP.Field.Error) {
+                field = try HTTP.Field(contentType: .json)
+            } catch {
+                throw .unprintable
+            }
             buffer.headers.remove(.contentType)
-            buffer.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "application/json")))
+            buffer.headers.append(field)
             buffer.content = text.map(Byte.init(bitPattern:))
         }
     }

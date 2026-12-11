@@ -18,6 +18,21 @@
     import Parser
     import Serializer
 
+    func checked<Value, Failure: Swift.Error>(_ make: () throws(Failure) -> Value) -> Value {
+        do throws(Failure) {
+            return try make()
+        } catch {
+            fatalError("\(error)")
+        }
+    }
+
+    extension HTTP.Field.Name {
+
+        static let idempotencyKey = checked { try HTTP.Field.Name("Idempotency-Key") }
+
+        static let receiptNumber = checked { try HTTP.Field.Name("Receipt-Number") }
+    }
+
     func bytes(_ text: String) -> [Byte] {
         text.utf8.map(Byte.init(bitPattern:))
     }
@@ -180,7 +195,7 @@
 
             typealias Body = Never
 
-            static var name: HTTP.Field.Name { .init(unchecked: "Receipt-Number") }
+            static var name: HTTP.Field.Name { .receiptNumber }
 
             func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Shop.Receipt {
                 guard let number = input.headers[Self.name].first else {
@@ -203,7 +218,7 @@
             .post
             HTTP.Segment("orders")
             HTTP.Body.form(Shop.Draft.self)
-            HTTP.Header.Field<Shop.Key>.Optional("Idempotency-Key")
+            HTTP.Header.Field<Shop.Key>.Optional(.idempotencyKey)
         }
     }
 

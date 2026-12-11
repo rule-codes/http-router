@@ -13,10 +13,6 @@ extension HTTP.Header.Field {
         public init(_ name: HTTP.Field.Name) {
             self.name = name
         }
-
-        public init(_ name: Swift.String) {
-            self.name = .init(unchecked: name)
-        }
     }
 }
 

@@ -44,13 +44,13 @@
         func `field coders mismatch on parse and set their field on serialize`() throws {
             var request = HTTP.Router.Request.blank
             try HTTP.Method.Exact(.post).serialize((), into: &request)
-            try HTTP.Target.Exact(HTTP.Target(unchecked: "/echo")).serialize((), into: &request)
+            try HTTP.Target.Exact(HTTP.Target("/echo")).serialize((), into: &request)
             #expect(request.method == .post)
-            #expect(request.target == HTTP.Target(unchecked: "/echo"))
+            #expect(try request.target == HTTP.Target("/echo"))
 
             var input = request
             try HTTP.Method.Exact(.post).parse(&input)
-            try HTTP.Target.Exact(HTTP.Target(unchecked: "/echo")).parse(&input)
+            try HTTP.Target.Exact(HTTP.Target("/echo")).parse(&input)
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try HTTP.Method.Exact(.get).parse(&input)
             }
@@ -89,7 +89,7 @@
 
         @Test
         func `a mismatching arm retries and a malformed arm commits`() throws {
-            var name = HTTP.Router.Request(method: .post, target: HTTP.Target(unchecked: "/same"))
+            var name = HTTP.Router.Request(method: .post, target: try HTTP.Target("/same"))
             name.content = bytes("hello")
             #expect(throws: HTTP.Router.Error.malformed) {
                 try HTTP.route(Committed.self, name)
@@ -103,7 +103,7 @@
             }
             #expect(application.input.limit == Limit(4))
 
-            var unknown = HTTP.Router.Request(method: .get, target: HTTP.Target(unchecked: "/same"))
+            var unknown = HTTP.Router.Request(method: .get, target: try HTTP.Target("/same"))
             unknown.content = bytes("4")
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try HTTP.route(Committed.self, unknown)
@@ -114,7 +114,7 @@
         func `a domain router round trips its calls`() throws {
             let echo = try HTTP.request(Fixture.self, for: .echo(Word("Ada")))
             #expect(echo.method == .post)
-            #expect(echo.target == HTTP.Target(unchecked: "/echo"))
+            #expect(try echo.target == HTTP.Target("/echo"))
             #expect(echo.content == bytes("Ada"))
             guard case .echo(let application) = try HTTP.route(Fixture.self, echo) else {
                 Issue.record("expected the echo branch")
@@ -123,7 +123,7 @@
             #expect(application.input.word == Word("Ada"))
 
             let shout = try HTTP.request(Fixture.self, for: .shout(Word("Ada")))
-            #expect(shout.target == HTTP.Target(unchecked: "/shout"))
+            #expect(try shout.target == HTTP.Target("/shout"))
             guard case .shout(let shouted) = try HTTP.route(Fixture.self, shout) else {
                 Issue.record("expected the shout branch")
                 return
@@ -134,14 +134,14 @@
         @Test
         func `a router value routes and prints like its domain`() throws {
             let echo = try HTTP.request(Fixture.router, for: .echo(Word("Ada")))
-            #expect(echo.target == HTTP.Target(unchecked: "/echo"))
+            #expect(try echo.target == HTTP.Target("/echo"))
             guard case .echo(let application) = try HTTP.route(Fixture.router, echo) else {
                 Issue.record("expected the echo branch")
                 return
             }
             #expect(application.input.word == Word("Ada"))
             var trailing = echo
-            trailing.target = HTTP.Target(unchecked: "/echo/more")
+            trailing.target = try HTTP.Target("/echo/more")
             #expect(throws: HTTP.Router.Error.self) { try HTTP.route(Fixture.router, trailing) }
         }
 
@@ -155,7 +155,7 @@
                 Linear.self,
                 for: Linear.Call.owned(.consume(Owned.Token(value: 4)))
             )
-            #expect(consumeRequest.target == HTTP.Target(unchecked: "/consume"))
+            #expect(try consumeRequest.target == HTTP.Target("/consume"))
             #expect(consumeRequest.content == bytes("4"))
             #expect(consumeRequest == consumeRequestAgain)
             let routedConsume = try HTTP.route(Linear.self, consumeRequest)
@@ -170,7 +170,7 @@
 
             let respond = Linear.Call.single(.respond(Limit(4)))
             let respondRequest = try HTTP.request(Linear.self, for: respond)
-            #expect(respondRequest.target == HTTP.Target(unchecked: "/respond"))
+            #expect(try respondRequest.target == HTTP.Target("/respond"))
             let routedRespond = try HTTP.route(Linear.self, respondRequest)
             var limit = Limit(0)
             _ = Linear.Call.folds.single(routedRespond) { single in
@@ -193,7 +193,7 @@
         func `a three-level domain routes through nested cases`() throws {
             let deep = try HTTP.request(Root.self, for: .middle(.leaf(.op(Word("deep")))))
             #expect(deep.method == .put)
-            #expect(deep.target == HTTP.Target(unchecked: "/leaf"))
+            #expect(try deep.target == HTTP.Target("/leaf"))
             #expect(deep.content == bytes("deep"))
             guard case .middle(.leaf(.op(let op))) = try HTTP.route(Root.self, deep) else {
                 Issue.record("expected the leaf operation")
@@ -223,7 +223,7 @@
                 let routed = try HTTP.route(Wide.self, request)
                 #expect(try HTTP.request(Wide.self, for: routed) == request)
             }
-            let unknown = HTTP.Router.Request(method: .post, target: HTTP.Target(unchecked: "/c17"))
+            let unknown = HTTP.Router.Request(method: .post, target: try HTTP.Target("/c17"))
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try HTTP.route(Wide.self, unknown)
             }
@@ -238,8 +238,8 @@
             let home = try HTTP.request(Site.self, for: .home)
             #expect(home.method == .get)
             #expect(home.content == nil)
-            #expect(try HTTP.target(Site.self, for: .home) == HTTP.Target(unchecked: "/"))
-            #expect(try HTTP.target(Site.self, for: .api(.shout(Word("a")))) == HTTP.Target(unchecked: "/shout"))
+            #expect(try HTTP.target(Site.self, for: .home) == HTTP.Target("/"))
+            #expect(try HTTP.target(Site.self, for: .api(.shout(Word("a")))) == HTTP.Target("/shout"))
 
             guard case .home = try HTTP.route(Site.self, home) else {
                 Issue.record("expected the home page")

@@ -36,13 +36,13 @@ extension Items: HTTP.Routable {
 @Suite
 struct `HTTP.Segment Tests` {
 
-    static func request(_ method: HTTP.Method, _ target: String) -> HTTP.Router.Request {
-        HTTP.Router.Request(method: method, target: HTTP.Target(unchecked: target))
+    static func request(_ method: HTTP.Method, _ target: String) throws -> HTTP.Router.Request {
+        HTTP.Router.Request(method: method, target: try HTTP.Target(target))
     }
 
     @Test
     func `a literal and a parameter segment parse a path`() throws {
-        let call = try HTTP.route(Items.self, Self.request(.get, "/items/42"))
+        let call = try HTTP.route(Items.self, try Self.request(.get, "/items/42"))
         guard case .show(let input) = call else {
             Issue.record("expected show, got \(call)")
             return
@@ -54,7 +54,7 @@ struct `HTTP.Segment Tests` {
     func `segments serialize back to the same target`() throws {
         let request = try HTTP.request(Items.self, for: .rename(.init(Word("new"))))
         #expect(request.method == .post)
-        #expect(request.target == Self.request(.post, "/items/rename/new").target)
+        #expect(try request.target == Self.request(.post, "/items/rename/new").target)
         let call = try HTTP.route(Items.self, request)
         guard case .rename(let input) = call else {
             Issue.record("expected rename, got \(call)")
@@ -65,7 +65,7 @@ struct `HTTP.Segment Tests` {
 
     @Test
     func `a later case matches after an earlier case consumed a shared prefix`() throws {
-        let call = try HTTP.route(Items.self, Self.request(.post, "/items/rename/x"))
+        let call = try HTTP.route(Items.self, try Self.request(.post, "/items/rename/x"))
         guard case .rename = call else {
             Issue.record("expected rename, got \(call)")
             return
@@ -75,21 +75,21 @@ struct `HTTP.Segment Tests` {
     @Test
     func `an unknown segment is a mismatch`() {
         #expect(throws: HTTP.Router.Error.mismatch) {
-            try HTTP.route(Items.self, Self.request(.get, "/things/42"))
+            try HTTP.route(Items.self, try Self.request(.get, "/things/42"))
         }
     }
 
     @Test
     func `an unparseable parameter is a mismatch`() {
         #expect(throws: HTTP.Router.Error.mismatch) {
-            try HTTP.route(Items.self, Self.request(.get, "/items/forty-two"))
+            try HTTP.route(Items.self, try Self.request(.get, "/items/forty-two"))
         }
     }
 
     @Test
     func `leftover segments are malformed`() {
         #expect(throws: HTTP.Router.Error.malformed) {
-            try HTTP.route(Items.self, Self.request(.get, "/items/42/extra"))
+            try HTTP.route(Items.self, try Self.request(.get, "/items/42/extra"))
         }
     }
 }
@@ -138,9 +138,9 @@ struct `HTTP.Query.Field Tests` {
     @Test
     func `a query field serializes, and its default is omitted`() throws {
         let sized = try HTTP.request(Pages.self, for: .list(.init(Limit(25))))
-        #expect(sized.target == `HTTP.Segment Tests`.request(.get, "/pages?size=25").target)
+        #expect(try sized.target == `HTTP.Segment Tests`.request(.get, "/pages?size=25").target)
         let plain = try HTTP.request(Pages.self, for: .list(.init(Limit(10))))
-        #expect(plain.target == `HTTP.Segment Tests`.request(.get, "/pages").target)
+        #expect(try plain.target == `HTTP.Segment Tests`.request(.get, "/pages").target)
     }
 
     @Test
