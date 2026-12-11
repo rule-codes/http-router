@@ -51,6 +51,16 @@
         }
 
         @Test
+        func `of two operations on one path and method the one with the longer path is declared first`() throws {
+            let revise = Shop.Desk.Call.revise(id: "o1", Shop.Note(giftNote: "for you"))
+            let open = Shop.Desk.Call.open(Shop.Draft(item: "pen", count: 2, giftNote: nil))
+
+            #expect(try Shop.Desk.router.request(for: revise).target.reference == "/desk/o1")
+            #expect(try Shop.Desk.router.call(for: Shop.Desk.router.request(for: revise)) == revise)
+            #expect(try Shop.Desk.router.call(for: Shop.Desk.router.request(for: open)) == open)
+        }
+
+        @Test
         func `a string is a fixed path and a key path is the segment of that parameter`() throws {
             let input = Shop.Ledger.Line.Input(account: "a1", number: 7)
             let request = try Shop.Ledger.Line.route.request(for: input)

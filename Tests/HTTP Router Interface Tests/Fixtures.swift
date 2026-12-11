@@ -87,6 +87,11 @@
             var giftNote: String?
         }
 
+        @Form(keys: .snake)
+        struct Note: Hashable, Sendable {
+            var giftNote: String
+        }
+
         enum Size: String, Hashable, Sendable, Form.Coded {
             case small
             case large
@@ -130,6 +135,14 @@
         struct Uploads: Uploads.Interface, Sendable {
             protocol Interface {
                 func put(to address: IETF.RFC.`3986`.URI, _ label: String) async throws(Shop.Failure)
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Desk: Desk.Interface, Sendable {
+            protocol Interface {
+                func revise(id: Shop.ID, _ note: Shop.Note) async throws(Shop.Failure) -> Shop.Order
+                func open(_ draft: Shop.Draft) async throws(Shop.Failure) -> Shop.Order
             }
         }
 
@@ -325,6 +338,25 @@
             HTTP.Content<HTTP.Router.Request, Swift.String.Coder>(Swift.String.Coder())
         }
     }
+
+    extension Shop.Desk.Open: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .post
+            "desk"
+            HTTP.Body.form(Shop.Draft.self)
+        }
+    }
+
+    extension Shop.Desk.Revise: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .post
+            "desk"
+            \.id
+            HTTP.Body.form(Shop.Note.self)
+        }
+    }
+
+    extension Shop.Desk: HTTP.Interface {}
 
     extension Shop.Ledger.Line: HTTP.Routed {
         static var route: HTTP.Route<Input> {
