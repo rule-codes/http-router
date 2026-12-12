@@ -11,7 +11,19 @@ extension HTTP {
         public let values: [Swift.String]
 
         public init(_ segments: Swift.String) {
-            self.values = segments.split(separator: "/").map(Swift.String.init)
+            var values: [Swift.String] = []
+            values.reserveCapacity(segments.utf8.reduce(1) { $1 == UInt8(ascii: "/") ? $0 + 1 : $0 })
+            var start = segments.startIndex
+            var index = start
+            while index < segments.endIndex {
+                if segments[index] == "/" {
+                    if start < index { values.append(Swift.String(segments[start..<index])) }
+                    start = segments.index(after: index)
+                }
+                index = segments.index(after: index)
+            }
+            if start < segments.endIndex { values.append(Swift.String(segments[start...])) }
+            self.values = values
         }
     }
 }
