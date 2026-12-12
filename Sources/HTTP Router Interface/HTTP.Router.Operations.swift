@@ -9,10 +9,7 @@
 
     extension HTTP.Router {
 
-        public protocol Operations {
-
-            associatedtype Owner: Interface::Interface.Structured where Owner.Call: Copyable
-
+        public protocol Operations: Interface::Interface.List.Operations where Owner.Call: Copyable {
             static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call
 
             static func request(
@@ -39,8 +36,6 @@
 
     extension Interface::Interface.Cons: HTTP.Router.Operations
     where Head: HTTP.Routed, Tail: HTTP.Router.Operations, Tail.Owner == Head.Owner {
-
-        public typealias Owner = Head.Owner
 
         public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
             var attempt = request

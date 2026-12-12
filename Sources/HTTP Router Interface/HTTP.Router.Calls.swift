@@ -20,9 +20,7 @@
     where
         Owner.Call: Copyable,
         Owner.Structure.Operations: HTTP.Router.Operations,
-        Owner.Structure.Operations.Owner == Owner,
-        Owner.Structure.Members: HTTP.Router.Members,
-        Owner.Structure.Members.Parent == Owner
+        Owner.Structure.Members: HTTP.Router.Members
     {
 
         public typealias Input = HTTP.Router.Request
@@ -68,9 +66,7 @@
         Self: Interface::Interface.Structured,
         Call: Copyable,
         Structure.Operations: HTTP.Router.Operations,
-        Structure.Operations.Owner == Self,
-        Structure.Members: HTTP.Router.Members,
-        Structure.Members.Parent == Self
+        Structure.Members: HTTP.Router.Members
     {
 
         public static var router: HTTP.Router.Calls<Self> {

@@ -10,7 +10,6 @@
     extension HTTP {
 
         public protocol Streamed: HTTP.Answered {
-
             static func output<Chunks: AsyncSequence & Sendable>(
                 reading response: HTTP.Message.Response<Chunks>
             ) throws(Self.Failure) -> Self.Output where Chunks.Element == [Byte]

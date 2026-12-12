@@ -11,11 +11,7 @@
         where
             Call: Copyable,
             Structure.Operations: HTTP.Operations,
-            Structure.Operations.Owner == Self,
-            Structure.Operations.Functions == Structure.Functions,
             Structure.Members: HTTP.Members,
-            Structure.Members.Parent == Self,
-            Structure.Members.Children == Structure.Children,
             Router == HTTP.Router.Calls<Self>
         {}
     }

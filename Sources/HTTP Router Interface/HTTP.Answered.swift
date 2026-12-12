@@ -12,7 +12,6 @@
     extension HTTP {
 
         public protocol Answered: HTTP.Routed, Interface::Interface.Operation.Asynchronous where Failure: HTTP.Failure {
-
             static func output<Transport: HTTP.Transport>(
                 of request: HTTP.Router.Request,
                 over transport: Transport
