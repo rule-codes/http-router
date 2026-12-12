@@ -11,6 +11,7 @@
     import IETF_RFC_3986
     import IETF_RFC_9110
     import Interface
+    import Interface_Test_Support
     import JSON
     import Testing
 
@@ -212,6 +213,45 @@
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try Shop.API.router.call(for: request)
             }
+        }
+    }
+
+    @Suite
+    struct `HTTP.Interface Trace Tests` {
+        let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
+
+        @Test
+        func `one call of the client runs the same one call on the implementation behind the router`() async {
+            #expect(
+                await Interface.Laws.traces(
+                    served,
+                    Shop.Orders.Retrieve.self,
+                    .init(id: "o2", expand: []),
+                    at: orders,
+                    on: .holding([pen, ink]),
+                    as: [orders.call(Shop.Orders.Retrieve.self, .init(id: "o2", expand: []))]
+                )
+            )
+            #expect(
+                await Interface.Laws.traces(
+                    served,
+                    Shop.Orders.Cancel.self,
+                    .init(id: "missing"),
+                    at: orders,
+                    on: .holding([pen]),
+                    as: [orders.call(Shop.Orders.Cancel.self, .init(id: "missing"))]
+                )
+            )
+            #expect(
+                await Interface.Laws.traces(
+                    served,
+                    Shop.API.Ping.self,
+                    .init(),
+                    at: .root,
+                    on: .holding([pen]),
+                    as: [Interface.Path<Shop.API, Shop.API>.root.call(Shop.API.Ping.self, .init())]
+                )
+            )
         }
     }
 
