@@ -1,0 +1,112 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Byte
+    import Coder
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_Interface
+    import HTTP_Router_JSON
+    import HTTP_Router_Reply
+    import IETF_RFC_9110
+    import Interface
+    import JSON
+    import Testing
+
+    enum Color: Swift.String, Sendable, JSON.Coded {
+        case red
+    }
+
+    enum Smudge: Swift.Error, HTTP.Failure {
+        case smudged
+
+        struct Refusal: Coding {
+            typealias Input = HTTP.Router.Response
+            typealias Output = Smudge
+            typealias Buffer = HTTP.Router.Response
+            typealias Failure = HTTP.Router.Error
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Smudge {
+                guard input.status == .badRequest else { throw .mismatch }
+                return .smudged
+            }
+
+            func serialize(_ output: Smudge, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+                buffer.status = .badRequest
+            }
+        }
+
+        static var refusal: Refusal { Refusal() }
+
+        static func unreachable(_ error: any Swift.Error) -> Self { .smudged }
+
+        static func unreadable(_ error: HTTP.Router.Error) -> Self { .smudged }
+    }
+
+    @Interface
+    struct Easel: Easel.Interface, Sendable {
+        protocol Interface {
+            func paint() async throws(Smudge) -> Color
+        }
+    }
+
+    extension Easel.Paint: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Segment("paint")
+        }
+    }
+
+    private enum Fixture {
+        static let quoted: [Byte] = Array("\"a\"".utf8).map(Byte.init(bitPattern:))
+
+        static let response: HTTP.Router.Response = {
+            var response = HTTP.Router.Response(status: .ok)
+            response.content = Fixture.quoted
+            return response
+        }()
+    }
+
+    extension Allocations {
+        @Test
+        func `JSON bodies`() {
+            Self.record("HTTP.Body.JSON.init(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.JSON(JSON.String()))
+            }
+            Self.record("HTTP.Body.JSON.contentType", expected: 0) {
+                Benchmark.consume(HTTP.Body.JSON<JSON.String>.contentType)
+            }
+            Self.record("HTTP.Body.JSON.parse(_:)", expected: 0) {
+                var input = Fixture.quoted
+                Benchmark.consume(try? HTTP.Body.JSON(JSON.String()).parse(&input))
+            }
+            Self.record("HTTP.Body.JSON.serialize(_:into:)", expected: 3) {
+                var buffer: [Byte] = []
+                Benchmark.consume(try? HTTP.Body.JSON(JSON.String()).serialize("a", into: &buffer))
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Body.json(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.json(Color.self))
+            }
+        }
+
+        @Test
+        func `JSON replies`() {
+            Self.record("HTTP.Operation.reply", expected: 0) {
+                Benchmark.consume(Easel.Paint.reply)
+            }
+            Self.record("HTTP.Reply.JSON.init(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Reply.JSON(JSON.String()))
+            }
+            Self.record("HTTP.Reply.JSON.parse(_:)", expected: 0) {
+                var input = Fixture.response
+                Benchmark.consume(try? HTTP.Reply.JSON(JSON.String()).parse(&input))
+            }
+            Self.record("HTTP.Reply.JSON.serialize(_:into:)", expected: 4) {
+                var buffer = HTTP.Router.Response(status: .ok)
+                Benchmark.consume(try? HTTP.Reply.JSON(JSON.String()).serialize("a", into: &buffer))
+                Benchmark.consume(buffer)
+            }
+        }
+    }
+#endif

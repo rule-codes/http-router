@@ -1,0 +1,432 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Byte
+    import Coder
+    import Either
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_Interface
+    import HTTP_Router_Reply
+    import IETF_RFC_9110
+    import Interface
+    import Operation
+    import Parser
+    import Serializer
+    import Testing
+
+    struct Chime: LosslessStringConvertible, Hashable, Sendable, HTTP.Reply.Coded {
+        let description: Swift.String
+
+        init(_ description: Swift.String) {
+            self.description = description
+        }
+
+        struct Reply: Coding {
+            typealias Input = HTTP.Router.Response
+            typealias Output = Chime
+            typealias Buffer = HTTP.Router.Response
+            typealias Failure = HTTP.Router.Error
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Chime {
+                guard input.content != nil else { throw .malformed }
+                input.content = nil
+                return Chime("a")
+            }
+
+            func serialize(_ output: Chime, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+                buffer.content = [Byte(bitPattern: 0x61)]
+            }
+        }
+
+        static var reply: Reply { Reply() }
+    }
+
+    enum Denial: Swift.Error, Equatable, HTTP.Failure {
+        case refused
+        case offline
+        case garbled
+
+        struct Refusal: Coding {
+            typealias Input = HTTP.Router.Response
+            typealias Output = Denial
+            typealias Buffer = HTTP.Router.Response
+            typealias Failure = HTTP.Router.Error
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Denial {
+                guard input.status == .badRequest else { throw .mismatch }
+                return .refused
+            }
+
+            func serialize(_ output: Denial, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+                buffer.status = .badRequest
+            }
+        }
+
+        static var refusal: Refusal { Refusal() }
+
+        static func unreachable(_ error: any Swift.Error) -> Self { .offline }
+
+        static func unreadable(_ error: HTTP.Router.Error) -> Self { .garbled }
+    }
+
+    @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+    struct Bell: Bell.Interface, Sendable {
+        protocol Interface {
+            func ring(_ chime: Chime) async throws(Denial) -> Chime
+            func hush() async throws(Denial)
+            func listen() async throws(Denial) -> Chime
+        }
+    }
+
+    extension Bell.Ring: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .post
+            HTTP.Segment("ring")
+            HTTP.Content<HTTP.Router.Request, Swift.String.Coder.Lossless<Chime>>(Swift.String.Coder.Lossless<Chime>())
+        }
+    }
+
+    extension Bell.Hush: HTTP.Acknowledged {
+        static var route: HTTP.Route<Input> {
+            .post
+            HTTP.Segment("hush")
+        }
+    }
+
+    extension Bell.Listen: HTTP.Streamed {
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Segment("listen")
+        }
+
+        static func output<Chunks: AsyncSequence & Sendable>(
+            reading response: HTTP.Message.Response<Chunks>
+        ) throws(Denial) -> Chime where Chunks.Element == [Byte] {
+            guard response.status == .ok else { throw .refused }
+            return Chime("a")
+        }
+
+        static func response(writing output: consuming Chime) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
+            .init(status: .ok)
+        }
+    }
+
+    extension Bell: HTTP.Interface {}
+
+    @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+    struct Tower: Tower.Interface, Sendable {
+        protocol Interface {
+            var bell: Bell { get }
+        }
+    }
+
+    extension Tower: HTTP.Interface {}
+
+    private enum Fixture {
+        static let bell = Bell(
+            ring: { _ in Chime("a") },
+            hush: { _ in },
+            listen: { _ in Chime("a") }
+        )
+
+        static let tower = Tower(bell: Fixture.bell)
+
+        static let sending = HTTP.Sending<Never> { request in await HTTP.answer(request, with: Fixture.bell) }
+
+        static let ring: HTTP.Router.Request = {
+            var request = HTTP.Router.Request(method: .post, target: .asterisk)
+            do throws(HTTP.Router.Error) {
+                try HTTP.Segment("ring").serialize((), into: &request)
+            } catch {
+                fatalError("\(error)")
+            }
+            request.content = [Byte(bitPattern: 0x61)]
+            return request
+        }()
+
+        static let hush: HTTP.Router.Request = {
+            var request = HTTP.Router.Request(method: .post, target: .asterisk)
+            do throws(HTTP.Router.Error) {
+                try HTTP.Segment("hush").serialize((), into: &request)
+            } catch {
+                fatalError("\(error)")
+            }
+            return request
+        }()
+
+        static let listen: HTTP.Router.Request = {
+            var request = HTTP.Router.Request(method: .get, target: .asterisk)
+            do throws(HTTP.Router.Error) {
+                try HTTP.Segment("listen").serialize((), into: &request)
+            } catch {
+                fatalError("\(error)")
+            }
+            return request
+        }()
+
+        static let ringInput: Bell.Ring.Input = {
+            var request = Fixture.ring
+            do throws(HTTP.Router.Error) {
+                return try Bell.Ring.route.parse(&request)
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
+
+        static let hushInput: Bell.Hush.Input = {
+            var request = Fixture.hush
+            do throws(HTTP.Router.Error) {
+                return try Bell.Hush.route.parse(&request)
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
+
+        static let listenInput: Bell.Listen.Input = {
+            var request = Fixture.listen
+            do throws(HTTP.Router.Error) {
+                return try Bell.Listen.route.parse(&request)
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
+
+        static let ringCall: Bell.Call = {
+            var request = Fixture.ring
+            do throws(HTTP.Router.Error) {
+                return try HTTP.Router.Calls<Bell>().parse(&request)
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
+
+        static let towerCall: Tower.Call = {
+            var request = Fixture.ring
+            do throws(HTTP.Router.Error) {
+                return try HTTP.Router.Calls<Tower>().parse(&request)
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
+
+        static let answered: HTTP.Router.Response = {
+            var response = HTTP.Router.Response(status: .ok)
+            response.content = [Byte(bitPattern: 0x61)]
+            return response
+        }()
+
+        static var answer: HTTP.Reply.Answer<Chime.Reply, Denial.Refusal> { .init(Chime.reply, or: Denial.refusal) }
+    }
+
+    extension Allocations {
+        @Test
+        func `routes`() {
+            Self.record("HTTP.Route.init(parse:serialize:)", expected: 0) {
+                Benchmark.consume(
+                    HTTP.Route<Swift.Void>(
+                        parse: { _ throws(HTTP.Router.Error) in },
+                        serialize: { _, _ throws(HTTP.Router.Error) in }
+                    )
+                )
+            }
+            Self.record("HTTP.Route.parse(_:)", expected: 11) {
+                var input = Fixture.ring
+                Benchmark.consume(try? Bell.Ring.route.parse(&input))
+            }
+            Self.record("HTTP.Route.serialize(_:into:)", expected: 12) {
+                var buffer = HTTP.Router.Request.blank
+                Benchmark.consume(try? Bell.Ring.route.serialize(Fixture.ringInput, into: &buffer))
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Route.Builder.buildExpression(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildExpression(HTTP.Method.post))
+                Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildExpression(HTTP.Target.asterisk))
+                Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildExpression(HTTP.Segment.End()))
+            }
+            Self.record("HTTP.Route.Builder.buildPartialBlock(first:)", expected: 2) {
+                Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildPartialBlock(first: HTTP.Segment.End()))
+            }
+            Self.record("HTTP.Route.Builder.buildPartialBlock(accumulated:next:)", expected: 4) {
+                let first = HTTP.Route<Bell.Hush.Input>.Builder.buildPartialBlock(first: HTTP.Segment.End())
+                Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildPartialBlock(accumulated: first, next: HTTP.Segment.End()))
+            }
+            Self.record("HTTP.Route.Builder.buildFinalResult(_:)", expected: 4) {
+                let parts = HTTP.Route<Bell.Hush.Input>.Builder.buildPartialBlock(first: HTTP.Segment.End())
+                Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildFinalResult(parts))
+            }
+        }
+
+        @Test
+        func `calls`() {
+            Self.record("HTTP.Routable.router", expected: 0) {
+                Benchmark.consume(Bell.router)
+            }
+            Self.record("HTTP.Router.Calls.init()", expected: 0) {
+                Benchmark.consume(HTTP.Router.Calls<Bell>())
+            }
+            Self.record("HTTP.Router.Calls.parse(_:)", expected: 11) {
+                var input = Fixture.ring
+                Benchmark.consume(try? HTTP.Router.Calls<Bell>().parse(&input))
+            }
+            Self.record("HTTP.Router.Calls.serialize(_:into:)", expected: 12) {
+                var buffer = HTTP.Router.Request.blank
+                Benchmark.consume(try? HTTP.Router.Calls<Bell>().serialize(Fixture.ringCall, into: &buffer))
+                Benchmark.consume(buffer)
+            }
+            Self.record("Interface::Interface.Cons.call(reading:)", expected: 22) {
+                var input = Fixture.ring
+                Benchmark.consume(try? Bell.Structure.Operations.call(reading: &input))
+                var member = Fixture.ring
+                Benchmark.consume(try? Tower.Structure.Members.call(reading: &member))
+            }
+            Self.record("Interface::Interface.Cons.request(for:into:)", expected: 24) {
+                var buffer = HTTP.Router.Request.blank
+                Benchmark.consume(try? Bell.Structure.Operations.request(for: Fixture.ringCall, into: &buffer))
+                var member = HTTP.Router.Request.blank
+                Benchmark.consume(try? Tower.Structure.Members.request(for: Fixture.towerCall, into: &member))
+                Benchmark.consume(buffer)
+                Benchmark.consume(member)
+            }
+            Self.record("Interface::Interface.Empty.call(reading:)", expected: 0) {
+                var input = Fixture.ring
+                Benchmark.consume(try? Tower.Structure.Operations.call(reading: &input))
+            }
+            Self.record("Interface::Interface.Empty.request(for:into:)", expected: 0) {
+                var buffer = HTTP.Router.Request.blank
+                Benchmark.consume(try? Tower.Structure.Operations.request(for: Fixture.towerCall, into: &buffer))
+            }
+            Self.record("Interface::Interface.Cons.functions(over:)", expected: 3) {
+                Benchmark.consume(Bell.Structure.Operations.functions(over: Fixture.sending))
+            }
+            Self.record("Interface::Interface.Cons.children(over:)", expected: 6) {
+                Benchmark.consume(Tower.Structure.Members.children(over: Fixture.sending))
+            }
+            Self.record("Interface::Interface.Empty.functions(over:)", expected: 0) {
+                Benchmark.consume(Tower.Structure.Operations.functions(over: Fixture.sending))
+            }
+            Self.record("Interface::Interface.Empty.children(over:)", expected: 0) {
+                Benchmark.consume(Bell.Structure.Members.children(over: Fixture.sending))
+            }
+            Self.record("HTTP.Interface.init(over:)", expected: 6) {
+                Benchmark.consume(Bell(over: Fixture.sending))
+            }
+            Self.record("HTTP.Interface.init(sending:)", expected: 6) {
+                Benchmark.consume(Bell(sending: { (_: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in .init(status: .ok) }))
+            }
+            Self.record("HTTP.Answered.function(over:)", expected: 1) {
+                Benchmark.consume(Bell.Ring.function(over: Fixture.sending))
+            }
+            Self.record("HTTP.Law.reads(_:with:)", expected: 23) {
+                Benchmark.consume(try? HTTP.Law.reads(Fixture.ringCall, with: HTTP.Router.Calls<Bell>()))
+            }
+        }
+
+        @Test
+        func `replies`() {
+            Self.record("HTTP.Reply.Ignored.init()", expected: 0) {
+                Benchmark.consume(HTTP.Reply.Ignored())
+            }
+            Self.record("HTTP.Reply.Ignored.parse(_:)", expected: 0) {
+                var input = Fixture.answered
+                Benchmark.consume(try? HTTP.Reply.Ignored().parse(&input))
+            }
+            Self.record("HTTP.Reply.Ignored.serialize(_:into:)", expected: 0) {
+                var buffer = HTTP.Router.Response(status: .ok)
+                Benchmark.consume(try? HTTP.Reply.Ignored().serialize((), into: &buffer))
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Reply.Answer.init(_:or:)", expected: 0) {
+                Benchmark.consume(HTTP.Reply.Answer(Chime.reply, or: Denial.refusal))
+            }
+            Self.record("HTTP.Reply.Answer.parse(_:)", expected: 0) {
+                var input = Fixture.answered
+                Benchmark.consume(try? Fixture.answer.parse(&input))
+            }
+            Self.record("HTTP.Reply.Answer.serialize(_:into:)", expected: 0) {
+                var buffer = HTTP.Router.Response(status: .ok)
+                Benchmark.consume(try? Fixture.answer.serialize(.right(Chime("a")), into: &buffer))
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Operation.reply", expected: 0) {
+                Benchmark.consume(Bell.Ring.reply)
+            }
+        }
+
+        @Test
+        func `sending`() {
+            Self.record("HTTP.Sending.init(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Sending<Never> { _ in .init(status: .ok) })
+            }
+            Self.record("HTTP.Sending.Whole.init(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Sending<Never>.Whole(nil))
+            }
+            Self.record("HTTP.Sending.Whole.makeAsyncIterator()", expected: 0) {
+                Benchmark.consume(HTTP.Sending<Never>.Whole(nil).makeAsyncIterator())
+            }
+            Self.record("HTTP.Sending.Whole.Iterator.next(isolation:)", expected: 0) { () async in
+                var iterator = HTTP.Sending<Never>.Whole([Byte(bitPattern: 0x61)]).makeAsyncIterator()
+                Benchmark.consume(await iterator.next(isolation: nil))
+            }
+            Self.record("HTTP.Sending.send(_:)", expected: 21) { () async in
+                Benchmark.consume(await Fixture.sending.send(Fixture.hush))
+            }
+            Self.record("HTTP.Sending.stream(_:)", expected: 21) { () async in
+                Benchmark.consume(await Fixture.sending.stream(Fixture.hush))
+            }
+        }
+
+        @Test
+        func `answers`() {
+            Self.record("HTTP.answer(_:with:)", expected: 13) { () async in
+                Benchmark.consume(await HTTP.answer(Fixture.ring, with: Fixture.bell))
+            }
+            Self.record("HTTP.Interface.response(to:with:)", expected: 13) { () async in
+                Benchmark.consume(try? await Bell.response(to: Fixture.ring, with: Fixture.bell))
+            }
+            Self.record("Interface::Interface.Cons.response(to:with:)", expected: 12) { () async in
+                Benchmark.consume(try? await Bell.Structure.Operations.response(to: Fixture.ring, with: Fixture.bell))
+            }
+            Self.record("Interface::Interface.Cons.response(to:in:)", expected: 13) { () async in
+                Benchmark.consume(try? await Tower.Structure.Members.response(to: Fixture.ring, in: Fixture.tower))
+            }
+            Self.record("Interface::Interface.Empty.response(to:with:)", expected: 0) { () async in
+                Benchmark.consume(try? await Tower.Structure.Operations.response(to: Fixture.ring, with: Fixture.tower))
+            }
+            Self.record("Interface::Interface.Empty.response(to:in:)", expected: 0) { () async in
+                Benchmark.consume(try? await Bell.Structure.Members.response(to: Fixture.ring, in: Fixture.bell))
+            }
+            Self.record("HTTP.Operation.output(of:over:)", expected: 14) { () async in
+                Benchmark.consume(try? await Bell.Ring.output(of: Fixture.ring, over: Fixture.sending))
+            }
+            Self.record("HTTP.Operation.response(to:with:)", expected: 1) { () async in
+                Benchmark.consume(try? await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell))
+            }
+            Self.record("HTTP.Acknowledged.output(of:over:)", expected: 22) { () async in
+                Benchmark.consume(try? await Bell.Hush.output(of: Fixture.hush, over: Fixture.sending))
+            }
+            Self.record("HTTP.Acknowledged.response(to:with:)", expected: 0) { () async in
+                Benchmark.consume(try? await Bell.Hush.response(to: Fixture.hushInput, with: Fixture.bell))
+            }
+            Self.record("HTTP.Streamed.output(of:over:)", expected: 26) { () async in
+                Benchmark.consume(try? await Bell.Listen.output(of: Fixture.listen, over: Fixture.sending))
+            }
+            Self.record("HTTP.Streamed.response(to:with:)", expected: 1) { () async in
+                Benchmark.consume(try? await Bell.Listen.response(to: Fixture.listenInput, with: Fixture.bell))
+            }
+            Self.record("HTTP.Answered.output(of:over:reading:)", expected: 14) { () async in
+                Benchmark.consume(try? await Bell.Ring.output(of: Fixture.ring, over: Fixture.sending, reading: Fixture.answer))
+            }
+            Self.record("HTTP.Answered.response(to:with:writing:)", expected: 0) { () async in
+                Benchmark.consume(try? await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell, writing: Fixture.answer))
+            }
+            Self.record("HTTP.Law.answers(_:_:as:)", expected: 39) { () async in
+                Benchmark.consume(await HTTP.Law.answers(Bell.Ring.self, Fixture.ringInput, as: Fixture.bell))
+            }
+            Self.record("HTTP.Law.answers(_:_:at:as:)", expected: 39) { () async in
+                Benchmark.consume(await HTTP.Law.answers(Bell.Ring.self, Fixture.ringInput, at: .root, as: Fixture.bell))
+            }
+        }
+    }
+#endif

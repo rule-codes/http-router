@@ -1,0 +1,83 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Byte
+    import Form
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_Form
+    import IETF_RFC_3986
+    import IETF_RFC_9110
+    import Testing
+
+    private struct Word: LosslessStringConvertible, Form.Coded {
+        let description: Swift.String
+
+        init(_ description: Swift.String) {
+            self.description = description
+        }
+
+        static var fields: Form.Scalar<Word> { .init() }
+    }
+
+    private enum Fixture {
+        static let coder = Form.Dictionary(Form.Scalar<Swift.String>())
+
+        static let values = ["a": "1"]
+
+        static let request: HTTP.Router.Request = {
+            var request = HTTP.Router.Request.blank
+            do {
+                request.target = try HTTP.Target("/f?a=1")
+            } catch {
+                fatalError("\(error)")
+            }
+            return request
+        }()
+    }
+
+    extension Allocations {
+        @Test
+        func `form bodies`() {
+            Self.record("HTTP.Body.Form.init(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.Form(Fixture.coder))
+            }
+            Self.record("HTTP.Body.Form.contentType", expected: 1) {
+                Benchmark.consume(HTTP.Body.Form<Form.Scalar<Swift.String>>.contentType)
+            }
+            Self.record("HTTP.Body.Form.parse(_:)", expected: 6) {
+                var input: [Byte] = [Byte(bitPattern: 0x61), Byte(bitPattern: 0x3D), Byte(bitPattern: 0x31)]
+                Benchmark.consume(try? HTTP.Body.Form(Fixture.coder).parse(&input))
+            }
+            Self.record("HTTP.Body.Form.serialize(_:into:)", expected: 7) {
+                var buffer: [Byte] = []
+                Benchmark.consume(try? HTTP.Body.Form(Fixture.coder).serialize(Fixture.values, into: &buffer))
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Body.form(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.form(Word.self))
+            }
+        }
+
+        @Test
+        func `form queries`() {
+            Self.record("HTTP.Query.Form.init(_:_:allowing:)", expected: 0) {
+                Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder))
+            }
+            Self.record("HTTP.Query.Form.parse(_:)", expected: 9) {
+                var input = Fixture.request
+                Benchmark.consume(try? HTTP.Query.Form(nil, Fixture.coder).parse(&input))
+            }
+            Self.record("HTTP.Query.Form.serialize(_:into:)", expected: 17) {
+                var buffer = HTTP.Router.Request.blank
+                Benchmark.consume(try? HTTP.Query.Form(nil, Fixture.coder).serialize(Fixture.values, into: &buffer))
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Query.form(_:allowing:)", expected: 0) {
+                Benchmark.consume(HTTP.Query.form(Word.self))
+            }
+            Self.record("HTTP.Query.form(_:_:)", expected: 0) {
+                Benchmark.consume(HTTP.Query.form("w", Word.self))
+            }
+        }
+    }
+#endif
