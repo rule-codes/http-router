@@ -1,4 +1,4 @@
-#if Sitemaps_Sitemap
+#if Sitemap
     import Coder
     import HTTP
     import HTTP_Router

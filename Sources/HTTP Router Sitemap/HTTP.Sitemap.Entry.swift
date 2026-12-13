@@ -1,6 +1,6 @@
-#if Sitemaps_Sitemap
+#if Sitemap
     public import HTTP
-    public import Sitemaps_Sitemap_Language_Alternates
+    public import Sitemap_Language_Alternates
 
     extension HTTP.Sitemap {
 
@@ -8,7 +8,7 @@
 
             public var route: Route
 
-            public var modified: Sitemaps.Sitemap.Datetime?
+            public var modified: Sitemap::Sitemap.Datetime?
 
             public var alternates: [IETF.BCP.`47`.Tag: Route]
 
@@ -16,7 +16,7 @@
 
             public init(
                 _ route: Route,
-                modified: Sitemaps.Sitemap.Datetime? = nil,
+                modified: Sitemap::Sitemap.Datetime? = nil,
                 alternates: [IETF.BCP.`47`.Tag: Route] = [:],
                 default: Route? = nil
             ) {

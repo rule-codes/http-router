@@ -1,4 +1,4 @@
-#if Sitemaps_Sitemap
+#if Sitemap
     public import HTTP
 
     extension HTTP {

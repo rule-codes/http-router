@@ -1,12 +1,12 @@
-#if Sitemaps_Sitemap
+#if Sitemap
     public import Coder
     public import HTTP
     public import HTTP_Router
     public import IETF_RFC_3986
     public import IETF_RFC_9110
-    public import Sitemaps_Sitemap
+    public import Sitemap
 
-    extension Sitemaps.Sitemap.Location {
+    extension Sitemap::Sitemap.Location {
 
         public init<Router: Coding>(
             _ route: borrowing Router.Output,
@@ -39,7 +39,7 @@
                 }
                 located = base.settingPath(joined).settingQuery(query)
             }
-            do throws(Sitemaps.Sitemap.Location.Error) {
+            do throws(Sitemap::Sitemap.Location.Error) {
                 try self.init(located)
             } catch {
                 throw .location(error)

@@ -1,7 +1,7 @@
-#if Sitemaps_Sitemap
+#if Sitemap
     public import HTTP
     public import HTTP_Router
-    public import Sitemaps_Sitemap
+    public import Sitemap
 
     extension HTTP.Sitemap {
 
@@ -9,9 +9,9 @@
 
             case route(HTTP.Router.Error)
 
-            case location(Sitemaps.Sitemap.Location.Error)
+            case location(Sitemap::Sitemap.Location.Error)
 
-            case limit(Sitemaps.Sitemap.Limit.Error)
+            case limit(Sitemap::Sitemap.Limit.Error)
         }
     }
 #endif

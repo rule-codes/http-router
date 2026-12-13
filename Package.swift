@@ -58,7 +58,7 @@ let package = Package(
             description: "HTTP Router Interface: an interface's router, client and answer from its operations' typed routes",
             enabledTraits: ["Either"]
         ),
-        .trait(name: "Sitemaps_Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemaps-org-sitemap"),
+        .trait(name: "Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemap"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
@@ -79,9 +79,9 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
         .package(url: "https://github.com/rule-codes/form", branch: "main", traits: ["Macros"]),
         .package(
-            url: "https://github.com/rule-codes/sitemaps-org-sitemap",
+            url: "https://github.com/rule-codes/sitemap",
             branch: "main",
-            traits: [.defaults, .trait(name: "BCP47", condition: .when(traits: ["Sitemaps_Sitemap"]))]
+            traits: [.defaults, .trait(name: "BCP47", condition: .when(traits: ["Sitemap"]))]
         ),
     ],
     targets: [
@@ -173,8 +173,8 @@ let package = Package(
                 .product(name: "Coder", package: "coder"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "Sitemaps Sitemap", package: "sitemaps-org-sitemap"),
-                .product(name: "Sitemaps Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
+                .product(name: "Sitemap", package: "sitemap"),
+                .product(name: "Sitemap Language Alternates", package: "sitemap"),
             ]
         ),
         .target(
@@ -247,7 +247,7 @@ let package = Package(
         .testTarget(
             name: "HTTP Router Sitemap Tests",
             dependencies: [
-                .target(name: "HTTP Router Sitemap", condition: .when(traits: ["Sitemaps_Sitemap"])),
+                .target(name: "HTTP Router Sitemap", condition: .when(traits: ["Sitemap"])),
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP"),
                 .product(name: "Coder", package: "coder"),
@@ -255,8 +255,8 @@ let package = Package(
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
-                .product(name: "Sitemaps Sitemap", package: "sitemaps-org-sitemap"),
-                .product(name: "Sitemaps Sitemap Language Alternates", package: "sitemaps-org-sitemap"),
+                .product(name: "Sitemap", package: "sitemap"),
+                .product(name: "Sitemap Language Alternates", package: "sitemap"),
             ]
         ),
         .testTarget(
