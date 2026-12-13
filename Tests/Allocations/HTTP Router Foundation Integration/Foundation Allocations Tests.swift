@@ -18,11 +18,15 @@
             }
             Self.record("HTTP.Body.Foundation.JSON.parse(_:)", expected: 10) {
                 var input: [Byte] = [Byte(bitPattern: 0x37)]
-                Benchmark.consume(try? HTTP.Body.Foundation.JSON<Int>().parse(&input))
+                do {
+                    Benchmark.consume(try HTTP.Body.Foundation.JSON<Int>().parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Body.Foundation.JSON.serialize(_:into:)", expected: 9) {
                 var buffer: [Byte] = []
-                Benchmark.consume(try? HTTP.Body.Foundation.JSON<Int>().serialize(7, into: &buffer))
+                do {
+                    Benchmark.consume(try HTTP.Body.Foundation.JSON<Int>().serialize(7, into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
         }

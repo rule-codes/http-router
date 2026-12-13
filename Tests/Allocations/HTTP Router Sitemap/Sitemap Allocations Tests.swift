@@ -23,13 +23,19 @@
                 Benchmark.consume(HTTP.Sitemap.Entry("a"))
             }
             Self.record("Sitemaps.Sitemap.Location.init(_:router:base:)", expected: 29) {
-                Benchmark.consume(try? Sitemaps.Sitemap.Location("a", router: Fixture.router, base: Fixture.base))
+                do {
+                    Benchmark.consume(try Sitemaps.Sitemap.Location("a", router: Fixture.router, base: Fixture.base))
+                } catch {}
             }
             Self.record("Sitemaps.Sitemap.URL.init(_:router:base:)", expected: 29) {
-                Benchmark.consume(try? Sitemaps.Sitemap.URL(Fixture.entry, router: Fixture.router, base: Fixture.base))
+                do {
+                    Benchmark.consume(try Sitemaps.Sitemap.URL(Fixture.entry, router: Fixture.router, base: Fixture.base))
+                } catch {}
             }
             Self.record("Sitemaps.Sitemap.URLSet.init(_:router:base:)", expected: 41) {
-                Benchmark.consume(try? Sitemaps.Sitemap.URLSet([Fixture.entry], router: Fixture.router, base: Fixture.base))
+                do {
+                    Benchmark.consume(try Sitemaps.Sitemap.URLSet([Fixture.entry], router: Fixture.router, base: Fixture.base))
+                } catch {}
             }
         }
     }

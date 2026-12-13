@@ -217,11 +217,11 @@
     }
 
     @Suite
-    struct `HTTP.Interface Trace Tests` {
-        let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
+    struct `HTTP.Interface Tests` {
 
         @Test
         func `one call of the client runs the same one call on the implementation behind the router`() async {
+            let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
             #expect(
                 await Interface.Laws.traces(
                     served,
@@ -253,10 +253,6 @@
                 )
             )
         }
-    }
-
-    @Suite
-    struct `HTTP.Interface Tests` {
 
         @Test
         func `an interface built from a send function calls through the answer`() async throws {

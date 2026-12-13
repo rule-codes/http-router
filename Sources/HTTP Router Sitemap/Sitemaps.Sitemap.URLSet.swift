@@ -21,7 +21,7 @@
             for entry in entries {
                 urls.append(try Sitemaps.Sitemap.URL(entry, router: router, base: base))
             }
-            do throws(Sitemap.Limit.Error) {
+            do throws(Sitemaps.Sitemap.Limit.Error) {
                 try self.init(urls)
             } catch {
                 throw .limit(error)

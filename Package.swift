@@ -75,7 +75,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-5322", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/form", branch: "main"),
@@ -89,8 +88,7 @@ let package = Package(
         .target(
             name: "HTTP",
             dependencies: [
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "IETF RFC 5322", package: "ietf-rfc-5322"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110")
             ]
         ),
         .target(

@@ -39,7 +39,7 @@
                 }
                 located = base.settingPath(joined).settingQuery(query)
             }
-            do throws(Sitemap.Location.Error) {
+            do throws(Sitemaps.Sitemap.Location.Error) {
                 try self.init(located)
             } catch {
                 throw .location(error)

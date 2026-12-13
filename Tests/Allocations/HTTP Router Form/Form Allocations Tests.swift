@@ -26,7 +26,7 @@
 
         static let request: HTTP.Router.Request = {
             var request = HTTP.Router.Request.blank
-            do {
+            do throws(HTTP.Target.Error) {
                 request.target = try HTTP.Target("/f?a=1")
             } catch {
                 fatalError("\(error)")
@@ -46,11 +46,15 @@
             }
             Self.record("HTTP.Body.Form.parse(_:)", expected: 6) {
                 var input: [Byte] = [Byte(bitPattern: 0x61), Byte(bitPattern: 0x3D), Byte(bitPattern: 0x31)]
-                Benchmark.consume(try? HTTP.Body.Form(Fixture.coder).parse(&input))
+                do {
+                    Benchmark.consume(try HTTP.Body.Form(Fixture.coder).parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Body.Form.serialize(_:into:)", expected: 7) {
                 var buffer: [Byte] = []
-                Benchmark.consume(try? HTTP.Body.Form(Fixture.coder).serialize(Fixture.values, into: &buffer))
+                do {
+                    Benchmark.consume(try HTTP.Body.Form(Fixture.coder).serialize(Fixture.values, into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Body.form(_:)", expected: 0) {
@@ -65,11 +69,15 @@
             }
             Self.record("HTTP.Query.Form.parse(_:)", expected: 9) {
                 var input = Fixture.request
-                Benchmark.consume(try? HTTP.Query.Form(nil, Fixture.coder).parse(&input))
+                do {
+                    Benchmark.consume(try HTTP.Query.Form(nil, Fixture.coder).parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Query.Form.serialize(_:into:)", expected: 17) {
                 var buffer = HTTP.Router.Request.blank
-                Benchmark.consume(try? HTTP.Query.Form(nil, Fixture.coder).serialize(Fixture.values, into: &buffer))
+                do {
+                    Benchmark.consume(try HTTP.Query.Form(nil, Fixture.coder).serialize(Fixture.values, into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Query.form(_:allowing:)", expected: 0) {

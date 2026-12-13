@@ -78,11 +78,15 @@
             }
             Self.record("HTTP.Body.JSON.parse(_:)", expected: 0) {
                 var input = Fixture.quoted
-                Benchmark.consume(try? HTTP.Body.JSON(JSON.String()).parse(&input))
+                do {
+                    Benchmark.consume(try HTTP.Body.JSON(JSON.String()).parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Body.JSON.serialize(_:into:)", expected: 3) {
                 var buffer: [Byte] = []
-                Benchmark.consume(try? HTTP.Body.JSON(JSON.String()).serialize("a", into: &buffer))
+                do {
+                    Benchmark.consume(try HTTP.Body.JSON(JSON.String()).serialize("a", into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Body.json(_:)", expected: 0) {
@@ -100,11 +104,15 @@
             }
             Self.record("HTTP.Reply.JSON.parse(_:)", expected: 0) {
                 var input = Fixture.response
-                Benchmark.consume(try? HTTP.Reply.JSON(JSON.String()).parse(&input))
+                do {
+                    Benchmark.consume(try HTTP.Reply.JSON(JSON.String()).parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Reply.JSON.serialize(_:into:)", expected: 4) {
                 var buffer = HTTP.Router.Response(status: .ok)
-                Benchmark.consume(try? HTTP.Reply.JSON(JSON.String()).serialize("a", into: &buffer))
+                do {
+                    Benchmark.consume(try HTTP.Reply.JSON(JSON.String()).serialize("a", into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
         }

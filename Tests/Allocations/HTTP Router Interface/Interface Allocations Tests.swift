@@ -233,11 +233,15 @@
             }
             Self.record("HTTP.Route.parse(_:)", expected: 11) {
                 var input = Fixture.ring
-                Benchmark.consume(try? Bell.Ring.route.parse(&input))
+                do {
+                    Benchmark.consume(try Bell.Ring.route.parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Route.serialize(_:into:)", expected: 12) {
                 var buffer = HTTP.Router.Request.blank
-                Benchmark.consume(try? Bell.Ring.route.serialize(Fixture.ringInput, into: &buffer))
+                do {
+                    Benchmark.consume(try Bell.Ring.route.serialize(Fixture.ringInput, into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Route.Builder.buildExpression(_:)", expected: 0) {
@@ -268,34 +272,50 @@
             }
             Self.record("HTTP.Router.Calls.parse(_:)", expected: 11) {
                 var input = Fixture.ring
-                Benchmark.consume(try? HTTP.Router.Calls<Bell>().parse(&input))
+                do {
+                    Benchmark.consume(try HTTP.Router.Calls<Bell>().parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Router.Calls.serialize(_:into:)", expected: 12) {
                 var buffer = HTTP.Router.Request.blank
-                Benchmark.consume(try? HTTP.Router.Calls<Bell>().serialize(Fixture.ringCall, into: &buffer))
+                do {
+                    Benchmark.consume(try HTTP.Router.Calls<Bell>().serialize(Fixture.ringCall, into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("Interface::Interface.Cons.call(reading:)", expected: 22) {
                 var input = Fixture.ring
-                Benchmark.consume(try? Bell.Structure.Operations.call(reading: &input))
+                do {
+                    Benchmark.consume(try Bell.Structure.Operations.call(reading: &input))
+                } catch {}
                 var member = Fixture.ring
-                Benchmark.consume(try? Tower.Structure.Members.call(reading: &member))
+                do {
+                    Benchmark.consume(try Tower.Structure.Members.call(reading: &member))
+                } catch {}
             }
             Self.record("Interface::Interface.Cons.request(for:into:)", expected: 24) {
                 var buffer = HTTP.Router.Request.blank
-                Benchmark.consume(try? Bell.Structure.Operations.request(for: Fixture.ringCall, into: &buffer))
+                do {
+                    Benchmark.consume(try Bell.Structure.Operations.request(for: Fixture.ringCall, into: &buffer))
+                } catch {}
                 var member = HTTP.Router.Request.blank
-                Benchmark.consume(try? Tower.Structure.Members.request(for: Fixture.towerCall, into: &member))
+                do {
+                    Benchmark.consume(try Tower.Structure.Members.request(for: Fixture.towerCall, into: &member))
+                } catch {}
                 Benchmark.consume(buffer)
                 Benchmark.consume(member)
             }
             Self.record("Interface::Interface.Empty.call(reading:)", expected: 0) {
                 var input = Fixture.ring
-                Benchmark.consume(try? Tower.Structure.Operations.call(reading: &input))
+                do {
+                    Benchmark.consume(try Tower.Structure.Operations.call(reading: &input))
+                } catch {}
             }
             Self.record("Interface::Interface.Empty.request(for:into:)", expected: 0) {
                 var buffer = HTTP.Router.Request.blank
-                Benchmark.consume(try? Tower.Structure.Operations.request(for: Fixture.towerCall, into: &buffer))
+                do {
+                    Benchmark.consume(try Tower.Structure.Operations.request(for: Fixture.towerCall, into: &buffer))
+                } catch {}
             }
             Self.record("Interface::Interface.Cons.functions(over:)", expected: 3) {
                 Benchmark.consume(Bell.Structure.Operations.functions(over: Fixture.sending))
@@ -319,7 +339,9 @@
                 Benchmark.consume(Bell.Ring.function(over: Fixture.sending))
             }
             Self.record("HTTP.Law.reads(_:with:)", expected: 23) {
-                Benchmark.consume(try? HTTP.Law.reads(Fixture.ringCall, with: HTTP.Router.Calls<Bell>()))
+                do {
+                    Benchmark.consume(try HTTP.Law.reads(Fixture.ringCall, with: HTTP.Router.Calls<Bell>()))
+                } catch {}
             }
         }
 
@@ -330,11 +352,15 @@
             }
             Self.record("HTTP.Reply.Ignored.parse(_:)", expected: 0) {
                 var input = Fixture.answered
-                Benchmark.consume(try? HTTP.Reply.Ignored().parse(&input))
+                do {
+                    Benchmark.consume(try HTTP.Reply.Ignored().parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Reply.Ignored.serialize(_:into:)", expected: 0) {
                 var buffer = HTTP.Router.Response(status: .ok)
-                Benchmark.consume(try? HTTP.Reply.Ignored().serialize((), into: &buffer))
+                do {
+                    Benchmark.consume(try HTTP.Reply.Ignored().serialize((), into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Reply.Answer.init(_:or:)", expected: 0) {
@@ -342,11 +368,15 @@
             }
             Self.record("HTTP.Reply.Answer.parse(_:)", expected: 0) {
                 var input = Fixture.answered
-                Benchmark.consume(try? Fixture.answer.parse(&input))
+                do {
+                    Benchmark.consume(try Fixture.answer.parse(&input))
+                } catch {}
             }
             Self.record("HTTP.Reply.Answer.serialize(_:into:)", expected: 0) {
                 var buffer = HTTP.Router.Response(status: .ok)
-                Benchmark.consume(try? Fixture.answer.serialize(.right(Chime("a")), into: &buffer))
+                do {
+                    Benchmark.consume(try Fixture.answer.serialize(.right(Chime("a")), into: &buffer))
+                } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Operation.reply", expected: 0) {
@@ -383,43 +413,69 @@
                 Benchmark.consume(await HTTP.answer(Fixture.ring, with: Fixture.bell))
             }
             Self.record("HTTP.Interface.response(to:with:)", expected: 13) { () async in
-                Benchmark.consume(try? await Bell.response(to: Fixture.ring, with: Fixture.bell))
+                do {
+                    Benchmark.consume(try await Bell.response(to: Fixture.ring, with: Fixture.bell))
+                } catch {}
             }
             Self.record("Interface::Interface.Cons.response(to:with:)", expected: 12) { () async in
-                Benchmark.consume(try? await Bell.Structure.Operations.response(to: Fixture.ring, with: Fixture.bell))
+                do {
+                    Benchmark.consume(try await Bell.Structure.Operations.response(to: Fixture.ring, with: Fixture.bell))
+                } catch {}
             }
             Self.record("Interface::Interface.Cons.response(to:in:)", expected: 13) { () async in
-                Benchmark.consume(try? await Tower.Structure.Members.response(to: Fixture.ring, in: Fixture.tower))
+                do {
+                    Benchmark.consume(try await Tower.Structure.Members.response(to: Fixture.ring, in: Fixture.tower))
+                } catch {}
             }
             Self.record("Interface::Interface.Empty.response(to:with:)", expected: 0) { () async in
-                Benchmark.consume(try? await Tower.Structure.Operations.response(to: Fixture.ring, with: Fixture.tower))
+                do {
+                    Benchmark.consume(try await Tower.Structure.Operations.response(to: Fixture.ring, with: Fixture.tower))
+                } catch {}
             }
             Self.record("Interface::Interface.Empty.response(to:in:)", expected: 0) { () async in
-                Benchmark.consume(try? await Bell.Structure.Members.response(to: Fixture.ring, in: Fixture.bell))
+                do {
+                    Benchmark.consume(try await Bell.Structure.Members.response(to: Fixture.ring, in: Fixture.bell))
+                } catch {}
             }
             Self.record("HTTP.Operation.output(of:over:)", expected: 14) { () async in
-                Benchmark.consume(try? await Bell.Ring.output(of: Fixture.ring, over: Fixture.sending))
+                do {
+                    Benchmark.consume(try await Bell.Ring.output(of: Fixture.ring, over: Fixture.sending))
+                } catch {}
             }
             Self.record("HTTP.Operation.response(to:with:)", expected: 1) { () async in
-                Benchmark.consume(try? await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell))
+                do {
+                    Benchmark.consume(try await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell))
+                } catch {}
             }
             Self.record("HTTP.Acknowledged.output(of:over:)", expected: 22) { () async in
-                Benchmark.consume(try? await Bell.Hush.output(of: Fixture.hush, over: Fixture.sending))
+                do {
+                    Benchmark.consume(try await Bell.Hush.output(of: Fixture.hush, over: Fixture.sending))
+                } catch {}
             }
             Self.record("HTTP.Acknowledged.response(to:with:)", expected: 0) { () async in
-                Benchmark.consume(try? await Bell.Hush.response(to: Fixture.hushInput, with: Fixture.bell))
+                do {
+                    Benchmark.consume(try await Bell.Hush.response(to: Fixture.hushInput, with: Fixture.bell))
+                } catch {}
             }
             Self.record("HTTP.Streamed.output(of:over:)", expected: 26) { () async in
-                Benchmark.consume(try? await Bell.Listen.output(of: Fixture.listen, over: Fixture.sending))
+                do {
+                    Benchmark.consume(try await Bell.Listen.output(of: Fixture.listen, over: Fixture.sending))
+                } catch {}
             }
             Self.record("HTTP.Streamed.response(to:with:)", expected: 1) { () async in
-                Benchmark.consume(try? await Bell.Listen.response(to: Fixture.listenInput, with: Fixture.bell))
+                do {
+                    Benchmark.consume(try await Bell.Listen.response(to: Fixture.listenInput, with: Fixture.bell))
+                } catch {}
             }
             Self.record("HTTP.Answered.output(of:over:reading:)", expected: 14) { () async in
-                Benchmark.consume(try? await Bell.Ring.output(of: Fixture.ring, over: Fixture.sending, reading: Fixture.answer))
+                do {
+                    Benchmark.consume(try await Bell.Ring.output(of: Fixture.ring, over: Fixture.sending, reading: Fixture.answer))
+                } catch {}
             }
             Self.record("HTTP.Answered.response(to:with:writing:)", expected: 0) { () async in
-                Benchmark.consume(try? await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell, writing: Fixture.answer))
+                do {
+                    Benchmark.consume(try await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell, writing: Fixture.answer))
+                } catch {}
             }
             Self.record("HTTP.Law.answers(_:_:as:)", expected: 39) { () async in
                 Benchmark.consume(await HTTP.Law.answers(Bell.Ring.self, Fixture.ringInput, as: Fixture.bell))
