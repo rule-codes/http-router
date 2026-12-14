@@ -194,7 +194,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Owned: HTTP.Routable {
 
         static var router: some HTTP.Router.`Protocol`<Call> {
-            Optic.Case.Coder(Call.cases.consume) {
+            Optic.Case.Coder(Call.cases.consume.prism, Call.cases.consume.fold, absent: .mismatch) {
                 .post
                 HTTP.Target.origin(path: ["consume"], query: nil)
                 HTTP.Content<HTTP.Router.Request, Owned.Token.Coder>(Owned.Token.Coder())
