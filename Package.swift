@@ -13,10 +13,6 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "HTTP",
-            targets: ["HTTP"]
-        ),
-        .library(
             name: "HTTP Router",
             targets: ["HTTP Router"]
         ),
@@ -48,10 +44,6 @@ let package = Package(
             name: "HTTP Router Sitemap",
             targets: ["HTTP Router Sitemap"]
         ),
-        .library(
-            name: "HTTP Router Test",
-            targets: ["HTTP Router Test"]
-        ),
     ],
     traits: [
         .trait(name: "JSON", description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation"),
@@ -68,10 +60,10 @@ let package = Package(
             enabledTraits: ["Either"]
         ),
         .trait(name: "Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemap"),
-        .trait(name: "Test", description: "HTTP Router Test: the snapshot strategy of an HTTP exchange, over the package test"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/http", branch: "main"),
         .package(url: "https://github.com/rule-codes/checkpoint", branch: "main"),
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Checkpoint", "Optic", "Skip", "Byte", "Operation", "Map"]),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
@@ -86,8 +78,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-9112", branch: "main", traits: ["Coder"]),
-        .package(url: "https://github.com/rule-codes/test", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2045", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2046", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-7578", branch: "main"),
@@ -101,28 +91,12 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "HTTP",
-            dependencies: [
-                .product(name: "Byte", package: "byte"),
-                .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "IETF RFC 9112", package: "ietf-rfc-9112"),
-            ]
-        ),
-        .target(
-            name: "HTTP Router Test",
-            dependencies: [
-                .target(name: "HTTP"),
-                .product(name: "Test", package: "test"),
-            ]
-        ),
-        .target(
             name: "HTTP Router",
             dependencies: [
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Coder", package: "coder"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Operation", package: "operation"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
@@ -136,7 +110,7 @@ let package = Package(
             name: "HTTP Router Form",
             dependencies: [
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Form", package: "form"),
@@ -150,7 +124,7 @@ let package = Package(
             name: "HTTP Router Multipart",
             dependencies: [
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
@@ -165,7 +139,7 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP Router Reply"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Either", package: "either"),
@@ -185,7 +159,7 @@ let package = Package(
                 .product(name: "Operation", package: "operation"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
@@ -196,7 +170,7 @@ let package = Package(
             name: "HTTP Router Foundation Integration",
             dependencies: [
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
@@ -208,7 +182,7 @@ let package = Package(
             name: "HTTP Router Sitemap",
             dependencies: [
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
@@ -224,7 +198,7 @@ let package = Package(
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Either", package: "either"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
@@ -238,14 +212,12 @@ let package = Package(
                 .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["Foundation"])),
                 .target(name: "HTTP Router JSON", condition: .when(traits: ["JSON"])),
                 .target(name: "HTTP Router Interface"),
-                .target(name: "HTTP Router Test"),
-                .product(name: "Test", package: "test"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Either", package: "either"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Operation", package: "operation"),
                 .product(name: "Optic", package: "optic"),
                 .product(name: "Optic Prism Macro", package: "optic"),
@@ -268,7 +240,7 @@ let package = Package(
                 .target(name: "HTTP Router Multipart"),
                 .target(name: "HTTP Router Reply"),
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Either", package: "either"),
@@ -292,7 +264,7 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Router Sitemap", condition: .when(traits: ["Sitemap"])),
                 .target(name: "HTTP Router"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
@@ -310,7 +282,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Either", package: "either"),
-                .target(name: "HTTP"),
+                .product(name: "HTTP", package: "http"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),

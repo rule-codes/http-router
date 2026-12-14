@@ -1,6 +1,6 @@
 # http-router
 
-Use this package to route HTTP requests to a domain's calls and to answer them. A router is one coder: the same value parses an `HTTP.Router.Request` into a call and prints the call back into a request, so the two directions cannot drift apart. `HTTP Router` holds the routes (`HTTP.Routable`, `HTTP.route { … }` built from a method, a target, `HTTP.Segment`, `HTTP.Query.Field`, `HTTP.Cookie.Field`, `HTTP.Bearer` and a body coder); `HTTP Router Reply` holds the responses behind the `Either` trait (`HTTP.reply { … }` built from status arms such as `HTTP.ok` and `HTTP.badRequest`); `HTTP` is the namespace alone, its RFC 9110 names typealiases into `IETF.RFC.`9110``, so extending `HTTP.Target` extends the RFC 9110 type. The tests are the examples.
+Use this package to route HTTP requests to a domain's calls and to answer them. A router is one coder: the same value parses an `HTTP.Router.Request` into a call and prints the call back into a request, so the two directions cannot drift apart. `HTTP Router` holds the routes (`HTTP.Routable`, `HTTP.route { … }` built from a method, a target, `HTTP.Segment`, `HTTP.Query.Field`, `HTTP.Cookie.Field`, `HTTP.Bearer` and a body coder); `HTTP Router Reply` holds the responses behind the `Either` trait (`HTTP.reply { … }` built from status arms such as `HTTP.ok` and `HTTP.badRequest`); the namespace `HTTP` and its RFC 9110 names come from the package http. The tests are the examples.
 
 ## Laws
 
