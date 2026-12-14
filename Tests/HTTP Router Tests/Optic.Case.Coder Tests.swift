@@ -13,6 +13,7 @@ enum Shelf: Equatable, Sendable {
     case home
     case book(Swift.String, Swift.Int)
     case search(Swift.String?)
+    case archive
 }
 
 extension Shelf: HTTP.Routable {
@@ -34,6 +35,10 @@ extension Shelf: HTTP.Routable {
             HTTP.Segment("search")
             HTTP.Segment.End()
             HTTP.Query.Field<Swift.String>.Optional("q")
+        }
+        Optic.Case.Coder(Shelf.cases.archive) {
+            HTTP.Segment("archive")
+            HTTP.Segments.Remaining()
         }
     }
 }
@@ -62,5 +67,14 @@ struct `Optic.Case.Coder Tests` {
         #expect(try HTTP.route(Shelf.self, head) == .book("swift", 1))
         let search = HTTP.Router.Request(method: .head, target: try HTTP.Target("/search?q=tea"), headers: [], content: nil)
         #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.route(Shelf.self, search) }
+    }
+
+    @Test
+    func `a route reads every address below its prefix and prints the prefix`() throws {
+        for target in ["/archive", "/archive/2024/june"] {
+            let request = HTTP.Router.Request(method: .post, target: try HTTP.Target(target), headers: [], content: nil)
+            #expect(try HTTP.route(Shelf.self, request) == .archive, "\(target)")
+        }
+        #expect(try HTTP.request(Shelf.self, for: .archive).target == HTTP.Target("/archive"))
     }
 }
