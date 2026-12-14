@@ -35,15 +35,16 @@ extension HTTP.Body.Coded: Parsing, Serializing, Coding {
         guard var content = input.content else {
             throw .mismatch
         }
-        let expected = Coder.contentType
-        if let declared = input.headers[.contentType].first {
-            guard let declared = HTTP.MediaType(parsing: declared.text), declared == expected else {
+        var mediaType = Coder.contentType
+        if let field = input.headers[.contentType].first {
+            guard let declared = HTTP.MediaType(parsing: field.text), declared == mediaType else {
                 throw .mismatch
             }
+            mediaType = declared
         }
         let output: Coder.Output
         do throws(Coder.Failure) {
-            output = try coder.decode(&content, as: expected)
+            output = try coder.decode(&content, as: mediaType)
         } catch {
             throw .malformed
         }

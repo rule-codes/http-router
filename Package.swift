@@ -37,6 +37,10 @@ let package = Package(
             targets: ["HTTP Router Form"]
         ),
         .library(
+            name: "HTTP Router Multipart",
+            targets: ["HTTP Router Multipart"]
+        ),
+        .library(
             name: "HTTP Router Interface",
             targets: ["HTTP Router Interface"]
         ),
@@ -53,6 +57,7 @@ let package = Package(
         ),
         .trait(name: "Either", description: "HTTP Router Reply: a router's responses as replies, each an Either of a refusal and a success"),
         .trait(name: "Form", description: "HTTP Router Form: a form body and a form query through a form coder of form"),
+        .trait(name: "Multipart", description: "HTTP Router Multipart: a multipart/form-data body through ietf-rfc-7578"),
         .trait(
             name: "Interface",
             description: "HTTP Router Interface: an interface's router, client and answer from its operations' typed routes",
@@ -76,6 +81,9 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-2045", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-2046", branch: "main", traits: ["Coder"]),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-7578", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
         .package(url: "https://github.com/rule-codes/form", branch: "main", traits: ["Macros"]),
         .package(
@@ -119,6 +127,19 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
+            ]
+        ),
+        .target(
+            name: "HTTP Router Multipart",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
+                .product(name: "IETF RFC 2046", package: "ietf-rfc-2046"),
+                .product(name: "IETF RFC 7578", package: "ietf-rfc-7578"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
             ]
         ),
         .target(
@@ -224,6 +245,7 @@ let package = Package(
                 .target(name: "HTTP Router Interface"),
                 .target(name: "HTTP Router Form"),
                 .target(name: "HTTP Router JSON"),
+                .target(name: "HTTP Router Multipart"),
                 .target(name: "HTTP Router Reply"),
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP"),
@@ -235,6 +257,7 @@ let package = Package(
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Interface Test Support", package: "interface"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 7578", package: "ietf-rfc-7578"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "JSON", package: "json"),
                 .product(name: "Compiler Test Support", package: "compiler"),
