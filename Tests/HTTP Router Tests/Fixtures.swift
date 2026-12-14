@@ -194,7 +194,7 @@ enum Refusal: Swift.Error, Equatable {
     extension Owned: HTTP.Routable {
 
         static var router: some HTTP.Router.`Protocol`<Call> {
-            Optic.Case.Coder(Call.cases.consume.prism, Call.cases.consume.fold, absent: .mismatch) {
+            Optic.Case.Coder(Call.cases.consume) {
                 .post
                 HTTP.Target.origin(path: ["consume"], query: nil)
                 HTTP.Content<HTTP.Router.Request, Owned.Token.Coder>(Owned.Token.Coder())
@@ -430,11 +430,11 @@ enum Refusal: Swift.Error, Equatable {
     extension Site: HTTP.Routable {
 
         static var router: some HTTP.Router.`Protocol`<Self> {
-            Optic.Case.Coder(prisms.home, absent: .mismatch) {
+            Optic.Case.Coder(prisms.home) {
                 .get
                 HTTP.Target.origin(path: [], query: nil)
             }
-            Optic.Case.Coder(prisms.api, absent: .mismatch) {
+            Optic.Case.Coder(prisms.api) {
                 Fixture.router
             }
         }

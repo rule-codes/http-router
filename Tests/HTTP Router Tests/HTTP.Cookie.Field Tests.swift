@@ -18,7 +18,7 @@ enum Session: Equatable, Sendable {
 extension Session: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Session> {
-        Optic.Case.Coder(Session.cases.refresh.prism, Session.cases.refresh.fold, absent: .mismatch) {
+        Optic.Case.Coder(Session.cases.refresh) {
             .post
             HTTP.Segment("refresh")
             HTTP.Segment.End()

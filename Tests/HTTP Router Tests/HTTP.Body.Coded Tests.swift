@@ -27,14 +27,14 @@ enum Notes: Equatable, Sendable {
 extension Notes: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Notes> {
-        Optic.Case.Coder(Notes.cases.text.prism, Notes.cases.text.fold, absent: .mismatch) {
+        Optic.Case.Coder(Notes.cases.text) {
             .post
             HTTP.Segment("text")
             HTTP.Segment.End()
             HTTP.Body.Coded(UTF8Text())
         }
         #if Foundation
-            Optic.Case.Coder(Notes.cases.note.prism, Notes.cases.note.fold, absent: .mismatch) {
+            Optic.Case.Coder(Notes.cases.note) {
                 .post
                 HTTP.Segment("note")
                 HTTP.Segment.End()

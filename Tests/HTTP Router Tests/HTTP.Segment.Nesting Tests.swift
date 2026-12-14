@@ -28,11 +28,11 @@ enum Portal: Equatable, Sendable {
 extension Member: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Member> {
-        Optic.Case.Coder(Member.cases.show.prism, Member.cases.show.fold, absent: .mismatch) {
+        Optic.Case.Coder(Member.cases.show) {
             .get
             HTTP.Segment.Value<Limit>()
         }
-        Optic.Case.Coder(Member.cases.logout.prism, Member.cases.logout.fold, absent: .mismatch) {
+        Optic.Case.Coder(Member.cases.logout) {
             .post
             HTTP.Segment("logout")
         }
@@ -42,22 +42,22 @@ extension Member: HTTP.Routable {
 extension Portal: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Portal> {
-        Optic.Case.Coder(Portal.cases.account.prism, Portal.cases.account.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.account) {
             HTTP.Segment("account")
             Member.router
         }
-        Optic.Case.Coder(Portal.cases.items.prism, Portal.cases.items.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.items) {
             .get
             HTTP.Segment("items")
             HTTP.Segment.End()
             HTTP.Query.Field<Limit>("page", default: Limit(1))
         }
-        Optic.Case.Coder(Portal.cases.item.prism, Portal.cases.item.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.item) {
             .get
             HTTP.Segment("items")
             HTTP.Segment.Value<Word>()
         }
-        Optic.Case.Coder(Portal.cases.home.prism, Portal.cases.home.fold, absent: .mismatch) {
+        Optic.Case.Coder(Portal.cases.home) {
             .get
             HTTP.Segment.End()
         }

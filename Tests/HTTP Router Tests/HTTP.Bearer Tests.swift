@@ -19,21 +19,21 @@ enum Keys: Equatable, Sendable {
 extension Keys: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Keys> {
-        Optic.Case.Coder(Keys.cases.rotate.prism, Keys.cases.rotate.fold, absent: .mismatch) {
+        Optic.Case.Coder(Keys.cases.rotate) {
             .post
             HTTP.Segment("keys")
             HTTP.Bearer()
             HTTP.Segment("rotate")
             HTTP.Segment.End()
         }
-        Optic.Case.Coder(Keys.cases.revoke.prism, Keys.cases.revoke.fold, absent: .mismatch) {
+        Optic.Case.Coder(Keys.cases.revoke) {
             .post
             HTTP.Segment("keys")
             HTTP.Bearer()
             HTTP.Segment("revoke")
             HTTP.Segment.End()
         }
-        Optic.Case.Coder(Keys.cases.anonymous.prism, Keys.cases.anonymous.fold, absent: .mismatch) {
+        Optic.Case.Coder(Keys.cases.anonymous) {
             .post
             HTTP.Segment("keys")
             HTTP.Segment("revoke")

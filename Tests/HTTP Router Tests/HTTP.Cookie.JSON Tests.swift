@@ -24,20 +24,20 @@ enum Tokens: Equatable, Sendable {
     extension Tokens: HTTP.Routable {
 
         static var router: some HTTP.Router.`Protocol`<Tokens> {
-            Optic.Case.Coder(Tokens.cases.access.prism, Tokens.cases.access.fold, absent: .mismatch) {
+            Optic.Case.Coder(Tokens.cases.access) {
                 HTTP.Method.post
                 HTTP.Segment("access")
                 HTTP.Segment.End()
                 HTTP.Cookie.Field(.accessToken, HTTP.Body.Foundation.JSON<String>())
             }
-            Optic.Case.Coder(Tokens.cases.refreshAll.prism, Tokens.cases.refreshAll.fold, absent: .mismatch) {
+            Optic.Case.Coder(Tokens.cases.refreshAll) {
                 HTTP.Method.post
                 HTTP.Segment("refresh")
                 HTTP.Body.Coded(HTTP.Body.Foundation.JSON<String>())
                 HTTP.Segment("all")
                 HTTP.Segment.End()
             }
-            Optic.Case.Coder(Tokens.cases.refresh.prism, Tokens.cases.refresh.fold, absent: .mismatch) {
+            Optic.Case.Coder(Tokens.cases.refresh) {
                 HTTP.Method.post
                 HTTP.Segment("refresh")
                 HTTP.Segment.End()

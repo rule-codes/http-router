@@ -17,7 +17,7 @@ enum Deep: Equatable, Sendable {
 extension Deep: HTTP.Routable {
 
     static var router: some HTTP.Router.`Protocol`<Deep> {
-        Optic.Case.Coder(Deep.cases.member.prism, Deep.cases.member.fold, absent: .mismatch) {
+        Optic.Case.Coder(Deep.cases.member) {
             HTTP.Segment("api")
             HTTP.Segment("member")
             Member.router
