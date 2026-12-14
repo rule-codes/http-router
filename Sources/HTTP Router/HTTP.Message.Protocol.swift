@@ -7,6 +7,8 @@ extension HTTP.Message {
 
         associatedtype Content
 
+        var headers: HTTP.Message.Headers { get set }
+
         var content: Content? { get set }
 
         static var blank: Self { get }

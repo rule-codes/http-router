@@ -6,7 +6,7 @@ import Serializer
 
 extension HTTP.Header {
 
-    public struct Exact: Sendable, Hashable {
+    public struct Exact<Message: HTTP.Message.`Protocol`>: Sendable, Hashable {
 
         public let name: HTTP.Field.Name
 
@@ -21,11 +21,11 @@ extension HTTP.Header {
 
 extension HTTP.Header.Exact: Parsing, Serializing, Coding {
 
-    public typealias Input = HTTP.Router.Request
+    public typealias Input = Message
 
     public typealias Output = Void
 
-    public typealias Buffer = HTTP.Router.Request
+    public typealias Buffer = Message
 
     public typealias Failure = HTTP.Router.Error
 

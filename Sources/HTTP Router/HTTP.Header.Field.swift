@@ -6,7 +6,7 @@ import Serializer
 
 extension HTTP.Header {
 
-    public struct Field<Wrapped: LosslessStringConvertible>: Sendable {
+    public struct Field<Message: HTTP.Message.`Protocol`, Wrapped: LosslessStringConvertible>: Sendable {
 
         public let name: HTTP.Field.Name
 
@@ -18,11 +18,11 @@ extension HTTP.Header {
 
 extension HTTP.Header.Field: Parsing, Serializing, Coding {
 
-    public typealias Input = HTTP.Router.Request
+    public typealias Input = Message
 
     public typealias Output = Wrapped
 
-    public typealias Buffer = HTTP.Router.Request
+    public typealias Buffer = Message
 
     public typealias Failure = HTTP.Router.Error
 

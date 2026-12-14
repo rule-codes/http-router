@@ -238,7 +238,7 @@
             .post
             HTTP.Segment("orders")
             HTTP.Body.form(Shop.Draft.self)
-            HTTP.Header.Field<Shop.Key>.Optional(.idempotencyKey)
+            HTTP.Header.Field<HTTP.Router.Request, Shop.Key>.Optional(.idempotencyKey)
         }
     }
 
@@ -432,6 +432,134 @@
 
         static func holding(_ orders: [Shop.Order]) -> Self {
             Self(ping: { _ in }, orders: .holding(orders))
+        }
+    }
+    extension Shop {
+
+        @Form
+        struct Signup: Hashable, Sendable {
+            var email: String
+        }
+
+        struct Member: Hashable, Sendable {
+            var email: String
+        }
+
+        enum Screen: Hashable, Sendable {
+            case welcome(String)
+            case signup(retry: String)
+        }
+
+        struct Screens: Coding {
+
+            typealias Input = HTTP.Router.Request
+
+            typealias Output = Shop.Screen
+
+            typealias Buffer = HTTP.Router.Request
+
+            typealias Failure = HTTP.Router.Error
+
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Shop.Screen {
+                let start = input
+                do throws(HTTP.Router.Error) {
+                    try HTTP.Segment("welcome").parse(&input)
+                    return .welcome(try HTTP.Segment.Value<String>().parse(&input))
+                } catch {
+                    guard error == .mismatch else { throw error }
+                    input = start
+                }
+                try HTTP.Segment("signup").parse(&input)
+                return .signup(retry: try HTTP.Segment.Value<String>().parse(&input))
+            }
+
+            func serialize(_ output: Shop.Screen, into buffer: inout HTTP.Router.Request) throws(HTTP.Router.Error) {
+                switch output {
+                case .welcome(let email):
+                    try HTTP.Segment("welcome").serialize((), into: &buffer)
+                    try HTTP.Segment.Value<String>().serialize(email, into: &buffer)
+
+                case .signup(let field):
+                    try HTTP.Segment("signup").serialize((), into: &buffer)
+                    try HTTP.Segment.Value<String>().serialize(field, into: &buffer)
+                }
+            }
+        }
+
+        enum Rejected: Swift.Error, Hashable, Sendable {
+            case retry(String)
+            case offline
+            case garbled(HTTP.Router.Error)
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Membership: Membership.Interface, Sendable {
+            protocol Interface {
+                func join(_ signup: Shop.Signup) async throws(Shop.Rejected) -> Shop.Member
+            }
+        }
+    }
+
+    extension Shop.Rejected: HTTP.Failure {
+
+        static var refusal:
+            some Coding
+                & Parsing<HTTP.Router.Response, Shop.Rejected, HTTP.Router.Error>
+                & Serializing<Shop.Rejected, HTTP.Router.Response, HTTP.Router.Error>
+        {
+            HTTP.Reply.Redirect(to: Shop.Screens()).map(
+                to: { (page: Shop.Screen) throws(HTTP.Router.Error) -> Shop.Rejected in
+                    guard case .signup(let field) = page else { throw .mismatch }
+                    return .retry(field)
+                },
+                from: { (rejected: Shop.Rejected) throws(HTTP.Router.Error) -> Shop.Screen in
+                    guard case .retry(let field) = rejected else { throw .unprintable }
+                    return .signup(retry: field)
+                }
+            )
+        }
+
+        static func unreachable(_ error: any Swift.Error) -> Self { .offline }
+
+        static func unreadable(_ error: HTTP.Router.Error) -> Self { .garbled(error) }
+    }
+
+    extension Shop.Membership.Join: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .post
+            "join"
+            HTTP.Body.form(Shop.Signup.self)
+        }
+
+        static var reply:
+            some Coding
+                & Parsing<HTTP.Router.Response, Either<Shop.Rejected, Shop.Member>, HTTP.Router.Error>
+                & Serializing<Either<Shop.Rejected, Shop.Member>, HTTP.Router.Response, HTTP.Router.Error>
+        {
+            HTTP.Reply.Answer(
+                HTTP.Reply.Redirect(to: Shop.Screens()).map(
+                    to: { (page: Shop.Screen) throws(HTTP.Router.Error) -> Shop.Member in
+                        guard case .welcome(let email) = page else { throw .mismatch }
+                        return Shop.Member(email: email)
+                    },
+                    from: { (member: Shop.Member) throws(HTTP.Router.Error) -> Shop.Screen in .welcome(member.email) }
+                ),
+                or: Shop.Rejected.refusal
+            )
+        }
+    }
+
+    extension Shop.Membership: HTTP.Interface {}
+
+    extension Shop.Membership {
+
+        static var joining: Self {
+            Self(join: { input throws(Shop.Rejected) in
+                guard input.signup.email.contains("@") else { throw .retry("email") }
+                return Shop.Member(email: input.signup.email)
+            })
         }
     }
 #endif

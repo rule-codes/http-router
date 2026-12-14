@@ -18,11 +18,11 @@ extension HTTP.Header.Field {
 
 extension HTTP.Header.Field.Optional: Parsing, Serializing, Coding {
 
-    public typealias Input = HTTP.Router.Request
+    public typealias Input = Message
 
     public typealias Output = Wrapped?
 
-    public typealias Buffer = HTTP.Router.Request
+    public typealias Buffer = Message
 
     public typealias Failure = HTTP.Router.Error
 
@@ -32,11 +32,11 @@ extension HTTP.Header.Field.Optional: Parsing, Serializing, Coding {
         guard !input.headers[name].isEmpty else {
             return nil
         }
-        return try HTTP.Header.Field<Wrapped>(name).parse(&input)
+        return try HTTP.Header.Field<Message, Wrapped>(name).parse(&input)
     }
 
     public func serialize(_ output: Wrapped?, into buffer: inout Buffer) throws(Failure) {
         guard let output else { return }
-        try HTTP.Header.Field<Wrapped>(name).serialize(output, into: &buffer)
+        try HTTP.Header.Field<Message, Wrapped>(name).serialize(output, into: &buffer)
     }
 }

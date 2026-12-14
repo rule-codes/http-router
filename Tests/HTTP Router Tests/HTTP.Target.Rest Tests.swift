@@ -43,7 +43,7 @@ struct `HTTP.Target.Rest Tests` {
         var request = try Self.request("/")
         request.headers.append(HTTP.Field(name: .init(unchecked: "upstash-forward-X-One"), value: .init(unchecked: "1")))
         request.headers.append(HTTP.Field(name: .init(unchecked: "Upstash-Method"), value: .init(unchecked: "PUT")))
-        let part = HTTP.Header.Fields(prefixed: "Upstash-Forward-")
+        let part = HTTP.Header.Fields<HTTP.Router.Request>(prefixed: "Upstash-Forward-")
         let fields = try part.parse(&request)
         #expect(fields == [HTTP.Field(name: .init(unchecked: "X-One"), value: .init(unchecked: "1"))])
         #expect(request.headers.count == 1)

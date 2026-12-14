@@ -7,7 +7,7 @@ import Testing
 @Suite
 struct `HTTP.Header.Exact Tests` {
 
-    static let accept = HTTP.Header.Exact(.accept, .init(unchecked: "text/event-stream"))
+    static let accept = HTTP.Header.Exact<HTTP.Router.Request>(.accept, .init(unchecked: "text/event-stream"))
 
     static func request(_ fields: [HTTP.Field] = []) throws -> HTTP.Router.Request {
         var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/events"))

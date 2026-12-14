@@ -1,0 +1,194 @@
+#if Either
+    import Byte
+    import Coder
+    import Either
+    import HTTP
+    import HTTP_Router_Reply
+    import HTTP_Router
+    import IETF_RFC_3986
+    import IETF_RFC_6265
+    import IETF_RFC_9110
+    import Parser
+    import Serializer
+    import Testing
+
+    private enum Page: Equatable, Sendable {
+        case welcome(Word)
+        case retry(Word)
+    }
+
+    private struct Pages: Coding {
+
+        typealias Input = HTTP.Router.Request
+
+        typealias Output = Page
+
+        typealias Buffer = HTTP.Router.Request
+
+        typealias Failure = HTTP.Router.Error
+
+        typealias Body = Never
+
+        func parse(_ input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Page {
+            let start = input
+            do throws(HTTP.Router.Error) {
+                try HTTP.Segment("welcome").parse(&input)
+                return .welcome(try HTTP.Segment.Value<Word>().parse(&input))
+            } catch {
+                guard error == .mismatch else { throw error }
+                input = start
+            }
+            try HTTP.Segment("retry").parse(&input)
+            return .retry(try HTTP.Segment.Value<Word>().parse(&input))
+        }
+
+        func serialize(_ output: Page, into buffer: inout HTTP.Router.Request) throws(HTTP.Router.Error) {
+            switch output {
+            case .welcome(let word):
+                try HTTP.Segment("welcome").serialize((), into: &buffer)
+                try HTTP.Segment.Value<Word>().serialize(word, into: &buffer)
+
+            case .retry(let word):
+                try HTTP.Segment("retry").serialize((), into: &buffer)
+                try HTTP.Segment.Value<Word>().serialize(word, into: &buffer)
+            }
+        }
+    }
+
+    private struct Retry: Swift.Error, Equatable {
+        let reason: Word
+    }
+
+    private var reply:
+        some Coding & Parsing<HTTP.Router.Response, Either<Retry, Word>, HTTP.Router.Error>
+            & Serializing<Either<Retry, Word>, HTTP.Router.Response, HTTP.Router.Error>
+    {
+        HTTP.reply {
+            HTTP.Reply.Success(
+                HTTP.Reply.Redirect(to: Pages()).map(
+                    to: { (page: Page) throws(HTTP.Router.Error) -> Word in
+                        guard case .welcome(let word) = page else { throw .mismatch }
+                        return word
+                    },
+                    from: { (word: Word) throws(HTTP.Router.Error) -> Page in .welcome(word) }
+                )
+            )
+            HTTP.Reply.Refusal(
+                HTTP.Reply.Redirect(to: Pages()).map(
+                    to: { (page: Page) throws(HTTP.Router.Error) -> Retry in
+                        guard case .retry(let reason) = page else { throw .mismatch }
+                        return Retry(reason: reason)
+                    },
+                    from: { (retry: Retry) throws(HTTP.Router.Error) -> Page in .retry(retry.reason) }
+                )
+            )
+        }
+    }
+
+    @Suite
+    struct `HTTP.Reply.Redirect Tests` {
+
+        @Test
+        func `a redirect prints its page into Location with 303 and reads the page back`() throws {
+            let redirect = HTTP.Reply.Redirect(to: Pages())
+
+            var response = HTTP.Router.Response.blank
+            try redirect.serialize(.welcome(Word("ada")), into: &response)
+            #expect(response.status == .seeOther)
+            #expect(response.headers[.location].first?.text == "/welcome/ada")
+            #expect(response.content == nil)
+
+            var input = response
+            #expect(try redirect.parse(&input) == .welcome(Word("ada")))
+            #expect(input.headers[.location].isEmpty)
+        }
+
+        @Test
+        func `a success and a refusal each send the browser to their own page`() throws {
+            var welcome = HTTP.Router.Response.blank
+            try reply.serialize(.right(Word("ada")), into: &welcome)
+            #expect(welcome.status == .seeOther)
+            #expect(welcome.headers[.location].first?.text == "/welcome/ada")
+            #expect(try reply.parse(&welcome) == .right(Word("ada")))
+
+            var retry = HTTP.Router.Response.blank
+            try reply.serialize(.left(Retry(reason: Word("email"))), into: &retry)
+            #expect(retry.status == .seeOther)
+            #expect(retry.headers[.location].first?.text == "/retry/email")
+            #expect(try reply.parse(&retry) == .left(Retry(reason: Word("email"))))
+        }
+
+        @Test
+        func `a redirect of another status is a mismatch and one without a page it reads is not read`() throws {
+            let redirect = HTTP.Reply.Redirect(.found, to: Pages())
+
+            var found = HTTP.Router.Response.blank
+            try redirect.serialize(.retry(Word("x")), into: &found)
+            #expect(found.status == .found)
+
+            var other = found
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try HTTP.Reply.Redirect(to: Pages()).parse(&other)
+            }
+
+            var missing = HTTP.Router.Response(status: .found)
+            #expect(throws: HTTP.Router.Error.malformed) {
+                try redirect.parse(&missing)
+            }
+
+            var elsewhere = HTTP.Router.Response(status: .found)
+            elsewhere.headers.append(HTTP.Field(name: .location, value: .init(unchecked: "/nowhere/x")))
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try redirect.parse(&elsewhere)
+            }
+        }
+
+        @Test
+        func `a reply writes and reads a header and a cookie`() throws {
+            let tag = HTTP.Header.Field<HTTP.Router.Response, Word>(.location)
+            var response = HTTP.Router.Response.blank
+            try tag.serialize(Word("/elsewhere"), into: &response)
+            #expect(response.headers[.location].first?.text == "/elsewhere")
+            #expect(try tag.parse(&response) == Word("/elsewhere"))
+            #expect(response.headers[.location].isEmpty)
+
+            let session = try IETF.RFC.`6265`.Cookie.Name("session")
+            let other = try IETF.RFC.`6265`.Cookie.Name("theme")
+            let cookie = HTTP.Cookie.Set(session, Text(), path: try IETF.RFC.`3986`.URI.Path("/"), maxAge: .seconds(60), httpOnly: true, extensions: ["SameSite=Lax"])
+            var reply = HTTP.Router.Response.blank
+            try HTTP.Cookie.Set(other, Text()).serialize("dark", into: &reply)
+            try cookie.serialize("s1", into: &reply)
+            #expect(reply.headers[.setCookie].map(\.text) == ["theme=dark", "session=s1; Max-Age=60; Path=/; HttpOnly; SameSite=Lax"])
+            #expect(try cookie.parse(&reply) == "s1")
+            #expect(reply.headers[.setCookie].map(\.text) == ["theme=dark"])
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try cookie.parse(&reply)
+            }
+        }
+    }
+
+    private struct Text: HTTP.Body.Coder.`Protocol`, Sendable {
+
+        typealias Input = [Byte]
+
+        typealias Output = Swift.String
+
+        typealias Buffer = [Byte]
+
+        typealias Failure = Never
+
+        typealias Body = Never
+
+        static var contentType: HTTP.MediaType { HTTP.MediaType("text", "plain") }
+
+        func parse(_ input: inout [Byte]) -> Swift.String {
+            let text = Swift.String(decoding: input.map(\.bitPattern), as: UTF8.self)
+            input = []
+            return text
+        }
+
+        func serialize(_ output: Swift.String, into buffer: inout [Byte]) {
+            buffer.append(contentsOf: output.utf8.map(Byte.init(bitPattern:)))
+        }
+    }
+#endif

@@ -6,7 +6,7 @@ import Serializer
 
 extension HTTP.Header {
 
-    public struct Fields: Sendable, Hashable {
+    public struct Fields<Message: HTTP.Message.`Protocol`>: Sendable, Hashable {
 
         public let prefix: Swift.String
 
@@ -18,11 +18,11 @@ extension HTTP.Header {
 
 extension HTTP.Header.Fields: Parsing, Serializing, Coding {
 
-    public typealias Input = HTTP.Router.Request
+    public typealias Input = Message
 
     public typealias Output = [HTTP.Field]
 
-    public typealias Buffer = HTTP.Router.Request
+    public typealias Buffer = Message
 
     public typealias Failure = HTTP.Router.Error
 

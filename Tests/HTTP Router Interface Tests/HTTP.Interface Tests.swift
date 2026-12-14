@@ -339,6 +339,42 @@
     }
 
     @Suite
+    struct `HTTP.Reply.Redirect Tests` {
+
+        @Test
+        func `a form post is answered with a redirect to a page, as a success and as a refusal`() async throws {
+            let membership = Shop.Membership.joining
+            let client = Shop.Membership(sending: { (request: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in
+                await HTTP.answer(request, with: membership)
+            })
+
+            let request = try Shop.Membership.Join.route.request(for: .init(Shop.Signup(email: "ada@example.com")))
+            #expect(request.method == .post)
+            #expect(request.headers[.contentType].first?.text == "application/x-www-form-urlencoded")
+            #expect(text(request.content) == "email=ada%40example.com")
+
+            let welcomed = await HTTP.answer(request, with: membership)
+            #expect(welcomed.status == .seeOther)
+            #expect(welcomed.headers[.location].first?.text == "/welcome/ada@example.com")
+            #expect(welcomed.content == nil)
+
+            let refused = await HTTP.answer(
+                try Shop.Membership.Join.route.request(for: .init(Shop.Signup(email: "ada"))),
+                with: membership
+            )
+            #expect(refused.status == .seeOther)
+            #expect(refused.headers[.location].first?.text == "/signup/email")
+
+            #expect(try await client.join(Shop.Signup(email: "ada@example.com")) == Shop.Member(email: "ada@example.com"))
+            await #expect(throws: Shop.Rejected.retry("email")) {
+                try await client.join(Shop.Signup(email: "ada"))
+            }
+            #expect(await HTTP.Law.answers(Shop.Membership.Join.self, .init(Shop.Signup(email: "ada@example.com")), as: membership))
+            #expect(await HTTP.Law.answers(Shop.Membership.Join.self, .init(Shop.Signup(email: "ada")), as: membership))
+        }
+    }
+
+    @Suite
     struct `HTTP.Reply Tests` {
 
         @Test

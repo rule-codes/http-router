@@ -235,63 +235,63 @@
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Header.Exact.init(_:_:)", expected: 0) {
-                Benchmark.consume(HTTP.Header.Exact(.accept, .init(unchecked: "text/plain")))
+                Benchmark.consume(HTTP.Header.Exact<HTTP.Router.Request>(.accept, .init(unchecked: "text/plain")))
             }
             Self.record("HTTP.Header.Exact.parse(_:)", expected: 2) {
                 var input = Fixture.full
                 do {
-                    Benchmark.consume(try HTTP.Header.Exact(.accept, .init(unchecked: "text/plain")).parse(&input))
+                    Benchmark.consume(try HTTP.Header.Exact<HTTP.Router.Request>(.accept, .init(unchecked: "text/plain")).parse(&input))
                 } catch {}
             }
             Self.record("HTTP.Header.Exact.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
-                    Benchmark.consume(try HTTP.Header.Exact(.accept, .init(unchecked: "text/plain")).serialize((), into: &buffer))
+                    Benchmark.consume(try HTTP.Header.Exact<HTTP.Router.Request>(.accept, .init(unchecked: "text/plain")).serialize((), into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Header.Field.init(_:)", expected: 0) {
-                Benchmark.consume(HTTP.Header.Field<Swift.String>(Fixture.tag))
+                Benchmark.consume(HTTP.Header.Field<HTTP.Router.Request, Swift.String>(Fixture.tag))
             }
             Self.record("HTTP.Header.Field.parse(_:)", expected: 2) {
                 var input = Fixture.full
                 do {
-                    Benchmark.consume(try HTTP.Header.Field<Swift.String>(Fixture.tag).parse(&input))
+                    Benchmark.consume(try HTTP.Header.Field<HTTP.Router.Request, Swift.String>(Fixture.tag).parse(&input))
                 } catch {}
             }
             Self.record("HTTP.Header.Field.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
-                    Benchmark.consume(try HTTP.Header.Field<Swift.String>(Fixture.tag).serialize("1", into: &buffer))
+                    Benchmark.consume(try HTTP.Header.Field<HTTP.Router.Request, Swift.String>(Fixture.tag).serialize("1", into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Header.Field.Optional.init(_:)", expected: 0) {
-                Benchmark.consume(HTTP.Header.Field<Swift.String>.Optional(Fixture.tag))
+                Benchmark.consume(HTTP.Header.Field<HTTP.Router.Request, Swift.String>.Optional(Fixture.tag))
             }
             Self.record("HTTP.Header.Field.Optional.parse(_:)", expected: 3) {
                 var input = Fixture.full
                 do {
-                    Benchmark.consume(try HTTP.Header.Field<Swift.String>.Optional(Fixture.tag).parse(&input))
+                    Benchmark.consume(try HTTP.Header.Field<HTTP.Router.Request, Swift.String>.Optional(Fixture.tag).parse(&input))
                 } catch {}
             }
             Self.record("HTTP.Header.Field.Optional.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
-                    Benchmark.consume(try HTTP.Header.Field<Swift.String>.Optional(Fixture.tag).serialize("1", into: &buffer))
+                    Benchmark.consume(try HTTP.Header.Field<HTTP.Router.Request, Swift.String>.Optional(Fixture.tag).serialize("1", into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
             Self.record("HTTP.Header.Fields.parse(_:)", expected: 3) {
                 var input = Fixture.full
                 do {
-                    Benchmark.consume(try HTTP.Header.Fields(prefixed: "X-Tag-").parse(&input))
+                    Benchmark.consume(try HTTP.Header.Fields<HTTP.Router.Request>(prefixed: "X-Tag-").parse(&input))
                 } catch {}
             }
             Self.record("HTTP.Header.Fields.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
-                    Benchmark.consume(try HTTP.Header.Fields(prefixed: "X-Tag-").serialize(Fixture.fields, into: &buffer))
+                    Benchmark.consume(try HTTP.Header.Fields<HTTP.Router.Request>(prefixed: "X-Tag-").serialize(Fixture.fields, into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
