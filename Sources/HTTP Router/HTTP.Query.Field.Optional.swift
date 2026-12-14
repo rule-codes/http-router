@@ -34,7 +34,7 @@ extension HTTP.Query.Field.Optional: Parsing, Serializing, Coding {
         guard
             let (_, query) = input.target.remaining,
             let query,
-            query.parameters.contains(where: { HTTP.Target.decoded($0.key) == name })
+            query.parameters.contains(where: { HTTP.Target.decoded(query: $0.key) == name })
         else {
             return nil
         }

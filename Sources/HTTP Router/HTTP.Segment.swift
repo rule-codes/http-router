@@ -99,4 +99,12 @@ extension HTTP.Target {
     static func encoded(_ value: Swift.String, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
         Swift.String(decoding: IETF.RFC.`3986`.percentEncode(Array(value.utf8), allowing: allowed), as: UTF8.self)
     }
+
+    static func decoded(query raw: Swift.String) -> Swift.String {
+        decoded(Swift.String(decoding: raw.utf8.map { $0 == UInt8(ascii: "+") ? UInt8(ascii: " ") : $0 }, as: UTF8.self))
+    }
+
+    static func encoded(query value: Swift.String, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
+        encoded(value, allowing: allowed.subtracting(IETF.RFC.`3986`.ByteSet(ascii: "+")))
+    }
 }

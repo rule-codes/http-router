@@ -39,7 +39,7 @@ extension HTTP.Query.Pair: Parsing, Serializing, Coding {
             let (path, query) = input.target.remaining,
             let query,
             let index = query.parameters.firstIndex(where: {
-                HTTP.Target.decoded($0.key) == name && $0.value.map(HTTP.Target.decoded) == value
+                HTTP.Target.decoded(query: $0.key) == name && $0.value.map { HTTP.Target.decoded(query: $0) } == value
             })
         else {
             throw .mismatch
@@ -54,8 +54,8 @@ extension HTTP.Query.Pair: Parsing, Serializing, Coding {
         let parameters =
             (query?.parameters.map { ($0.key, $0.value) } ?? []) + [
                 (
-                    HTTP.Target.encoded(name, allowing: .queryComponent),
-                    HTTP.Target.encoded(value, allowing: .queryComponent)
+                    HTTP.Target.encoded(query: name, allowing: .queryComponent),
+                    HTTP.Target.encoded(query: value, allowing: .queryComponent)
                 )
             ]
         buffer.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters))

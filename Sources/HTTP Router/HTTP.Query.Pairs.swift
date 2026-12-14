@@ -44,9 +44,9 @@ extension HTTP.Query.Pairs: Parsing, Serializing, Coding {
         var taken: [HTTP.Query.Pair] = []
         var rest: [(Swift.String, Swift.String?)] = []
         for parameter in query.parameters {
-            let key = HTTP.Target.decoded(parameter.key)
+            let key = HTTP.Target.decoded(query: parameter.key)
             if takes(key) {
-                taken.append(.init(key, parameter.value.map(HTTP.Target.decoded) ?? ""))
+                taken.append(.init(key, parameter.value.map { HTTP.Target.decoded(query: $0) } ?? ""))
             } else {
                 rest.append((parameter.key, parameter.value))
             }
@@ -73,8 +73,8 @@ extension HTTP.Query.Pairs: Parsing, Serializing, Coding {
             (query?.parameters.map { ($0.key, $0.value) } ?? [])
             + output.map {
                 (
-                    HTTP.Target.encoded($0.name, allowing: .queryComponent),
-                    HTTP.Target.encoded($0.value, allowing: allowed) as Swift.String?
+                    HTTP.Target.encoded(query: $0.name, allowing: .queryComponent),
+                    HTTP.Target.encoded(query: $0.value, allowing: allowed) as Swift.String?
                 )
             }
         buffer.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters))
