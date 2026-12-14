@@ -60,8 +60,8 @@ let package = Package(
             description: "HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"
         ),
         .trait(name: "Either", description: "HTTP Router Reply: a router's responses as replies, each an Either of a refusal and a success"),
-        .trait(name: "Form", description: "HTTP Router Form: a form body and a form query through a form coder of form"),
-        .trait(name: "Multipart", description: "HTTP Router Multipart: a multipart/form-data body through ietf-rfc-7578"),
+        .trait(name: "Form", description: "HTTP Router Form: a form body, a form query and a path segment through a form coder of form"),
+        .trait(name: "Multipart", description: "HTTP Router Multipart: a multipart/form-data body through ietf-rfc-7578, and with Form, through a form coder of form"),
         .trait(
             name: "Interface",
             description: "HTTP Router Interface: an interface's router, client and answer from its operations' typed routes",
@@ -157,6 +157,7 @@ let package = Package(
                 .product(name: "IETF RFC 2046", package: "ietf-rfc-2046"),
                 .product(name: "IETF RFC 7578", package: "ietf-rfc-7578"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Form", package: "form"),
             ]
         ),
         .target(
