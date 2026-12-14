@@ -32,10 +32,16 @@ extension HTTP.Query.Field.Optional: Parsing, Serializing, Coding {
     public borrowing func parse(_ input: inout Input) throws(Failure) -> Wrapped? {
         let name = self.name
         guard
-            let (_, query) = input.target.remaining,
+            let (path, query) = input.target.remaining,
             let query,
-            query.parameters.contains(where: { HTTP.Target.decoded(query: $0.key) == name })
+            let index = query.parameters.firstIndex(where: { HTTP.Target.decoded(query: $0.key) == name })
         else {
+            return nil
+        }
+        guard let raw = query.parameters[index].value, !raw.isEmpty else {
+            var rest = query.parameters.map { ($0.key, $0.value) }
+            rest.remove(at: index)
+            input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(rest))
             return nil
         }
         return try HTTP.Query.Field<Wrapped>(name).parse(&input)

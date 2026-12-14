@@ -153,6 +153,16 @@ struct `HTTP.Query.Field.Optional Tests` {
     }
 
     @Test
+    func `an empty or bare field is nil and is taken from the query`() throws {
+        var empty = try Self.request("/x?b=&a=1")
+        #expect(try HTTP.Query.Field<Limit>.Optional("b").parse(&empty) == nil)
+        #expect(try empty.target == Self.request("/x?a=1").target)
+        var bare = try Self.request("/x?b")
+        #expect(try HTTP.Query.Field<Limit>.Optional("b").parse(&bare) == nil)
+        #expect(try bare.target == Self.request("/x").target)
+    }
+
+    @Test
     func `an unparseable present value is a mismatch`() throws {
         var bad = try Self.request("/x?b=seven")
         #expect(throws: HTTP.Router.Error.mismatch) {
