@@ -44,6 +44,10 @@ let package = Package(
             name: "HTTP Router Sitemap",
             targets: ["HTTP Router Sitemap"]
         ),
+        .library(
+            name: "HTTP Router Sealed",
+            targets: ["HTTP Router Sealed"]
+        ),
     ],
     traits: [
         .trait(name: "JSON", description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation"),
@@ -60,6 +64,7 @@ let package = Package(
             enabledTraits: ["Either"]
         ),
         .trait(name: "Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemap"),
+        .trait(name: "Sealed", description: "HTTP Router Sealed: a body sealed with ChaCha20-Poly1305 of ietf-rfc-8439, as base64url text"),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
@@ -76,7 +81,10 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-4648", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-8439", branch: "main"),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2045", branch: "main"),
@@ -193,6 +201,19 @@ let package = Package(
             ]
         ),
         .target(
+            name: "HTTP Router Sealed",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "IETF RFC 4648", package: "ietf-rfc-4648"),
+                .product(name: "IETF RFC 8439", package: "ietf-rfc-8439"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Random", package: "random"),
+            ]
+        ),
+        .target(
             name: "HTTP Router Reply",
             dependencies: [
                 .target(name: "HTTP Router"),
@@ -291,6 +312,20 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Tagged", package: "tagged"),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Router Sealed Tests",
+            dependencies: [
+                .target(name: "HTTP Router Sealed"),
+                .target(name: "HTTP Router"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
+                .product(name: "IETF RFC 8439", package: "ietf-rfc-8439"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Random", package: "random"),
             ]
         ),
     ],
