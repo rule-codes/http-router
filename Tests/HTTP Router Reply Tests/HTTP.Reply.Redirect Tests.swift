@@ -144,6 +144,31 @@
         }
 
         @Test
+        func `a carried redirect sends a browser to the page and gives a client the value from its body`() throws {
+            let carried = HTTP.Reply.Carried(HTTP.Reply.Redirect(to: Pages()), Said()) { (page: Page) throws(HTTP.Router.Error) -> Page in
+                guard case .welcome(let word) = page else { throw .unprintable }
+                return .welcome(Word("\(word)-page"))
+            }
+
+            var response = HTTP.Router.Response.blank
+            try carried.serialize(.welcome(Word("ada")), into: &response)
+            #expect(response.status == .seeOther)
+            #expect(response.headers[.location].first?.text == "/welcome/ada-page")
+            #expect(response.content == [Byte](utf8: "welcome ada"))
+
+            var input = response
+            #expect(try carried.parse(&input) == .welcome(Word("ada")))
+            #expect(input.headers[.location].isEmpty)
+            #expect(input.content == nil)
+
+            var bare = HTTP.Router.Response.blank
+            try HTTP.Reply.Redirect(to: Pages()).serialize(.welcome(Word("ada")), into: &bare)
+            #expect(throws: HTTP.Router.Error.malformed) {
+                try carried.parse(&bare)
+            }
+        }
+
+        @Test
         func `a reply writes and reads a header and a cookie`() throws {
             let tag = HTTP.Header.Field<HTTP.Router.Response, Word>(.location)
             var response = HTTP.Router.Response.blank
@@ -163,6 +188,39 @@
             #expect(reply.headers[.setCookie].map(\.text) == ["theme=dark"])
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try cookie.parse(&reply)
+            }
+        }
+    }
+
+    private struct Said: Coding {
+
+        typealias Input = HTTP.Router.Response
+
+        typealias Output = Page
+
+        typealias Buffer = HTTP.Router.Response
+
+        typealias Failure = HTTP.Router.Error
+
+        typealias Body = Never
+
+        func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Page {
+            guard let content = input.content else { throw .malformed }
+            let words = Swift.String(decoding: content.map(\.bitPattern), as: UTF8.self).split(separator: " ").map(Swift.String.init)
+            guard words.count == 2 else { throw .malformed }
+            let word = Word(words[1])
+            input.content = nil
+            switch words[0] {
+            case "welcome": return .welcome(word)
+            case "retry": return .retry(word)
+            default: throw .malformed
+            }
+        }
+
+        func serialize(_ output: Page, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+            switch output {
+            case .welcome(let word): buffer.content = [Byte](utf8: "welcome \(word)")
+            case .retry(let word): buffer.content = [Byte](utf8: "retry \(word)")
             }
         }
     }
