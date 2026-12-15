@@ -11,8 +11,11 @@ extension HTTP.Segment {
 
         public let allowed: IETF.RFC.`3986`.ByteSet
 
-        public init(allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment) {
+        public let ending: Swift.String
+
+        public init(allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment, ending: Swift.String = "") {
             self.allowed = allowed
+            self.ending = ending
         }
     }
 }
@@ -30,7 +33,8 @@ extension HTTP.Segment.Value: Parsing, Serializing, Coding {
     public typealias Body = Never
 
     public borrowing func parse(_ input: inout Input) throws(Failure) -> Wrapped {
-        guard let value = Wrapped(try input.target.segment()) else {
+        let segment = try input.target.segment()
+        guard segment.hasSuffix(ending), let value = Wrapped(Swift.String(segment.dropLast(ending.count))) else {
             throw .mismatch
         }
         try input.target.drop()
@@ -38,6 +42,6 @@ extension HTTP.Segment.Value: Parsing, Serializing, Coding {
     }
 
     public func serialize(_ output: Wrapped, into buffer: inout Buffer) throws(Failure) {
-        try buffer.target.append(output.description, allowing: allowed)
+        try buffer.target.append(output.description + ending, allowing: allowed)
     }
 }

@@ -251,5 +251,21 @@
             }
             #expect(application.input.word == Word("a"))
         }
+
+        @Test
+        func `an operation's router reads and prints only that operation's calls of its owner`() throws {
+            let call = Leaf.Op.call(.init(Word("a")))
+            var request = HTTP.Router.Request.blank
+            try Leaf.Op.router.serialize(call, into: &request)
+            #expect(request.method == .put)
+            #expect(try request.target == HTTP.Target("/leaf"))
+
+            var input = request
+            guard case .op(let application) = try Leaf.Op.router.parse(&input) else {
+                Issue.record("expected the op operation")
+                return
+            }
+            #expect(application.input.word == Word("a"))
+        }
     }
 #endif

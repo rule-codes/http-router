@@ -25,4 +25,18 @@ struct `HTTP.Segment.Value Tests` {
         try HTTP.Segment.Value<String>().serialize("urn:li:video:C5", into: &request)
         #expect(request.target.reference == "/videos/urn:li:video:C5")
     }
+
+    @Test
+    func `a segment value with an ending prints the ending after the value and reads only a segment that has it`() throws {
+        var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/waves"))
+        let segment = HTTP.Segment.Value<Int>(ending: ".json")
+        try segment.serialize(3, into: &request)
+        #expect(request.target.reference == "/waves/3.json")
+
+        try HTTP.Segment("waves").parse(&request)
+        #expect(try segment.parse(&request) == 3)
+
+        var page = HTTP.Router.Request(method: .get, target: try HTTP.Target("/3"))
+        #expect(throws: HTTP.Router.Error.mismatch) { try segment.parse(&page) }
+    }
 }
