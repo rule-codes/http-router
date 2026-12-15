@@ -16,4 +16,8 @@ extension Coder.Builder where Input == HTTP.Router.Request, Buffer == HTTP.Route
     public static func buildExpression(_ uri: IETF.RFC.`3986`.URI) -> HTTP.Target.Exact {
         .init(.resource(uri))
     }
+
+    public static func buildExpression(_ segments: Swift.String) -> HTTP.Segments {
+        .init(segments)
+    }
 }

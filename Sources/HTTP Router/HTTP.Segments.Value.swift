@@ -1,0 +1,50 @@
+public import Coder
+public import HTTP
+public import IETF_RFC_3986
+public import IETF_RFC_9110
+import Parser
+import Serializer
+
+extension HTTP.Segments {
+
+    public struct Value<Wrapped: LosslessStringConvertible>: Sendable {
+
+        public let allowed: IETF.RFC.`3986`.ByteSet
+
+        public init(allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment) {
+            self.allowed = allowed
+        }
+    }
+}
+
+extension HTTP.Segments.Value: Parsing, Serializing, Coding {
+
+    public typealias Input = HTTP.Router.Request
+
+    public typealias Output = [Wrapped]
+
+    public typealias Buffer = HTTP.Router.Request
+
+    public typealias Failure = HTTP.Router.Error
+
+    public typealias Body = Never
+
+    public borrowing func parse(_ input: inout Input) throws(Failure) -> [Wrapped] {
+        guard let (path, query) = input.target.remaining, !path.segments.isEmpty else { throw .mismatch }
+        var values: [Wrapped] = []
+        values.reserveCapacity(path.segments.count)
+        for segment in path.segments {
+            guard let value = Wrapped(HTTP.Target.decoded(segment)) else { throw .mismatch }
+            values.append(value)
+        }
+        input.target = try .relative([], isAbsolute: path.isAbsolute, query: query)
+        return values
+    }
+
+    public func serialize(_ output: [Wrapped], into buffer: inout Buffer) throws(Failure) {
+        guard !output.isEmpty else { throw .unprintable }
+        for value in output {
+            try buffer.target.append(value.description, allowing: allowed)
+        }
+    }
+}
