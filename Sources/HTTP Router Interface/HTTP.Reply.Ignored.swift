@@ -28,6 +28,9 @@
         public typealias Body = Never
 
         public borrowing func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+            guard input.status.isSuccessful else {
+                throw .malformed
+            }
             input.content = nil
         }
 

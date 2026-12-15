@@ -412,6 +412,17 @@
         }
 
         @Test
+        func `an acknowledgement is read only from a successful status`() throws {
+            var done = HTTP.Router.Response(status: .noContent)
+            try HTTP.Reply.Ignored().parse(&done)
+
+            var moved = HTTP.Router.Response(status: .seeOther)
+            #expect(throws: HTTP.Router.Error.malformed) {
+                try HTTP.Reply.Ignored().parse(&moved)
+            }
+        }
+
+        @Test
         func `a failure that is not a refusal cannot be written`() {
             var response = HTTP.Router.Response.blank
 
