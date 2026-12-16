@@ -75,7 +75,7 @@
 
     extension HTTP.Operation where Output: JSON::JSON.Coded {
 
-        public static var reply: HTTP.Reply.Answer<HTTP.Reply.JSON<Output.Coder>, Failure.Refusal> {
+        public static var reply: HTTP.Reply.Answer<HTTP.Reply.JSON<Output.Codec>, Failure.Refusal> {
             .init(HTTP.Reply.JSON(Output.coder), or: Failure.refusal)
         }
     }

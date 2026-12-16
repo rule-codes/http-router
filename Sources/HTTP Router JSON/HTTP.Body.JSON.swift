@@ -53,7 +53,7 @@
 
         public static func json<Value: JSON::JSON.Coded>(
             _: Value.Type
-        ) -> HTTP.Body.Coded<HTTP.Body.JSON<Value.Coder>> {
+        ) -> HTTP.Body.Coded<HTTP.Body.JSON<Value.Codec>> {
             .init(.init(Value.coder))
         }
     }
