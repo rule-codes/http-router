@@ -3,6 +3,8 @@ public import HTTP
 
 extension HTTP.Router {
 
+    // TRACKING: rule-codes/toolchain-issues#112. The routes nest as a balanced tree only until the runtime is fixed; then
+    // they nest Coder.Choice.Two directly.
     @resultBuilder
     public struct Builder<Output: ~Copyable>: Coder.Choice.Balanced.Building {}
 }
