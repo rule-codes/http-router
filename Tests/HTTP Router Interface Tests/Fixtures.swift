@@ -154,6 +154,14 @@
         }
 
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Probe: Probe.Interface, Sendable {
+            protocol Interface {
+                func read(id: Shop.ID) -> String
+                func size(id: Shop.ID) -> String
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
                 var orders: Shop.Orders { get }
@@ -365,6 +373,22 @@
             \.account
             "lines"
             \.number
+        }
+    }
+
+    extension Shop.Probe.Read: HTTP.Routed {
+        static var route: HTTP.Route<Input> {
+            .get
+            "probe"
+            \.id
+        }
+    }
+
+    extension Shop.Probe.Size: HTTP.Routed {
+        static var route: HTTP.Route<Input> {
+            .head
+            "probe"
+            \.id
         }
     }
 

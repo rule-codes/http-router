@@ -72,6 +72,22 @@
         }
 
         @Test
+        func `a HEAD request reads as the HEAD operation although a GET operation of the same path is declared first`() throws {
+            var head = HTTP.Router.Request(method: .head, target: .init(unchecked: "/probe/a1"))
+            var get = HTTP.Router.Request(method: .get, target: .init(unchecked: "/probe/a1"))
+
+            #expect(try HTTP.Router.Calls<Shop.Probe>().parse(&head) == .size(id: "a1"))
+            #expect(try HTTP.Router.Calls<Shop.Probe>().parse(&get) == .read(id: "a1"))
+        }
+
+        @Test
+        func `a HEAD request reads as the GET operation when no HEAD operation of the path exists`() throws {
+            var head = HTTP.Router.Request(method: .head, target: .init(unchecked: "/v1/ledger/accounts/a1/lines/7"))
+
+            #expect(try HTTP.Router.Calls<Shop.Ledger>().parse(&head) == .line(account: "a1", number: 7))
+        }
+
+        @Test
         func `a fixed path that differs in a later segment does not match`() {
             let request = HTTP.Router.Request(method: .get, target: .init(unchecked: "/v1/ledger/books/a1/lines/7"))
 

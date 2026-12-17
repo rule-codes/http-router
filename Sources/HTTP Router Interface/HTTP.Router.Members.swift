@@ -10,12 +10,21 @@
     extension HTTP.Router {
 
         public protocol Members: Interface::Interface.List.Members where Parent.Call: Copyable {
-            static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Parent.Call
+            static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Parent.Call
 
             static func request(
                 for call: Parent.Call,
                 into buffer: inout HTTP.Router.Request
             ) throws(HTTP.Router.Error) -> Bool
+        }
+    }
+
+    extension HTTP.Router.Members {
+
+        public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Parent.Call {
+            try HTTP.Router.reading(&request) { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Parent.Call in
+                try call(strictly: &request)
+            }
         }
     }
 
@@ -35,10 +44,10 @@
         Tail.Parent == Head.Owner
     {
 
-        public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
+        public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
             var attempt = request
             do throws(HTTP.Router.Error) {
-                let call = try HTTP.Router.Calls<Head.Value>().parse(&attempt)
+                let call = try HTTP.Router.Calls<Head.Value>.parse(strictly: &attempt)
                 request = attempt
                 return Head.calls.embed(call)
             } catch {
@@ -46,7 +55,7 @@
                     throw error
                 }
             }
-            return try Tail.call(reading: &request)
+            return try Tail.call(strictly: &request)
         }
 
         public static func request(

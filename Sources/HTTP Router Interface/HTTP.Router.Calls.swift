@@ -34,9 +34,15 @@
         public typealias Body = Never
 
         public borrowing func parse(_ input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
+            try HTTP.Router.reading(&input) { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call in
+                try Self.parse(strictly: &request)
+            }
+        }
+
+        package static func parse(strictly input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
             var attempt = input
             do throws(HTTP.Router.Error) {
-                let call = try Owner.Structure.Operations.call(reading: &attempt)
+                let call = try Owner.Structure.Operations.call(strictly: &attempt)
                 input = attempt
                 return call
             } catch {
@@ -44,7 +50,7 @@
                     throw error
                 }
             }
-            return try Owner.Structure.Members.call(reading: &input)
+            return try Owner.Structure.Members.call(strictly: &input)
         }
 
         public borrowing func serialize(

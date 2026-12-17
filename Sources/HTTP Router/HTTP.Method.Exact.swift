@@ -29,7 +29,7 @@ extension HTTP.Method.Exact: Parsing, Serializing, Coding {
     public typealias Body = Never
 
     public borrowing func parse(_ input: inout Input) throws(Failure) {
-        guard input.method == method || (method == .get && input.method == .head) else {
+        guard input.method == method else {
             throw .mismatch
         }
     }

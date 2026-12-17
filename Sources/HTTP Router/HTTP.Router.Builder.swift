@@ -15,7 +15,7 @@ extension HTTP.Router.Builder where Output: ~Copyable {
     where
         Route.Input == HTTP.Router.Request,
         Route.Output == Output,
-        Route.Output: ~Copyable,
+        Route.Output: ~Copyable & Escapable,
         Route.Buffer == HTTP.Router.Request,
         Route.Failure == HTTP.Router.Error
     {
@@ -28,7 +28,7 @@ extension HTTP.Router.Builder where Output: ~Copyable {
     where
         Route.Input == HTTP.Router.Request,
         Route.Output == Output,
-        Route.Output: ~Copyable,
+        Route.Output: ~Copyable & Escapable,
         Route.Buffer == HTTP.Router.Request,
         Route.Failure == HTTP.Router.Error
     {
@@ -52,5 +52,18 @@ extension HTTP.Router.Builder where Output: ~Copyable {
         Second.Failure == HTTP.Router.Error
     {
         .init(first, second, absent: .mismatch)
+    }
+
+    public static func buildFinalResult<Route: Coding>(
+        _ route: Route
+    ) -> HTTP.Router.Heads<Route>
+    where
+        Route.Input == HTTP.Router.Request,
+        Route.Output == Output,
+        Route.Output: ~Copyable & Escapable,
+        Route.Buffer == HTTP.Router.Request,
+        Route.Failure == HTTP.Router.Error
+    {
+        .init(route)
     }
 }

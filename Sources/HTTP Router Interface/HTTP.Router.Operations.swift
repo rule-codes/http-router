@@ -10,7 +10,7 @@
     extension HTTP.Router {
 
         public protocol Operations: Interface::Interface.List.Operations where Owner.Call: Copyable {
-            static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call
+            static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call
 
             static func request(
                 for call: Owner.Call,
@@ -19,10 +19,19 @@
         }
     }
 
+    extension HTTP.Router.Operations {
+
+        public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
+            try HTTP.Router.reading(&request) { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call in
+                try call(strictly: &request)
+            }
+        }
+    }
+
     extension Interface::Interface.Empty: HTTP.Router.Operations
     where Owner: Interface::Interface.Structured, Owner.Call: Copyable {
 
-        public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
+        public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
             throw .mismatch
         }
 
@@ -37,7 +46,7 @@
     extension Interface::Interface.Cons: HTTP.Router.Operations
     where Head: HTTP.Routed, Tail: HTTP.Router.Operations, Tail.Owner == Head.Owner {
 
-        public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
+        public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
             var attempt = request
             do throws(HTTP.Router.Error) {
                 let input = try Head.route.parse(&attempt)
@@ -48,7 +57,7 @@
                     throw error
                 }
             }
-            return try Tail.call(reading: &request)
+            return try Tail.call(strictly: &request)
         }
 
         public static func request(
