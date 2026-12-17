@@ -224,6 +224,7 @@ let package = Package(
                 .product(name: "Either", package: "either"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "Parser", package: "parser"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
             ]

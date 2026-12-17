@@ -55,6 +55,40 @@
         }
     }
 
+    private enum Spot: Equatable, Sendable {
+        case top
+        case section(Swift.String)
+    }
+
+    private struct Spots: Coding {
+
+        typealias Input = IETF.RFC.`3986`.URI.Fragment?
+
+        typealias Output = Spot
+
+        typealias Buffer = IETF.RFC.`3986`.URI.Fragment?
+
+        typealias Failure = HTTP.Router.Error
+
+        typealias Body = Never
+
+        func parse(_ input: inout IETF.RFC.`3986`.URI.Fragment?) throws(HTTP.Router.Error) -> Spot {
+            guard let fragment = input else { return .top }
+            guard fragment.description.hasPrefix("section-") else { throw .mismatch }
+            input = nil
+            return .section(Swift.String(fragment.description.dropFirst("section-".count)))
+        }
+
+        func serialize(_ output: Spot, into buffer: inout IETF.RFC.`3986`.URI.Fragment?) throws(HTTP.Router.Error) {
+            guard case .section(let name) = output else { return }
+            do {
+                buffer = try IETF.RFC.`3986`.URI.Fragment("section-\(name)")
+            } catch {
+                throw .unprintable
+            }
+        }
+    }
+
     private struct Retry: Swift.Error, Equatable {
         let reason: Word
     }
@@ -140,6 +174,32 @@
             elsewhere.headers.append(HTTP.Field(name: .location, value: .init(unchecked: "/nowhere/x")))
             #expect(throws: HTTP.Router.Error.mismatch) {
                 try redirect.parse(&elsewhere)
+            }
+        }
+
+        @Test
+        func `an anchored redirect prints its fragment after the page and reads both back`() throws {
+            let anchored = HTTP.Reply.Anchored(to: Pages(), at: Spots())
+
+            var response = HTTP.Router.Response.blank
+            try anchored.serialize((.welcome(Word("ada")), .section("mail")), into: &response)
+            #expect(response.status == .seeOther)
+            #expect(response.headers[.location].first?.text == "/welcome/ada#section-mail")
+            var input = response
+            let read = try anchored.parse(&input)
+            #expect(read.page == .welcome(Word("ada")))
+            #expect(read.anchor == .section("mail"))
+            #expect(input.headers[.location].isEmpty)
+
+            var top = HTTP.Router.Response.blank
+            try anchored.serialize((.retry(Word("x")), .top), into: &top)
+            #expect(top.headers[.location].first?.text == "/retry/x")
+            #expect(try anchored.parse(&top).anchor == .top)
+
+            var unknown = HTTP.Router.Response(status: .seeOther)
+            unknown.headers.append(HTTP.Field(name: .location, value: .init(unchecked: "/welcome/ada#elsewhere")))
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try anchored.parse(&unknown)
             }
         }
 
