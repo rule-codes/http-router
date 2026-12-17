@@ -4,14 +4,14 @@ public import HTTP
 extension HTTP.Router {
 
     @resultBuilder
-    public struct Builder<Output: ~Copyable> {}
+    public struct Builder<Output: ~Copyable>: Coder.Choice.Balanced.Building {}
 }
 
 extension HTTP.Router.Builder where Output: ~Copyable {
 
     public static func buildExpression<Route: Coding>(
         _ route: Route
-    ) -> Route
+    ) -> Coder.Choice.Balanced.Leaf<Route>
     where
         Route.Input == HTTP.Router.Request,
         Route.Output == Output,
@@ -19,38 +19,31 @@ extension HTTP.Router.Builder where Output: ~Copyable {
         Route.Buffer == HTTP.Router.Request,
         Route.Failure == HTTP.Router.Error
     {
-        route
+        .init(route)
     }
 
-    public static func buildPartialBlock<Route: Coding>(
-        first route: Route
-    ) -> Route
-    where
-        Route.Input == HTTP.Router.Request,
-        Route.Output == Output,
-        Route.Output: ~Copyable & Escapable,
-        Route.Buffer == HTTP.Router.Request,
-        Route.Failure == HTTP.Router.Error
-    {
-        route
+    public static func buildPartialBlock<Next>(
+        first next: Next
+    ) -> Coder.Choice.Balanced.Top<Next> {
+        .init(next)
     }
 
-    public static func buildPartialBlock<First: Coding, Second: Coding>(
-        accumulated first: First,
-        next second: Second
-    ) -> Coder.Choice.Two<First, Second>
+    public static func buildPartialBlock<Higher, Next>(
+        accumulated count: Coder.Choice.Balanced.Vacant<Higher>,
+        next: Next
+    ) -> Coder.Choice.Balanced.Full<Next, Higher> {
+        .init(next, count.higher)
+    }
+
+    public static func buildFinalResult<Count: Coder.Choice.Balanced.`Protocol`>(
+        _ count: Count
+    ) -> Count.Folded
     where
-        First.Input == HTTP.Router.Request,
-        First.Output == Output,
-        First.Output: ~Copyable,
-        First.Buffer == HTTP.Router.Request,
-        First.Failure == HTTP.Router.Error,
-        Second.Input == HTTP.Router.Request,
-        Second.Output == Output,
-        Second.Output: ~Copyable,
-        Second.Buffer == HTTP.Router.Request,
-        Second.Failure == HTTP.Router.Error
+        Count.Folded.Input == HTTP.Router.Request,
+        Count.Folded.Output == Output,
+        Count.Folded.Buffer == HTTP.Router.Request,
+        Count.Folded.Failure == HTTP.Router.Error
     {
-        .init(first, second, absent: .mismatch)
+        count.folded(absent: .mismatch)
     }
 }
