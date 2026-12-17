@@ -67,4 +67,28 @@ struct `HTTP.Router.Heads Tests` {
         let route = HTTP.Router.Heads(try Marked(.head, "/x"))
         #expect(throws: HTTP.Router.Error.mismatch) { try read(route, .get, "/x") }
     }
+
+    @HTTP.Router.Builder<String>
+    static func nested(_ first: Marked, _ second: Marked) -> some HTTP.Router.`Protocol`<String> {
+        Self.block(first)
+        Self.block(second)
+    }
+
+    @HTTP.Router.Builder<String>
+    static func block(_ route: Marked) -> some HTTP.Router.`Protocol`<String> {
+        route
+    }
+
+    @Test
+    func `a route reads a HEAD request as a HEAD route in a later block before a GET route in an earlier one`() throws {
+        let router = Self.nested(try Marked(.get, "/x"), try Marked(.head, "/x"))
+        #expect(try HTTP.route(router, HTTP.Router.Request(method: .head, target: try HTTP.Target("/x"))) == "HEAD /x")
+        #expect(try HTTP.route(router, HTTP.Router.Request(method: .get, target: try HTTP.Target("/x"))) == "GET /x")
+    }
+
+    @Test
+    func `a route reads a HEAD request as the GET route of a composed router without a HEAD route`() throws {
+        let router = Self.nested(try Marked(.get, "/x"), try Marked(.get, "/y"))
+        #expect(try HTTP.route(router, HTTP.Router.Request(method: .head, target: try HTTP.Target("/y"))) == "GET /y")
+    }
 }

@@ -72,7 +72,9 @@ extension HTTP {
         Router.Failure == HTTP.Router.Error
     {
         var input = request
-        let route = try router.parse(&input)
+        let route = try HTTP.Router.reading(&input) { (input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Router.Output in
+            try router.parse(&input)
+        }
         guard input.content == nil, input.target.remaining?.path.isEmpty ?? true else {
             throw .malformed
         }

@@ -65,7 +65,7 @@ extension HTTP.Router.Heads: Parsing, Serializing, Coding {
 
 extension HTTP.Router {
 
-    public static func reading<Output>(
+    public static func reading<Output: ~Copyable>(
         _ request: inout HTTP.Router.Request,
         with read: (inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Output
     ) throws(HTTP.Router.Error) -> Output {
