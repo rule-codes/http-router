@@ -1,0 +1,77 @@
+#if JSON && Interface
+    public import Coder
+    public import HTTP
+    public import HTTP_Router
+    public import HTTP_Router_Interface
+    public import HTTP_Router_Reply
+    public import IETF_RFC_9110
+    public import JSON
+    import Byte
+    import Parser
+    import Serializer
+
+    extension HTTP.Failure where Self: JSON::JSON.Coded {
+
+        public static var refusal: HTTP.Reply.Refused<Self> { .init() }
+    }
+
+    extension HTTP.Reply {
+
+        public struct Refused<Value: HTTP.Failure & JSON::JSON.Coded>: Sendable {
+
+            public init() {}
+        }
+    }
+
+    extension HTTP.Reply.Refused: Parsing, Serializing, Coding {
+
+        public typealias Input = HTTP.Router.Response
+
+        public typealias Output = Value
+
+        public typealias Buffer = HTTP.Router.Response
+
+        public typealias Failure = HTTP.Router.Error
+
+        public typealias Body = Never
+
+        public borrowing func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Value {
+            guard input.status.isClientError || input.status.isServerError else {
+                throw .mismatch
+            }
+            guard let content = input.content else {
+                throw .malformed
+            }
+            let value: Value
+            do throws(JSON::JSON.Error) {
+                value = try Value.coder.parse(content.span)
+            } catch {
+                throw .malformed
+            }
+            input.content = nil
+            return value
+        }
+
+        public borrowing func serialize(
+            _ output: borrowing Value,
+            into buffer: inout HTTP.Router.Response
+        ) throws(HTTP.Router.Error) {
+            var text: [UInt8] = []
+            do throws(JSON::JSON.Error) {
+                try Value.coder.serialize(output, into: &text)
+            } catch {
+                throw .unprintable
+            }
+            let field: HTTP.Field
+            do throws(HTTP.Field.Error) {
+                field = try HTTP.Field(contentType: .json)
+            } catch {
+                throw .unprintable
+            }
+            buffer.status = .badRequest
+            buffer.headers.remove(.contentType)
+            buffer.headers.append(field)
+            buffer.content = text.map(Byte.init(bitPattern:))
+        }
+    }
+#endif
