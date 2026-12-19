@@ -7,7 +7,7 @@ import IETF_RFC_9110
 import Optic_Case_Macro
 import Testing
 
-#if Foundation
+#if Foundation && Cookie
     import HTTP_Router_Foundation_Integration
 #endif
 
@@ -20,7 +20,7 @@ enum Tokens: Equatable, Sendable {
     case refresh(String)
 }
 
-#if Foundation
+#if Foundation && Cookie
     extension Tokens: HTTP.Routable {
 
         static var router: some HTTP.Router.`Protocol`<Tokens> {

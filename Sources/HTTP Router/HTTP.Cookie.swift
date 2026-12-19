@@ -1,6 +1,8 @@
-public import HTTP
+#if Cookie
+    public import HTTP
 
-extension HTTP {
+    extension HTTP {
 
-    public enum Cookie {}
-}
+        public enum Cookie {}
+    }
+#endif

@@ -229,27 +229,32 @@
         }
 
         @Test
-        func `a reply writes and reads a header and a cookie`() throws {
+        func `a reply writes and reads a header`() throws {
             let tag = HTTP.Header.Field<HTTP.Router.Response, Word>(.location)
             var response = HTTP.Router.Response.blank
             try tag.serialize(Word("/elsewhere"), into: &response)
             #expect(response.headers[.location].first?.text == "/elsewhere")
             #expect(try tag.parse(&response) == Word("/elsewhere"))
             #expect(response.headers[.location].isEmpty)
-
-            let session = try IETF.RFC.`6265`.Cookie.Name("session")
-            let other = try IETF.RFC.`6265`.Cookie.Name("theme")
-            let cookie = HTTP.Cookie.Set(session, Text(), path: try IETF.RFC.`3986`.URI.Path("/"), maxAge: .seconds(60), httpOnly: true, extensions: ["SameSite=Lax"])
-            var reply = HTTP.Router.Response.blank
-            try HTTP.Cookie.Set(other, Text()).serialize("dark", into: &reply)
-            try cookie.serialize("s1", into: &reply)
-            #expect(reply.headers[.setCookie].map(\.text) == ["theme=dark", "session=s1; Max-Age=60; Path=/; HttpOnly; SameSite=Lax"])
-            #expect(try cookie.parse(&reply) == "s1")
-            #expect(reply.headers[.setCookie].map(\.text) == ["theme=dark"])
-            #expect(throws: HTTP.Router.Error.mismatch) {
-                try cookie.parse(&reply)
-            }
         }
+
+        #if Cookie
+            @Test
+            func `a reply writes and reads a cookie`() throws {
+                let session = try IETF.RFC.`6265`.Cookie.Name("session")
+                let other = try IETF.RFC.`6265`.Cookie.Name("theme")
+                let cookie = HTTP.Cookie.Set(session, Text(), path: try IETF.RFC.`3986`.URI.Path("/"), maxAge: .seconds(60), httpOnly: true, extensions: ["SameSite=Lax"])
+                var reply = HTTP.Router.Response.blank
+                try HTTP.Cookie.Set(other, Text()).serialize("dark", into: &reply)
+                try cookie.serialize("s1", into: &reply)
+                #expect(reply.headers[.setCookie].map(\.text) == ["theme=dark", "session=s1; Max-Age=60; Path=/; HttpOnly; SameSite=Lax"])
+                #expect(try cookie.parse(&reply) == "s1")
+                #expect(reply.headers[.setCookie].map(\.text) == ["theme=dark"])
+                #expect(throws: HTTP.Router.Error.mismatch) {
+                    try cookie.parse(&reply)
+                }
+            }
+        #endif
     }
 
     private struct Said: Coding {

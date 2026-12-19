@@ -1,115 +1,117 @@
-import Byte
-public import Coder
-public import HTTP
-public import IETF_RFC_3986
-public import IETF_RFC_6265
-public import IETF_RFC_9110
-import Parser
-import Serializer
+#if Cookie
+    import Byte
+    public import Coder
+    public import HTTP
+    public import IETF_RFC_3986
+    public import IETF_RFC_6265
+    public import IETF_RFC_9110
+    import Parser
+    import Serializer
 
-extension HTTP.Cookie {
+    extension HTTP.Cookie {
 
-    public struct Set<Coder: HTTP.Body.Coder.`Protocol`>: Sendable where Coder: Sendable {
+        public struct Set<Coder: HTTP.Body.Coder.`Protocol`>: Sendable where Coder: Sendable {
 
-        public let name: IETF.RFC.`6265`.Cookie.Name
+            public let name: IETF.RFC.`6265`.Cookie.Name
 
-        public let coder: Coder
+            public let coder: Coder
 
-        public let path: IETF.RFC.`3986`.URI.Path?
+            public let path: IETF.RFC.`3986`.URI.Path?
 
-        public let maxAge: Duration?
+            public let maxAge: Duration?
 
-        public let secure: Bool
+            public let secure: Bool
 
-        // swift-linter:disable:next compound identifier
-        // REASON: the attribute has the name RFC 6265, section 4.1.2.6, gives it, HttpOnly, as `IETF.RFC.`6265`.Set.Cookie.httpOnly` has it.
-        public let httpOnly: Bool
+            // swift-linter:disable:next compound identifier
+            // REASON: the attribute has the name RFC 6265, section 4.1.2.6, gives it, HttpOnly, as `IETF.RFC.`6265`.Set.Cookie.httpOnly` has it.
+            public let httpOnly: Bool
 
-        public let extensions: [Swift.String]
+            public let extensions: [Swift.String]
 
-        public init(
-            _ name: IETF.RFC.`6265`.Cookie.Name,
-            _ coder: Coder,
-            path: IETF.RFC.`3986`.URI.Path? = nil,
-            maxAge: Duration? = nil,
-            secure: Bool = false,
-            httpOnly: Bool = false,
-            extensions: [Swift.String] = []
-        ) {
-            self.name = name
-            self.coder = coder
-            self.path = path
-            self.maxAge = maxAge
-            self.secure = secure
-            self.httpOnly = httpOnly
-            self.extensions = extensions
+            public init(
+                _ name: IETF.RFC.`6265`.Cookie.Name,
+                _ coder: Coder,
+                path: IETF.RFC.`3986`.URI.Path? = nil,
+                maxAge: Duration? = nil,
+                secure: Bool = false,
+                httpOnly: Bool = false,
+                extensions: [Swift.String] = []
+            ) {
+                self.name = name
+                self.coder = coder
+                self.path = path
+                self.maxAge = maxAge
+                self.secure = secure
+                self.httpOnly = httpOnly
+                self.extensions = extensions
+            }
         }
     }
-}
 
-extension HTTP.Cookie.Set: Parsing, Serializing, Coding {
+    extension HTTP.Cookie.Set: Parsing, Serializing, Coding {
 
-    public typealias Input = HTTP.Router.Response
+        public typealias Input = HTTP.Router.Response
 
-    public typealias Output = Coder.Output
+        public typealias Output = Coder.Output
 
-    public typealias Buffer = HTTP.Router.Response
+        public typealias Buffer = HTTP.Router.Response
 
-    public typealias Failure = HTTP.Router.Error
+        public typealias Failure = HTTP.Router.Error
 
-    public typealias Body = Never
+        public typealias Body = Never
 
-    public borrowing func parse(_ input: inout Input) throws(Failure) -> Coder.Output {
-        var found: (index: HTTP.Message.Headers.Index, value: Swift.String)?
-        for index in input.headers.indices where input.headers[index].name == .setCookie {
-            let cookie: IETF.RFC.`6265`.Set.Cookie
-            do throws(IETF.RFC.`6265`.Set.Cookie.Error) {
-                cookie = try IETF.RFC.`6265`.Set.Cookie(input.headers[index].value.text)
+        public borrowing func parse(_ input: inout Input) throws(Failure) -> Coder.Output {
+            var found: (index: HTTP.Message.Headers.Index, value: Swift.String)?
+            for index in input.headers.indices where input.headers[index].name == .setCookie {
+                let cookie: IETF.RFC.`6265`.Set.Cookie
+                do throws(IETF.RFC.`6265`.Set.Cookie.Error) {
+                    cookie = try IETF.RFC.`6265`.Set.Cookie(input.headers[index].value.text)
+                } catch {
+                    continue
+                }
+                if name.matches(cookie.pair) {
+                    found = (index, cookie.pair.value)
+                    break
+                }
+            }
+            guard let found else {
+                throw .mismatch
+            }
+            var bytes = found.value.utf8.map(Byte.init(bitPattern:))
+            let output: Coder.Output
+            do throws(Coder.Failure) {
+                output = try coder.decode(&bytes, as: Coder.contentType)
             } catch {
-                continue
+                throw .malformed
             }
-            if name.matches(cookie.pair) {
-                found = (index, cookie.pair.value)
-                break
-            }
+            var rest = Swift.Array(input.headers)
+            rest.remove(at: found.index - input.headers.startIndex)
+            input.headers = HTTP.Message.Headers(rest)
+            return output
         }
-        guard let found else {
-            throw .mismatch
-        }
-        var bytes = found.value.utf8.map(Byte.init(bitPattern:))
-        let output: Coder.Output
-        do throws(Coder.Failure) {
-            output = try coder.decode(&bytes, as: Coder.contentType)
-        } catch {
-            throw .malformed
-        }
-        var rest = Swift.Array(input.headers)
-        rest.remove(at: found.index - input.headers.startIndex)
-        input.headers = HTTP.Message.Headers(rest)
-        return output
-    }
 
-    public func serialize(_ output: Coder.Output, into buffer: inout Buffer) throws(Failure) {
-        var bytes: [Byte] = []
-        do throws(Coder.Failure) {
-            _ = try coder.encode(output, into: &bytes)
-        } catch {
-            throw .unprintable
+        public func serialize(_ output: Coder.Output, into buffer: inout Buffer) throws(Failure) {
+            var bytes: [Byte] = []
+            do throws(Coder.Failure) {
+                _ = try coder.encode(output, into: &bytes)
+            } catch {
+                throw .unprintable
+            }
+            let field: HTTP.Field
+            do {
+                let cookie = try IETF.RFC.`6265`.Set.Cookie(
+                    pair: try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)),
+                    maxAge: maxAge?.components.seconds,
+                    path: path,
+                    secure: secure,
+                    httpOnly: httpOnly,
+                    extensions: extensions
+                )
+                field = HTTP.Field(name: .setCookie, value: try HTTP.Field.Value(cookie.headerValue))
+            } catch {
+                throw .unprintable
+            }
+            buffer.headers.append(field)
         }
-        let field: HTTP.Field
-        do {
-            let cookie = try IETF.RFC.`6265`.Set.Cookie(
-                pair: try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)),
-                maxAge: maxAge?.components.seconds,
-                path: path,
-                secure: secure,
-                httpOnly: httpOnly,
-                extensions: extensions
-            )
-            field = HTTP.Field(name: .setCookie, value: try HTTP.Field.Value(cookie.headerValue))
-        } catch {
-            throw .unprintable
-        }
-        buffer.headers.append(field)
     }
-}
+#endif
