@@ -2,6 +2,7 @@ import Byte
 import Coder
 import HTTP
 import HTTP_Router
+import IANA_Media_Types
 import IETF_RFC_9110
 import Testing
 
@@ -12,7 +13,7 @@ struct UTF8Text: HTTP.Body.Coder.`Protocol` {
     typealias Failure = Never
     typealias Body = Never
 
-    static var contentType: HTTP.MediaType { HTTP.MediaType("text", "plain", parameters: ["charset": "utf-8"]) }
+    static var contentType: HTTP.MediaType { .plain.utf8 }
 
     func parse(_ input: inout [Byte]) -> String {
         let text = String(decoding: input.map(\.bitPattern), as: UTF8.self)
@@ -36,7 +37,7 @@ struct Refusing: HTTP.Body.Coder.`Protocol` {
     typealias Failure = Refused
     typealias Body = Never
 
-    static var contentType: HTTP.MediaType { HTTP.MediaType("application", "x-refusing") }
+    static var contentType: HTTP.MediaType { HTTP.MediaType(type: .application, subtype: .refusing) }
 
     func parse(_ input: inout [Byte]) throws(Refused) -> String {
         throw Refused(value: "parse")
@@ -56,8 +57,8 @@ struct `HTTP.Body.Coder Tests` {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
         try HTTP.Body.Coded(UTF8Text()).serialize("héllo", into: &request)
         #expect(request.content == "héllo".utf8.map(Byte.init(bitPattern:)))
-        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.value])
-        #expect(UTF8Text.contentType.value.contains("charset=utf-8"))
+        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.description])
+        #expect(UTF8Text.contentType.description.contains("charset=utf-8"))
     }
 
     @Test
@@ -65,7 +66,7 @@ struct `HTTP.Body.Coder Tests` {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
         request.headers.append(try IETF.RFC.`9110`.Field(contentType: .octetStream))
         try HTTP.Body.Coded(UTF8Text()).serialize("x", into: &request)
-        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.value])
+        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.description])
     }
 
     @Test
@@ -97,4 +98,8 @@ struct `HTTP.Body.Coder Tests` {
         #expect(request.content == before.content)
         #expect(request.headers[.contentType].map(\.rawValue) == before.headers[.contentType].map(\.rawValue))
     }
+}
+
+extension HTTP.MediaType.Name {
+    static let refusing = Self(__unchecked: (), rawValue: "x-refusing")
 }

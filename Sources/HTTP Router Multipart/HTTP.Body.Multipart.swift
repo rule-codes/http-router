@@ -3,6 +3,7 @@
     import Coder
     public import HTTP
     public import HTTP_Router
+    import IANA_Media_Types
     import IETF_RFC_2046
     public import IETF_RFC_7578
     public import IETF_RFC_9110
@@ -34,7 +35,7 @@
         }
 
         public func decode(_ input: inout [Byte], as mediaType: HTTP.MediaType) throws(Failure) -> Output {
-            guard let text = mediaType.parameters.first(where: { $0.key.lowercased() == "boundary" })?.value else {
+            guard let text = mediaType.parameter(.boundary) else {
                 throw .boundary
             }
             let boundary: IETF.RFC.`2046`.Boundary
@@ -68,7 +69,14 @@
                 do throws(IETF.RFC.`2046`.Multipart.Error) {
                     let multipart = try IETF.RFC.`2046`.Multipart.formData(output.fields, files: output.files, boundary: boundary)
                     buffer.append(contentsOf: [Byte](multipart))
-                    return HTTP.MediaType("multipart", "form-data", parameters: ["boundary": multipart.boundary.description])
+                    var mediaType = HTTP.MediaType.formData
+                    mediaType.parameters.append(
+                        HTTP.MediaType.Parameter(
+                            name: .boundary,
+                            value: multipart.boundary.description
+                        )
+                    )
+                    return mediaType
                 } catch {
                     continue
                 }
@@ -89,5 +97,9 @@
         public static var multipart: HTTP.Body.Coded<HTTP.Body.Multipart> {
             .init(.init())
         }
+    }
+
+    extension HTTP.MediaType.Name {
+        static let boundary = Self(__unchecked: (), rawValue: "boundary")
     }
 #endif

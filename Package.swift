@@ -93,6 +93,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/random", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iana-media-types", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2045", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2046", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-7578", branch: "main"),
@@ -119,6 +120,7 @@ let package = Package(
                 .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
                 .product(name: "IETF RFC 6750", package: "ietf-rfc-6750", condition: .when(traits: ["Bearer"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "Serializer", package: "serializer"),
             ]
         ),
@@ -132,6 +134,7 @@ let package = Package(
                 .product(name: "Form", package: "form", condition: .when(traits: ["Form"])),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Form"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Form"])),
+                .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["Form"])),
                 .product(name: "Parser", package: "parser", condition: .when(traits: ["Form"])),
                 .product(name: "Serializer", package: "serializer", condition: .when(traits: ["Form"])),
             ]
@@ -147,6 +150,7 @@ let package = Package(
                 .product(name: "IETF RFC 2046", package: "ietf-rfc-2046", condition: .when(traits: ["Multipart"])),
                 .product(name: "IETF RFC 7578", package: "ietf-rfc-7578", condition: .when(traits: ["Multipart"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Multipart"])),
+                .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["Multipart"])),
                 .product(name: "Form", package: "form", condition: .when(traits: ["Multipart"])),
             ]
         ),
@@ -180,6 +184,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["JSON"])),
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["JSON"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["JSON"])),
+                .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["JSON"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["JSON"])),
             ]
         ),
@@ -191,6 +196,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Foundation"])),
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Foundation"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Foundation"])),
+                .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["Foundation"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Foundation"])),
                 .product(name: "JSON Foundation Integration", package: "json", condition: .when(traits: ["Foundation"])),
             ]
@@ -258,6 +264,7 @@ let package = Package(
                 .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
                 .product(name: "IETF RFC 6750", package: "ietf-rfc-6750"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Tagged", package: "tagged"),
@@ -320,6 +327,7 @@ let package = Package(
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Tagged", package: "tagged"),
             ]
@@ -335,6 +343,7 @@ let package = Package(
                 .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
                 .product(name: "IETF RFC 8439", package: "ietf-rfc-8439"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "Random", package: "random"),
             ]
         ),

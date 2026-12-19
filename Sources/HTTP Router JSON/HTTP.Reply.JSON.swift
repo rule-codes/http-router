@@ -5,6 +5,7 @@
     public import HTTP_Router
     public import HTTP_Router_Interface
     public import HTTP_Router_Reply
+    import IANA_Media_Types
     public import IETF_RFC_9110
     public import JSON
     public import Operation

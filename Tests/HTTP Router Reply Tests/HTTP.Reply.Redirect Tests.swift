@@ -5,6 +5,7 @@
     import HTTP
     import HTTP_Router_Reply
     import HTTP_Router
+    import IANA_Media_Types
     import IETF_RFC_3986
     import IETF_RFC_6265
     import IETF_RFC_9110
@@ -302,7 +303,7 @@
 
         typealias Body = Never
 
-        static var contentType: HTTP.MediaType { HTTP.MediaType("text", "plain") }
+        static var contentType: HTTP.MediaType { .plain }
 
         func parse(_ input: inout [Byte]) -> Swift.String {
             let text = Swift.String(decoding: input.map(\.bitPattern), as: UTF8.self)

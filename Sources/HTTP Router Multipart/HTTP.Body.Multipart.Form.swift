@@ -4,6 +4,7 @@
     public import Form
     public import HTTP
     public import HTTP_Router
+    import IANA_Media_Types
     import IETF_RFC_7578
     public import IETF_RFC_9110
 

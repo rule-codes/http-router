@@ -4,6 +4,7 @@
     public import Form
     public import HTTP
     public import HTTP_Router
+    import IANA_Media_Types
     public import IETF_RFC_9110
 
     extension HTTP.Body {
@@ -32,7 +33,7 @@
 
         public typealias Body = Never
 
-        public static var contentType: HTTP.MediaType { HTTP.MediaType("application", "x-www-form-urlencoded") }
+        public static var contentType: HTTP.MediaType { .formUrlEncoded }
 
         public func parse(_ input: inout [Byte]) throws(Failure) -> Value.Output {
             let value = try coder.parse(Swift.String(decoding: input.map(\.bitPattern), as: UTF8.self))

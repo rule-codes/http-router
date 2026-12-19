@@ -2,6 +2,7 @@ import Byte
 import Coder
 import HTTP
 import HTTP_Router
+import IANA_Media_Types
 import IETF_RFC_3986
 import IETF_RFC_9110
 import Optic_Case_Macro
@@ -51,7 +52,7 @@ struct `HTTP.Body.Coded Tests` {
     func `a coded body round-trips bytes and content type`() throws {
         let request = try HTTP.request(Notes.self, for: .text("héllo"))
         #expect(request.content == bytes("héllo"))
-        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.value])
+        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.description])
         #expect(try HTTP.route(Notes.self, request) == .text("héllo"))
     }
 

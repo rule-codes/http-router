@@ -4,6 +4,7 @@
     import HTTP
     import HTTP_Router
     import HTTP_Router_JSON
+    import IANA_Media_Types
     import IETF_RFC_9110
     import JSON
     import Testing
@@ -16,7 +17,7 @@
         @Test
         func `a value is written as JSON text and read back`() throws {
             var bytes: [Byte] = []
-            #expect(try Self.body.encode(["a", "é"], into: &bytes) == HTTP.MediaType("application", "json"))
+            #expect(try Self.body.encode(["a", "é"], into: &bytes) == HTTP.MediaType.json)
             #expect(bytes == Array(#"["a","é"]"#.utf8).map(Byte.init(bitPattern:)))
             #expect(try Self.body.parse(&bytes) == ["a", "é"])
             #expect(bytes.isEmpty)

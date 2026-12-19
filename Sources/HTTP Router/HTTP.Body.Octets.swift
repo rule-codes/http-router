@@ -1,6 +1,7 @@
 public import Byte
 public import Coder
 public import HTTP
+import IANA_Media_Types
 public import IETF_RFC_9110
 import Parser
 import Serializer

@@ -4,6 +4,7 @@
     import Coder
     import HTTP
     import HTTP_Router
+    import IANA_Media_Types
     import IETF_RFC_3986
     import IETF_RFC_6265
     import IETF_RFC_6750

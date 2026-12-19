@@ -3,6 +3,7 @@
     public import Coder
     public import HTTP
     public import HTTP_Router
+    import IANA_Media_Types
     public import IETF_RFC_9110
     public import JSON
 
@@ -32,7 +33,7 @@
 
         public typealias Body = Never
 
-        public static var contentType: HTTP.MediaType { HTTP.MediaType("application", "json") }
+        public static var contentType: HTTP.MediaType { .json }
 
         public func parse(_ input: inout [Byte]) throws(Failure) -> Value.Output {
             let value = try coder.parse(input.span)
