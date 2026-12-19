@@ -59,5 +59,41 @@
         where Head.Owner: HTTP.Interface & Sendable, Head.Input: Copyable, Head.Output: Equatable & Copyable, Head.Failure: Equatable {
             await answers(operation, input, at: .root, as: implementation)
         }
+
+        public static func answers<Root: HTTP.Interface & Sendable, Head: HTTP.Acknowledged>(
+            _: Head.Type,
+            _ input: Head.Input,
+            at path: Interface::Interface.Path<Root, Head.Owner>,
+            as implementation: Root
+        ) async -> Bool
+        where Head.Input: Copyable, Head.Failure: Equatable {
+            let client = Root(sending: { (request: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in
+                await HTTP.answer(request, with: implementation)
+            })
+            return await refusal(of: Head.self, input, by: path.child(of: implementation))
+                == refusal(of: Head.self, input, by: path.child(of: client))
+        }
+
+        public static func answers<Head: HTTP.Acknowledged>(
+            _ operation: Head.Type,
+            _ input: Head.Input,
+            as implementation: Head.Owner
+        ) async -> Bool
+        where Head.Owner: HTTP.Interface & Sendable, Head.Input: Copyable, Head.Failure: Equatable {
+            await answers(operation, input, at: .root, as: implementation)
+        }
+
+        static func refusal<Head: HTTP.Acknowledged>(
+            of _: Head.Type,
+            _ input: Head.Input,
+            by owner: Head.Owner
+        ) async -> Head.Failure? where Head.Input: Copyable {
+            do throws(Head.Failure) {
+                try await Head.run(owner, input)
+                return nil
+            } catch {
+                return error
+            }
+        }
     }
 #endif

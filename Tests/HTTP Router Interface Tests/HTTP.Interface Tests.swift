@@ -342,6 +342,15 @@
         }
 
         @Test
+        func `a call without an answer sent through the answer is refused as the implementation called directly refuses it`() async {
+            let shop = Shop.API.holding([pen, ink])
+            let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
+
+            #expect(await HTTP.Law.answers(Shop.Orders.Cancel.self, .init(id: "missing"), at: orders, as: shop))
+            #expect(await HTTP.Law.answers(Shop.API.Ping.self, .init(), as: shop))
+        }
+
+        @Test
         func `an operation whose output is a sequence is read from the answer's chunks`() async throws {
             let shop = served(.holding([pen]))
             var lines: [String] = []
