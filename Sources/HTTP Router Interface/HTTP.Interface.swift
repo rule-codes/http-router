@@ -13,7 +13,14 @@
             Structure.Operations: HTTP.Operations,
             Structure.Members: HTTP.Members,
             Router == HTTP.Router.Calls<Self>
-        {}
+        {
+            static var segments: HTTP.Segments { get }
+        }
+    }
+
+    extension HTTP.Interface {
+
+        public static var segments: HTTP.Segments { .init([]) }
     }
 
     extension HTTP.Interface {

@@ -10,6 +10,10 @@ extension HTTP {
 
         public let values: [Swift.String]
 
+        public init(_ values: [Swift.String]) {
+            self.values = values
+        }
+
         public init(_ segments: Swift.String) {
             var values: [Swift.String] = []
             values.reserveCapacity(segments.utf8.reduce(1) { $1 == UInt8(ascii: "/") ? $0 + 1 : $0 })

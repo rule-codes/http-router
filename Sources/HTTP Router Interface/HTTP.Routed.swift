@@ -1,6 +1,7 @@
 #if Interface
     public import HTTP
-    import HTTP_Router
+    public import HTTP_Router
+    public import IETF_RFC_9110
     public import Interface
     public import Operation
 
@@ -9,8 +10,26 @@
         public protocol Routed: Interface::Interface.Operation.Declared
         where Input: Operation::Operation.Parameterized, Call: Copyable {
 
+            static var method: HTTP.Method { get }
+
+            static var segments: HTTP.Segments { get }
+
             @HTTP.Route<Input>.Builder
             static var route: HTTP.Route<Input> { get }
+        }
+    }
+
+    extension HTTP.Routed {
+
+        public static var method: HTTP.Method { .post }
+
+        public static var segments: HTTP.Segments { .init(name) }
+    }
+
+    extension HTTP.Routed where Owner: HTTP.Interface {
+
+        public static var segments: HTTP.Segments {
+            .init(Owner.segments.values + [name])
         }
     }
 #endif
