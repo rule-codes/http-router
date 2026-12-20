@@ -4,6 +4,7 @@
     public import Coder
     public import HTTP
     public import HTTP_Router
+    public import IETF_RFC_3986
     public import IETF_RFC_9110
     public import Operation
 
@@ -39,6 +40,10 @@
         public static func buildExpression<Wrapped: LosslessStringConvertible>(
             _ parameter: KeyPath<Value, Wrapped>
         ) -> HTTP.Segment.Value<Wrapped> {
+            .init()
+        }
+
+        public static func buildExpression(_ parameter: KeyPath<Value, IETF.RFC.`3986`.URI.Path>) -> HTTP.Segments.Path {
             .init()
         }
 

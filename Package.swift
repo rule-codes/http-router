@@ -166,9 +166,11 @@ let package = Package(
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Interface"])),
                 .product(name: "Either", package: "either", condition: .when(traits: ["Interface"])),
                 .product(name: "Interface", package: "interface", condition: .when(traits: ["Interface"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Interface"])),
                 .product(name: "IETF RFC 6750", package: "ietf-rfc-6750", condition: .when(traits: ["Bearer"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Interface"])),
                 .product(name: "Operation", package: "operation", condition: .when(traits: ["Interface"])),
+                .product(name: "Optic", package: "optic", condition: .when(traits: ["Interface"])),
                 .product(name: "Parser", package: "parser", condition: .when(traits: ["Interface"])),
                 .product(name: "Serializer", package: "serializer", condition: .when(traits: ["Interface"])),
             ]

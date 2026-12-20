@@ -162,6 +162,13 @@
         }
 
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Archive: Archive.Interface, Sendable {
+            protocol Interface {
+                func file(path: IETF.RFC.`3986`.URI.Path) -> String
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
                 var orders: Shop.Orders { get }
@@ -389,6 +396,14 @@
             .head
             "probe"
             \.id
+        }
+    }
+
+    extension Shop.Archive.File: HTTP.Routed {
+        static var route: HTTP.Route<Input> {
+            .get
+            "archive"
+            \.path
         }
     }
 

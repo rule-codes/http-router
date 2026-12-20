@@ -72,6 +72,16 @@
         }
 
         @Test
+        func `a key path to a path is the rest of the path, as written`() throws {
+            let input = Shop.Archive.File.Input(path: try IETF.RFC.`3986`.URI.Path("/2024/a%20b/"))
+            let request = try Shop.Archive.File.route.request(for: input)
+
+            #expect(request.target.reference == "/archive/2024/a%20b/")
+            #expect(try Shop.Archive.File.route.call(for: request) == input)
+            #expect(try Shop.Archive.File.route.call(for: .init(method: .get, target: .init(unchecked: "/archive"))).path.isEmpty)
+        }
+
+        @Test
         func `a HEAD request reads as the HEAD operation although a GET operation of the same path is declared first`() throws {
             var head = HTTP.Router.Request(method: .head, target: .init(unchecked: "/probe/a1"))
             var get = HTTP.Router.Request(method: .get, target: .init(unchecked: "/probe/a1"))
