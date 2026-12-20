@@ -34,6 +34,7 @@
         struct Pair: Pair.Interface, Sendable {
             protocol Interface {
                 func join(left: String, right: Int) async throws(Board.Refused) -> Board.Note
+                func count() async throws(Board.Refused) -> Board.Note
             }
         }
 
@@ -72,6 +73,8 @@
     extension Board.Pair: HTTP.Interface {}
 
     extension Board.Pair.Join: HTTP.Operation {}
+
+    extension Board.Pair.Count: HTTP.Operation {}
 
     extension Board.Keyed: HTTP.Interface {}
 
@@ -130,6 +133,16 @@
             #expect(request.target.reference == "/pin")
             #expect(request.content.map { String(decoding: $0.map(UInt8.init(bitPattern:)), as: UTF8.self) } == #"{"note":{"text":"tea"}}"#)
             #expect(try Board.Keyed.Pin.route.call(for: request) == input)
+        }
+
+        @Test
+        func `an operation without input whose inputs are JSON coded is a POST to its path with no body`() throws {
+            let request = try Board.Pair.Count.route.request(for: .init())
+
+            #expect(request.method == .post)
+            #expect(request.target.reference == "/count")
+            #expect(request.content == nil)
+            #expect(try Board.Pair.Count.route.call(for: request) == .init())
         }
 
         @Test(.timeLimit(.minutes(1)))

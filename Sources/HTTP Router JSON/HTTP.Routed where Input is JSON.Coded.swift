@@ -43,4 +43,17 @@
 
         public static var route: HTTP.Route<Input> { coded }
     }
+
+    extension HTTP.Routed
+    where
+        Input: JSON::JSON.Coded,
+        Input.Parameters == Void
+    {
+
+        @HTTP.Route<Input>.Builder
+        public static var route: HTTP.Route<Input> {
+            method
+            segments
+        }
+    }
 #endif
