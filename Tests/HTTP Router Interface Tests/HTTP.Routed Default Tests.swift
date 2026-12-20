@@ -37,6 +37,13 @@
             }
         }
 
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable", "JSON::JSON.Coded"], inputAttributes: "@Coded")
+        struct Keyed: Keyed.Interface, Sendable {
+            protocol Interface {
+                func pin(_ note: Board.Note) async throws(Board.Refused) -> Board.Note
+            }
+        }
+
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct Bare: Bare.Interface, Sendable {
             protocol Interface {
@@ -65,6 +72,10 @@
     extension Board.Pair: HTTP.Interface {}
 
     extension Board.Pair.Join: HTTP.Operation {}
+
+    extension Board.Keyed: HTTP.Interface {}
+
+    extension Board.Keyed.Pin: HTTP.Operation {}
 
     extension Board.Bare.Pin: HTTP.Operation {
         static var method: HTTP.Method { .put }
@@ -109,6 +120,16 @@
             #expect(request.method == .post)
             #expect(request.target.reference == "/join")
             #expect(try Board.Pair.Join.route.call(for: request) == input)
+        }
+
+        @Test
+        func `a single input that is JSON coded itself is the JSON body with one key per parameter`() throws {
+            let input = Board.Keyed.Pin.Input(Board.Note(text: "tea"))
+            let request = try Board.Keyed.Pin.route.request(for: input)
+
+            #expect(request.target.reference == "/pin")
+            #expect(request.content.map { String(decoding: $0.map(UInt8.init(bitPattern:)), as: UTF8.self) } == #"{"note":{"text":"tea"}}"#)
+            #expect(try Board.Keyed.Pin.route.call(for: request) == input)
         }
 
         @Test(.timeLimit(.minutes(1)))

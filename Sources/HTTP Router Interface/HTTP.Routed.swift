@@ -24,6 +24,10 @@
         public static var method: HTTP.Method { .post }
 
         public static var segments: HTTP.Segments { .init(name) }
+
+        public static var address: Swift.String {
+            "/" + segments.values.joined(separator: "/")
+        }
     }
 
     extension HTTP.Routed where Owner: HTTP.Interface {

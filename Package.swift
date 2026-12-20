@@ -128,6 +128,8 @@ let package = Package(
             name: "HTTP Router Form",
             dependencies: [
                 .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Interface", condition: .when(traits: ["Interface"])),
+                .product(name: "Operation", package: "operation", condition: .when(traits: ["Form"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Form"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Form"])),
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Form"])),

@@ -8,7 +8,9 @@
 
     extension HTTP.Routed where Input: JSON::JSON.Coded {
 
-        public static var route: HTTP.Route<Input> {
+        public static var route: HTTP.Route<Input> { coded }
+
+        static var coded: HTTP.Route<Input> {
             let method = HTTP.Method.Exact(Self.method)
             let segments = Self.segments
             let body = HTTP.Body.json(Input.self)
@@ -29,5 +31,16 @@
                 }
             )
         }
+    }
+
+    extension HTTP.Routed
+    where
+        Input: JSON::JSON.Coded,
+        Input: Operation::Operation.Unary,
+        Input.Field: JSON::JSON.Coded,
+        Input.Parameters == (Void, Input.Field)
+    {
+
+        public static var route: HTTP.Route<Input> { coded }
     }
 #endif
