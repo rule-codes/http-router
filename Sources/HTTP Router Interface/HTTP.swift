@@ -13,16 +13,20 @@
             do throws(HTTP.Router.Error) {
                 return try await Owner.response(to: request, with: implementation) ?? .init(status: .notFound)
             } catch {
-                switch error {
-                case .mismatch:
-                    return .init(status: .notFound)
+                return HTTP.response(failing: error)
+            }
+        }
 
-                case .malformed:
-                    return .init(status: .badRequest)
+        static func response(failing error: HTTP.Router.Error) -> HTTP.Router.Response {
+            switch error {
+            case .mismatch:
+                return .init(status: .notFound)
 
-                case .unprintable:
-                    return .init(status: .internalServerError)
-                }
+            case .malformed:
+                return .init(status: .badRequest)
+
+            case .unprintable:
+                return .init(status: .internalServerError)
             }
         }
     }
@@ -47,6 +51,52 @@
                 Reason.Output: Swift.Error,
                 Reason.Buffer == [Byte]
             {
+                await HTTP.answer(
+                    request,
+                    deciding: { (_: Owner.Call, bearer: IETF.RFC.`6750`.Bearer?) async throws(Reason.Output) -> Identity in
+                        try await admit(bearer)
+                    },
+                    refusing: reason,
+                    with: implementation
+                )
+            }
+
+            public static func answer<Owner: HTTP.Interface, Identity, Reason: Coding>(
+                _ request: HTTP.Router.Request,
+                gating gated: (Owner.Call) -> Bool,
+                admitting admit: (IETF.RFC.`6750`.Bearer?) async throws(Reason.Output) -> Identity,
+                refusing reason: Reason,
+                with implementation: (Identity?) -> Owner
+            ) async -> HTTP.Router.Response
+            where
+                Reason.Input == ArraySlice<Byte>,
+                Reason.Output: Swift.Error,
+                Reason.Buffer == [Byte]
+            {
+                await HTTP.answer(
+                    request,
+                    deciding: { (call: Owner.Call, bearer: IETF.RFC.`6750`.Bearer?) async throws(Reason.Output) -> Identity? in
+                        guard gated(call) else {
+                            return nil
+                        }
+                        return try await admit(bearer)
+                    },
+                    refusing: reason,
+                    with: implementation
+                )
+            }
+
+            private static func answer<Owner: HTTP.Interface, Identity, Reason: Coding>(
+                _ request: HTTP.Router.Request,
+                deciding admit: (Owner.Call, IETF.RFC.`6750`.Bearer?) async throws(Reason.Output) -> Identity,
+                refusing reason: Reason,
+                with implementation: (Identity) -> Owner
+            ) async -> HTTP.Router.Response
+            where
+                Reason.Input == ArraySlice<Byte>,
+                Reason.Output: Swift.Error,
+                Reason.Buffer == [Byte]
+            {
                 var request = request
                 let bearer: IETF.RFC.`6750`.Bearer?
                 do throws(HTTP.Router.Error) {
@@ -54,9 +104,15 @@
                 } catch {
                     bearer = nil
                 }
+                let call: Owner.Call
+                do throws(HTTP.Router.Error) {
+                    call = try Owner.router.parse(&request)
+                } catch {
+                    return HTTP.response(failing: error)
+                }
                 let identity: Identity
                 do throws(Reason.Output) {
-                    identity = try await admit(bearer)
+                    identity = try await admit(call, bearer)
                 } catch {
                     var response = HTTP.Router.Response(status: .unauthorized)
                     do throws(HTTP.Router.Error) {
@@ -66,7 +122,11 @@
                     }
                     return response
                 }
-                return await HTTP.answer(request, with: implementation(identity))
+                do throws(HTTP.Router.Error) {
+                    return try await Owner.response(to: call, with: implementation(identity)) ?? .init(status: .notFound)
+                } catch {
+                    return HTTP.response(failing: error)
+                }
             }
         }
     #endif

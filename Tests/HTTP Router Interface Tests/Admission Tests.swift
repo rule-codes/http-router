@@ -73,4 +73,77 @@
             #expect(seen.kept.withLock { $0 }.isEmpty)
         }
     }
+
+    @Suite(.timeLimit(.minutes(1)))
+    struct `Gating Tests` {
+
+        private static let pen = Shop.Order(id: "o1", item: "pen", count: 2, giftNote: nil)
+
+        private func request(_ method: HTTP.Method, _ target: String, bearer: String?) throws -> HTTP.Router.Request {
+            var request = HTTP.Router.Request(method: method, target: try HTTP.Target(target))
+            if let bearer {
+                request.headers.append(HTTP.Field(name: .authorization, value: .init(unchecked: "Bearer \(bearer)")))
+            }
+            return request
+        }
+
+        private func answer(_ request: HTTP.Router.Request, seen: Seen) async -> HTTP.Router.Response {
+            await HTTP.answer(
+                request,
+                gating: { (call: Shop.API.Call) in
+                    switch call {
+                    case .ping, .orders(.cancel): true
+                    default: false
+                    }
+                },
+                admitting: { (bearer: IETF.RFC.`6750`.Bearer?) async throws(Denied) -> String in
+                    guard let bearer, bearer.token == "ada-token" else { throw .denied }
+                    return "ada"
+                },
+                refusing: Denied.Coder(),
+                with: { (identity: String?) in
+                    Shop.API(
+                        ping: { _ in seen.kept.withLock { $0.append(identity ?? "anyone") } },
+                        orders: .holding([Self.pen])
+                    )
+                }
+            )
+        }
+
+        @Test
+        func `a gated operation with a valid token reaches the witness made for who is asking`() async throws {
+            let seen = Seen()
+            let ping = await answer(try request(.get, "/ping", bearer: "ada-token"), seen: seen)
+            #expect(ping.status.isSuccessful)
+            #expect(seen.kept.withLock { $0 } == ["ada"])
+            let cancel = await answer(try request(.delete, "/orders/o1", bearer: "ada-token"), seen: seen)
+            #expect(cancel.status.isSuccessful)
+        }
+
+        @Test(arguments: [nil, "other-token"])
+        func `a gated operation without a valid token is answered 401 and reaches no witness`(bearer: String?) async throws {
+            let seen = Seen()
+            let ping = await answer(try request(.get, "/ping", bearer: bearer), seen: seen)
+            #expect(ping.status == .unauthorized)
+            #expect(ping.content == Swift.Array("denied".utf8).map(Byte.init(bitPattern:)))
+            #expect(seen.kept.withLock { $0 }.isEmpty)
+            let cancel = await answer(try request(.delete, "/orders/o1", bearer: bearer), seen: seen)
+            #expect(cancel.status == .unauthorized)
+        }
+
+        @Test
+        func `an operation that is not gated is answered without a token`() async throws {
+            let seen = Seen()
+            let list = await answer(try request(.get, "/orders", bearer: nil), seen: seen)
+            #expect(list.status.isSuccessful)
+            #expect(text(list.content).contains("pen"))
+        }
+
+        @Test
+        func `a request for no operation is answered 404 without a token`() async throws {
+            let seen = Seen()
+            let none = await answer(try request(.get, "/nowhere", bearer: nil), seen: seen)
+            #expect(none.status == .notFound)
+        }
+    }
 #endif

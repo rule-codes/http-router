@@ -16,6 +16,11 @@
                 to request: HTTP.Router.Request,
                 with owner: Owner
             ) async throws(HTTP.Router.Error) -> HTTP.Router.Response?
+
+            static func response(
+                to call: Owner.Call,
+                with owner: Owner
+            ) async throws(HTTP.Router.Error) -> HTTP.Router.Response?
         }
     }
 
@@ -25,6 +30,13 @@
 
         public static func response(
             to request: HTTP.Router.Request,
+            with owner: Owner
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            nil
+        }
+
+        public static func response(
+            to call: Owner.Call,
             with owner: Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
             nil
@@ -53,6 +65,16 @@
                     throw error
                 }
                 return try await Tail.response(to: request, with: owner)
+            }
+            return try await Head.response(to: input, with: owner)
+        }
+
+        public static func response(
+            to call: Head.Owner.Call,
+            with owner: Head.Owner
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            guard let input = Head.input(from: call) else {
+                return try await Tail.response(to: call, with: owner)
             }
             return try await Head.response(to: input, with: owner)
         }

@@ -47,5 +47,15 @@
             }
             return try await Structure.Members.response(to: request, in: implementation)
         }
+
+        public static func response(
+            to call: Call,
+            with implementation: Self
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            if let response = try await Structure.Operations.response(to: call, with: implementation) {
+                return response
+            }
+            return try await Structure.Members.response(to: call, in: implementation)
+        }
     }
 #endif
