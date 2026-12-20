@@ -245,7 +245,7 @@
     @Suite
     struct `HTTP.Interface Tests` {
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `one call of the client runs the same one call on the implementation behind the router`() async {
             let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
             #expect(
@@ -280,7 +280,7 @@
             )
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `an interface built from a send function calls through the answer`() async throws {
             let shop = served(.holding([pen, ink]))
 
@@ -295,7 +295,7 @@
             try await shop.ping()
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a refusal is written by the answer and read by the client as the same failure`() async {
             let shop = served(.holding([pen]))
 
@@ -310,7 +310,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a send function that throws is the failure's unreachable`() async {
             let shop = Shop.API(sending: { (_: HTTP.Router.Request) async throws(Down) -> HTTP.Router.Response in
                 throw Down()
@@ -321,7 +321,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a response the reply cannot read is the failure's unreadable`() async {
             let shop = Shop.API(sending: { (_: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in
                 .init(status: .ok, content: bytes("not json"))
@@ -332,14 +332,14 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `the answer to a request no operation reads is not found`() async throws {
             let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/nothing"))
 
             #expect(await HTTP.answer(request, with: Shop.API.holding([])).status == .notFound)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a call sent through the answer equals the implementation called directly`() async {
             let shop = Shop.API.holding([pen, ink])
             let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
@@ -351,7 +351,7 @@
             #expect(await HTTP.Law.answers(Shop.Orders.Retrieve.self, .init(id: "o1", expand: []), as: .holding([pen])))
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a call without an answer sent through the answer is refused as the implementation called directly refuses it`() async {
             let shop = Shop.API.holding([pen, ink])
             let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)
@@ -360,7 +360,7 @@
             #expect(await HTTP.Law.answers(Shop.API.Ping.self, .init(), as: shop))
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `an operation whose output is a sequence is read from the answer's chunks`() async throws {
             let shop = served(.holding([pen]))
             var lines: [String] = []
@@ -376,7 +376,7 @@
     @Suite
     struct `HTTP.Reply.Redirect Tests` {
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a form post is answered with a redirect to a page, as a success and as a refusal`() async throws {
             let membership = Shop.Membership.joining
             let client = Shop.Membership(sending: { (request: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in

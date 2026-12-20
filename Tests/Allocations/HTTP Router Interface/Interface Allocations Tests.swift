@@ -384,7 +384,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `sending`() {
             Self.record("HTTP.Sending.init(_:)", expected: 0) {
                 Benchmark.consume(HTTP.Sending<Never> { _ in .init(status: .ok) })
