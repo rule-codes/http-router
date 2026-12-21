@@ -28,6 +28,7 @@
     }
 
     private final class Seen: Sendable {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         let kept = Mutex<[String]>([])
     }
 
