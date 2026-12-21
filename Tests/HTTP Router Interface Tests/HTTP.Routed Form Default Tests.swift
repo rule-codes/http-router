@@ -33,7 +33,7 @@
     extension Desk.Settings.Rename: HTTP.Operation {}
 
     @Suite
-    struct `Form Defaults` {
+    struct `Form Tests` {
 
         @Test
         func `an operation whose one input is a form is a POST to its path with the form as its body`() throws {
