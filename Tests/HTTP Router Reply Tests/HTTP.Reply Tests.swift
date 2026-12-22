@@ -46,6 +46,25 @@
         }
 
         @Test
+        func `a value told by its status alone is written without content and read whatever the content`() throws {
+            let statuses = HTTP.Reply.Statuses<Swift.String>([.notFound: "absent", .conflict: "taken"])
+
+            var response = HTTP.Router.Response(status: .ok)
+            response.content = bytes("old")
+            try statuses.serialize("taken", into: &response)
+            #expect(response.status == .conflict)
+            #expect(response.content == nil)
+
+            response.content = []
+            #expect(try statuses.parse(&response) == "taken")
+            #expect(response.content == nil)
+
+            var found = HTTP.Router.Response(status: .ok)
+            #expect(throws: HTTP.Router.Error.mismatch) { try statuses.parse(&found) }
+            #expect(throws: HTTP.Router.Error.unprintable) { try statuses.serialize("other", into: &found) }
+        }
+
+        @Test
         func `a refusal may lead the reply`() throws {
             let reply = HTTP.reply {
                 HTTP.badRequest(Refusal.Coder())

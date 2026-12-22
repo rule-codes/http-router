@@ -33,5 +33,25 @@
             #expect(response.status == .badRequest)
             #expect(try Rejected.refusal.parse(&response) == Rejected(reason: "full"))
         }
+
+        @Test
+        func `a refusal of a stated status is written with it and read only at it`() throws {
+            let refusal = HTTP.Reply.Refused<Rejected>(status: { rejected in rejected.reason == "full" ? .conflict : .badRequest })
+
+            var response = HTTP.Router.Response.blank
+            try refusal.serialize(Rejected(reason: "full"), into: &response)
+            #expect(response.status == .conflict)
+
+            var other = response
+            other.status = .badRequest
+            #expect(throws: HTTP.Router.Error.malformed) { try refusal.parse(&other) }
+            #expect(try Rejected.refusal.parse(&other) == Rejected(reason: "full"))
+
+            #expect(try refusal.parse(&response) == Rejected(reason: "full"))
+            #expect(response.content == nil)
+
+            var success = HTTP.Router.Response(status: .ok)
+            #expect(throws: HTTP.Router.Error.mismatch) { try refusal.parse(&success) }
+        }
     }
 #endif

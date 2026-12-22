@@ -20,7 +20,15 @@
 
         public struct Refused<Value: HTTP.Failure & JSON::JSON.Coded>: Sendable {
 
-            public init() {}
+            public let status: (@Sendable (Value) -> HTTP.Status)?
+
+            public init() {
+                self.status = nil
+            }
+
+            public init(status: @escaping @Sendable (Value) -> HTTP.Status) {
+                self.status = status
+            }
         }
     }
 
@@ -49,6 +57,9 @@
             } catch {
                 throw .malformed
             }
+            guard status.map({ status in status(value) == input.status }) ?? true else {
+                throw .malformed
+            }
             input.content = nil
             return value
         }
@@ -57,9 +68,10 @@
             _ output: borrowing Value,
             into buffer: inout HTTP.Router.Response
         ) throws(HTTP.Router.Error) {
+            let value = copy output
             var text: [UInt8] = []
             do throws(JSON::JSON.Error) {
-                try Value.coder.serialize(output, into: &text)
+                try Value.coder.serialize(value, into: &text)
             } catch {
                 throw .unprintable
             }
@@ -69,7 +81,7 @@
             } catch {
                 throw .unprintable
             }
-            buffer.status = .badRequest
+            buffer.status = status.map { status in status(value) } ?? .badRequest
             buffer.headers.remove(.contentType)
             buffer.headers.append(field)
             buffer.content = text.map(Byte.init(bitPattern:))
