@@ -75,6 +75,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/http", branch: "main"),
+        .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/checkpoint", branch: "main"),
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Checkpoint", "Optic", "Skip", "Byte", "Operation", "Map", "Pair"]),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
@@ -111,6 +112,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "HTTP", package: "http"),
+                .product(name: "Lock", package: "lock"),
                 .product(name: "Map", package: "map"),
                 .product(name: "Operation", package: "operation"),
                 .product(name: "Parser", package: "parser"),

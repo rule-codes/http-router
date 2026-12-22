@@ -49,7 +49,14 @@
         public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
             var attempt = request
             do throws(HTTP.Router.Error) {
-                let input = try Head.route.parse(&attempt)
+                let input = try HTTP.Router.lending(
+                    Head.self,
+                    { Head.route },
+                    to: {
+                        (route: borrowing HTTP.Route<Head.Input>) throws(HTTP.Router.Error) -> Head.Input in
+                        try route.parse(&attempt)
+                    }
+                )
                 request = attempt
                 return Head.call(input)
             } catch {
@@ -67,7 +74,14 @@
             guard let input = Head.input(from: call) else {
                 return try Tail.request(for: call, into: &buffer)
             }
-            try Head.route.serialize(input, into: &buffer)
+            try HTTP.Router.lending(
+                Head.self,
+                { Head.route },
+                to: {
+                    (route: borrowing HTTP.Route<Head.Input>) throws(HTTP.Router.Error) in
+                    try route.serialize(input, into: &buffer)
+                }
+            )
             return true
         }
     }

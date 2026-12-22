@@ -59,7 +59,14 @@
             var attempt = request
             let input: Head.Input
             do throws(HTTP.Router.Error) {
-                input = try Head.route.parse(&attempt)
+                input = try HTTP.Router.lending(
+                    Head.self,
+                    { Head.route },
+                    to: {
+                        (route: borrowing HTTP.Route<Head.Input>) throws(HTTP.Router.Error) -> Head.Input in
+                        try route.parse(&attempt)
+                    }
+                )
             } catch {
                 guard error == .mismatch else {
                     throw error

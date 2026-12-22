@@ -34,7 +34,14 @@ extension HTTP {
         for route: borrowing Domain.Router.Output
     ) throws(HTTP.Router.Error) -> HTTP.Router.Request
     where Domain.Router.Output: ~Copyable {
-        try request(Domain.router, for: route)
+        try HTTP.Router.lending(
+            Domain.self,
+            { Domain.router },
+            to: {
+                (router: borrowing Domain.Router) throws(HTTP.Router.Error) -> HTTP.Router.Request in
+                try HTTP.request(router, for: route)
+            }
+        )
     }
 
     public static func request<Router: Coding>(
@@ -59,7 +66,14 @@ extension HTTP {
         _ request: HTTP.Router.Request
     ) throws(HTTP.Router.Error) -> Domain.Router.Output
     where Domain.Router.Output: ~Copyable {
-        try route(Domain.router, request)
+        try HTTP.Router.lending(
+            Domain.self,
+            { Domain.router },
+            to: {
+                (router: borrowing Domain.Router) throws(HTTP.Router.Error) -> Domain.Router.Output in
+                try HTTP.route(router, request)
+            }
+        )
     }
 
     public static func route<Router: Coding>(
