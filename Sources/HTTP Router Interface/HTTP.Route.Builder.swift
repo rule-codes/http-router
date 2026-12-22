@@ -47,90 +47,69 @@
             .init()
         }
 
-        public static func buildPartialBlock<Part: Coding>(first part: Part) -> HTTP.Route<Void>
+        public static func buildPartialBlock<Part: Coding>(first part: Part) -> Part
         where
             Part.Input == HTTP.Router.Request,
             Part.Buffer == HTTP.Router.Request,
             Part.Failure == HTTP.Router.Error,
             Part.Output == Void
         {
-            .init(
-                parse: { input throws(HTTP.Router.Error) in try part.parse(&input) },
-                serialize: { _, buffer throws(HTTP.Router.Error) in try part.serialize((), into: &buffer) }
-            )
+            part
         }
 
-        public static func buildPartialBlock<Part: Coding>(first part: Part) -> HTTP.Route<(Void, Part.Output)>
-        where
-            Part.Input == HTTP.Router.Request,
-            Part.Buffer == HTTP.Router.Request,
-            Part.Failure == HTTP.Router.Error
-        {
-            .init(
-                parse: { input throws(HTTP.Router.Error) in ((), try part.parse(&input)) },
-                serialize: { parts, buffer throws(HTTP.Router.Error) in try part.serialize(parts.1, into: &buffer) }
-            )
-        }
-
-        public static func buildPartialBlock<Parts, Part: Coding>(
-            accumulated: HTTP.Route<Parts>,
-            next part: Part
-        ) -> HTTP.Route<Parts>
+        public static func buildPartialBlock<Part: Coding>(first part: Part) -> Leading<Part>
         where
             Part.Input == HTTP.Router.Request,
             Part.Buffer == HTTP.Router.Request,
             Part.Failure == HTTP.Router.Error,
-            Part.Output == Void
+            Part.Output: Copyable & Escapable
         {
-            .init(
-                parse: { input throws(HTTP.Router.Error) in
-                    let parts = try accumulated.parse(&input)
-                    try part.parse(&input)
-                    return parts
-                },
-                serialize: { parts, buffer throws(HTTP.Router.Error) in
-                    try accumulated.serialize(parts, into: &buffer)
-                    try part.serialize((), into: &buffer)
-                }
-            )
+            .init(part: part)
         }
 
-        public static func buildPartialBlock<Parts, Part: Coding>(
-            accumulated: HTTP.Route<Parts>,
+        public static func buildPartialBlock<Accumulated: Coding, Part: Coding>(
+            accumulated: Accumulated,
             next part: Part
-        ) -> HTTP.Route<(Parts, Part.Output)>
+        ) -> Following<Accumulated, Part>
         where
+            Accumulated.Input == HTTP.Router.Request,
+            Accumulated.Buffer == HTTP.Router.Request,
+            Accumulated.Failure == HTTP.Router.Error,
             Part.Input == HTTP.Router.Request,
             Part.Buffer == HTTP.Router.Request,
-            Part.Failure == HTTP.Router.Error
+            Part.Failure == HTTP.Router.Error,
+            Part.Output == Void,
+            Accumulated.Output: Copyable & Escapable
         {
-            .init(
-                parse: { input throws(HTTP.Router.Error) in
-                    let parts = try accumulated.parse(&input)
-                    return (parts, try part.parse(&input))
-                },
-                serialize: { parts, buffer throws(HTTP.Router.Error) in
-                    try accumulated.serialize(parts.0, into: &buffer)
-                    try part.serialize(parts.1, into: &buffer)
-                }
-            )
+            .init(accumulated: accumulated, part: part)
         }
 
-        public static func buildFinalResult(_ parts: HTTP.Route<Value.Parameters>) -> HTTP.Route<Value>
-        where Value: Operation::Operation.Parameterized {
-            .init(
-                parse: { input throws(HTTP.Router.Error) in
-                    let parameters = try parts.parse(&input)
-                    try HTTP.Segment.End().parse(&input)
-                    return Value(parameters: parameters)
-                },
-                serialize: { value, buffer throws(HTTP.Router.Error) in
-                    try parts.serialize(value.parameters, into: &buffer)
-                    if buffer.target == .asterisk {
-                        try HTTP.Segment.End().serialize((), into: &buffer)
-                    }
-                }
-            )
+        public static func buildPartialBlock<Accumulated: Coding, Part: Coding>(
+            accumulated: Accumulated,
+            next part: Part
+        ) -> Appending<Accumulated, Part>
+        where
+            Accumulated.Input == HTTP.Router.Request,
+            Accumulated.Buffer == HTTP.Router.Request,
+            Accumulated.Failure == HTTP.Router.Error,
+            Part.Input == HTTP.Router.Request,
+            Part.Buffer == HTTP.Router.Request,
+            Part.Failure == HTTP.Router.Error,
+            Accumulated.Output: Copyable & Escapable,
+            Part.Output: Copyable & Escapable
+        {
+            .init(accumulated: accumulated, part: part)
+        }
+
+        public static func buildFinalResult<Parts: Coding>(_ parts: Parts) -> HTTP.Route<Value>
+        where
+            Value: Operation::Operation.Parameterized,
+            Parts.Input == HTTP.Router.Request,
+            Parts.Buffer == HTTP.Router.Request,
+            Parts.Failure == HTTP.Router.Error,
+            Parts.Output == Value.Parameters
+        {
+            .init(Finished(parts: parts))
         }
     }
 #endif
