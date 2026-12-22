@@ -1,29 +1,412 @@
 # http-router
 
-Use this package to route HTTP requests to a domain's calls and to answer them. A router is one coder: the same value parses an `HTTP.Router.Request` into a call and prints the call back into a request, so the two directions cannot drift apart. `HTTP Router` holds the routes (`HTTP.Routable`, `HTTP.route { … }` built from a method, a target, `HTTP.Segment`, `HTTP.Query.Field`, `HTTP.Cookie.Field`, `HTTP.Bearer` and a body coder); `HTTP Router Reply` holds the responses behind the `Either` trait (`HTTP.reply { … }` built from status arms such as `HTTP.ok` and `HTTP.badRequest`); the namespace `HTTP` and its RFC 9110 names come from the package http. The tests are the examples.
+Use this package to route HTTP requests to a domain's calls and to answer them.
 
-## Laws
+Class: composition.
 
-- `HTTP.route(router, HTTP.request(router, for: call)) == call` for every call the router can print. `HTTP.route` and `HTTP.request` take a `Routable` type or a router value, for a router built from runtime input.
-- A route matches only when it consumes the whole request: a body or path left over after parsing is `.malformed`.
-- `HTTP.Router.Error.mismatch` means this route does not apply and the next one is tried; `.malformed` means the route applies but the request is wrong, and stops the search; `.unprintable` means a call could not be printed.
-- An origin-form target is read and printed as `IETF.RFC.`9110`.Target.origin(path:query:)`, so `//apps` keeps its empty first segment.
-- A body takes an explicit coder value (`HTTP.Content(String.Coder())`). There is no type-based overload and no implicit `Codable` adoption: the representation is chosen at each boundary.
-- A reply's types infer bottom-up: `HTTP.Reply.Success` codes `Either<Never, Value>`, `HTTP.Reply.Refusal` codes `Either<Reason, Never>`, and the builder pairs them into `Either<Reason, Value>`. A refusal may come first.
-- A status no reply arm owns is `.mismatch`; a body its arm cannot read is `.malformed`. `HTTP.Reply.Empty` carries no content and refuses any.
-- `HTTP.Reply.Redirect(to: pages)` answers with `303 See Other` (or the status it is given) and a `Location` printed from the answer by a page router, any coder over `HTTP.Router.Request`; it reads the `Location` back into the page's route as a GET request, and a page the router does not read is `.mismatch`, so a success and a refusal can each redirect to their own pages through `map(to:from:)`. `HTTP.redirect(to:)` is its success arm. The header coders `HTTP.Header.Field<Message, Value>`, `.Optional`, `HTTP.Header.Exact<Message>` and `HTTP.Header.Fields<Message>` work on a request and a response alike; `HTTP.Cookie.Set(name, coder, path:maxAge:secure:httpOnly:extensions:)` writes one `Set-Cookie` field on a response and reads the value of the cookie of that name back.
-- `HTTP.Router.Response.ok(value, using:)` and `HTTP.Router.Response(status, value, using:)` write a fresh body and map a failure to `.unprintable`; `response.decoded(using:)` needs a present, fully consumed body and maps a failure or trailing bytes to `.malformed`.
-- `HTTP.Body.JSON` is the body coder over a JSON coder of json (`HTTP.Body.JSON(JSON.Array(JSON.String()))`, `application/json`). It lives in `HTTP Router JSON` behind the `JSON` trait and imports no Foundation. It reads the whole body; text after the value is an error, and a body that fails to parse stays as it was.
-- `HTTP.Body.Foundation.JSON<Value>` codes any `Codable` value through `JSONEncoder` and `JSONDecoder`. It lives in `HTTP Router Foundation Integration` behind the `Foundation` trait. No other target imports Foundation.
-- With the `Sitemap` trait, `HTTP Router Sitemap` turns a router's routes into a sitemap of sitemap: `try Sitemap.URLSet(entries, router: router, base: base)`, where each `HTTP.Sitemap.Entry` holds a route, its date, and its language alternates as routes of the same router. A page's location is the base, given without a trailing slash (`https://example.com`), followed by the target the router prints for the route. A target of only `/` adds nothing, so the home page is located at the base as given; RFC 3986 section 6.2.3 holds the two forms equivalent. A route the router cannot print, or one whose target is not in origin form, is refused with `HTTP.Sitemap.Error.route`; an address or a set the protocol refuses comes back as `.location` or `.limit`.
-- With the `Sealed` trait, `HTTP Router Sealed` seals the bytes of any body coder: `HTTP.Body.Sealed(inner, key: key, fill: fill)` encrypts and authenticates them with ChaCha20-Poly1305 of ietf-rfc-8439 under a fresh 12-byte nonce, which `fill` draws (pass the platform's `Random.fill`), and writes nonce and ciphertext as base64url text, so a sealed value fits a cookie (`HTTP.Cookie.Set(name, sealed)`). Reading it back throws `.malformed` for text that is not base64url, `.forged` when the tag does not hold, and `.inner` when the opened bytes are not the inner coder's.
-- `HTTP.Header.Field<HTTP.Router.Request, Value>("Name")` reads and removes one header field as a `LosslessStringConvertible` value, and `.Optional` reads an absent field as `nil` and writes no field for `nil`. `HTTP.Query.Field<Value>.Optional("name")` reads an absent, bare or empty query field (`?q`, `?q=`) as `nil`, as an HTML form sends an empty field, and writes no field for `nil`. `HTTP.Target.Value()` takes the whole target as an `IETF.RFC.`3986`.URI`, for a request to an address a vendor returned. `HTTP.Query.Pairs(named:)` takes every query pair, or those of one name with its bracket keys. `HTTP.Query.Pair(name, value)` as a part reads and removes one fixed pair, and a pair of that name with another value is `.mismatch`, so two routes that differ only in it are told apart; it takes no place in a route. `HTTP.Body.Octets` is the body coder of bytes as they are, `application/octet-stream`. `HTTP.Target.Rest<Value>()` takes what is left of the path together with the query, as it was sent and without decoding, as one `LosslessStringConvertible` value: an address a vendor takes after a fixed path (`/v2/publish/https://example.com/hook?a=b`). It leaves nothing of the target, so it stands last among the target's parts, and it prints only where no query is there yet. `HTTP.Header.Exact(name, value)` as a part reads and removes one fixed header field, and an absent field or one of another value is `.mismatch`, so two routes that differ only in it are told apart; it prints the field in place of any field of that name. `HTTP.Header.Fields(prefixed:)` reads and removes every field whose name starts with the prefix, whatever its case, and gives the fields without it; two such parts are read in order, so the longer prefix stands first. `HTTP.Body.Bytes()` is the body as its bytes, whatever its media type: no body is no bytes, and the `Content-Type` field stays. `HTTP.Segment.Value(allowing:ending:)` prints a value with every byte outside the set escaped, `.pathSegment` unless told otherwise, and reads the escaped value back; `.unreserved` escapes the colons of a URN, as Rest.li 2.0 asks. With an ending, the segment is the value followed by that fixed text (`ending: ".json"` reads `3.json` as 3 and prints 3 as `3.json`), and a segment without it is `.mismatch`, so a page and its copy are told apart.
-- With the `Form` trait, `HTTP Router Form` codes a record over form: `HTTP.Body.form(Record.self)` as an `application/x-www-form-urlencoded` body and `HTTP.Query.form(Record.self)` as the query; `HTTP.Query.Form("expand", coder)` codes one named member. `HTTP.Query.form(Record.self, allowing:)` escapes every byte of a value outside the set, `.queryComponent` unless told otherwise. With `JSON`, `HTTP.Body.json(Record.self)` is the body of a `JSON.Coded` record.
-- On a router value, `router.request(for: call)`, `router.call(for: request)` and `router.target(for: call)` give the request of a call, the call of a request and the target of a call, so a product can hold a router as a dependency.
-- With the `Interface` trait, `HTTP Router Interface` gives an `@Interface` its router, its client and its answer from one typed route per operation. An operation conforms to `HTTP.Routed` and states `static var route: HTTP.Route<Input>` as a list of a method and parts. The parts' values, in order, are the parameters of the operation in order (`Operation.Parameterized` of operation); a part of another type, a missing part or an extra part does not compile, and no conversion is written. A part without a value (a method, a fixed segment) takes no place. A string is a fixed path of one or more segments, split at `/` (`"v1/checkout/sessions"`, `HTTP.Segments`), and a key path to a parameter (`\.id`) is the valued segment of that parameter's type: it states the type and not the place, so the parts still stand in the parameters' order. Two parameters of one type in the wrong order compile; a test of the printed request catches them. A route reads only a request whose path it consumes whole: a longer path is `.mismatch`. Only an operation with a copyable input can state a route.
-- An interface whose operations are `HTTP.Routed` and whose children have routers is `HTTP.Routable` with one line, `extension Orders: HTTP.Routable {}`: its router, `HTTP.Router.Calls<Orders>`, tries the operations in declaration order and then the children, by a fold over `Structure.Operations` and `Structure.Members`. An operation that reads a request in part ends the search with its failure, and a body is read before the end of the path is checked. So of two operations with one method and one fixed path, the one with the longer path is declared first: `POST /orders/{id}` before `POST /orders`. It needs a copyable `Call`. Where only some operations have a route, `Operation.router` is one operation's route as a router of its owner's calls: it reads a request into that operation's call and prints only such a call, so a router lists the routed operations as cases.
-- An operation that goes over HTTP is `HTTP.Answered`: asynchronous, with a failure that is an `HTTP.Failure`. It is one of three: `HTTP.Operation` (a whole reply), `HTTP.Acknowledged` (no output: any response that is not a refusal is success, and the answer writes 204) or `HTTP.Streamed` (the output is read from the response's chunks). An operation without `async` can have a route and a place in the router, but not a client or an answer.
-- `HTTP.Failure` is stated once per vendor: `refusal` is a coder that reads a response as the failure, or `.mismatch` when the response is no refusal, and writes it back; `unreachable(_:)` makes the failure from what the send function threw, and `unreadable(_:)` from a request that cannot be printed or a response the reply cannot read. Only a refusal can be written: the answer to an implementation that throws another case is `.unprintable`.
-- The reply of an `HTTP.Operation` is `HTTP.Reply.Answer(success, or: refusal)`: it tries the refusal first, so an error inside a 2xx response is a failure, and codes `Either<Failure, Output>`. It follows from the output type: an output that is `JSON.Coded` is read and written as a JSON body (`HTTP Router JSON`, with both traits), and an output that is `HTTP.Reply.Coded` states its own coder over the whole response, for a value from a header. An operation may state `reply` itself, and a vendor may write one function generic in the output with `HTTP.reply { … }`.
-- An interface whose operations are `HTTP.Answered`, and whose children are such interfaces, is an `HTTP.Interface` with one line, `extension Orders: HTTP.Interface {}`. `Orders(sending: send)` builds it from a function from a request to a response, and `Orders(over: transport)` from an `HTTP.Transport`, which also streams. `HTTP.answer(request, with: implementation)` answers a request with an implementation: 404 when no route reads it, 400 when a route reads it in part, 500 when the answer cannot be written.
-- `HTTP Router Interface` holds the laws as functions, for a test to call: `HTTP.Law.reads(call, with: router)` (a call printed and read back is the same call) and `HTTP.Law.answers(Operation.self, input, as: implementation)` (a call sent through the answer equals the implementation called directly), with `at:` for an operation of a child.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/http-router", branch: "main")`
+- `.product(name: "HTTP Router", package: "http-router")`
+- `.product(name: "HTTP Router Reply", package: "http-router")`
+- `.product(name: "HTTP Router JSON", package: "http-router")`
+- `.product(name: "HTTP Router Foundation Integration", package: "http-router")`
+- `.product(name: "HTTP Router Form", package: "http-router")`
+- `.product(name: "HTTP Router Multipart", package: "http-router")`
+- `.product(name: "HTTP Router Interface", package: "http-router")`
+- `.product(name: "HTTP Router Sitemap", package: "http-router")`
+- `.product(name: "HTTP Router Sealed", package: "http-router")`
+
+## Products
+
+- `HTTP Router` (library)
+- `HTTP Router Reply` (library)
+- `HTTP Router JSON` (library)
+- `HTTP Router Foundation Integration` (library)
+- `HTTP Router Form` (library)
+- `HTTP Router Multipart` (library)
+- `HTTP Router Interface` (library)
+- `HTTP Router Sitemap` (library)
+- `HTTP Router Sealed` (library)
+
+## Traits
+
+- `JSON`
+- `Foundation`
+- `Either`
+- `Form`
+- `Multipart`
+- `Interface`
+- `Sitemap`
+- `Sealed`
+- `Bearer`
+- `Cookie`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### HTTP_Router
+
+- `HTTP.Bearer` (struct)
+- `HTTP.Bearer.Body` (typealias)
+- `HTTP.Bearer.Buffer` (typealias)
+- `HTTP.Bearer.Failure` (typealias)
+- `HTTP.Bearer.Input` (typealias)
+- `HTTP.Bearer.Output` (typealias)
+- `HTTP.Body` (enum)
+- `HTTP.Body.Bytes` (struct)
+- `HTTP.Body.Bytes.Body` (typealias)
+- `HTTP.Body.Bytes.Buffer` (typealias)
+- `HTTP.Body.Bytes.Failure` (typealias)
+- `HTTP.Body.Bytes.Input` (typealias)
+- `HTTP.Body.Bytes.Output` (typealias)
+- `HTTP.Body.Coded` (struct)
+- `HTTP.Body.Coded.Body` (typealias)
+- `HTTP.Body.Coded.Buffer` (typealias)
+- `HTTP.Body.Coded.Failure` (typealias)
+- `HTTP.Body.Coded.Input` (typealias)
+- `HTTP.Body.Coded.Output` (typealias)
+- `HTTP.Body.Coder` (enum)
+- `HTTP.Body.Coder.Protocol` (protocol)
+- `HTTP.Body.Octets` (struct)
+- `HTTP.Body.Octets.Body` (typealias)
+- `HTTP.Body.Octets.Buffer` (typealias)
+- `HTTP.Body.Octets.Failure` (typealias)
+- `HTTP.Body.Octets.Input` (typealias)
+- `HTTP.Body.Octets.Output` (typealias)
+- `HTTP.Content` (struct)
+- `HTTP.Content.Buffer` (typealias)
+- `HTTP.Content.Failure` (typealias)
+- `HTTP.Content.Input` (typealias)
+- `HTTP.Content.Output` (typealias)
+- `HTTP.Cookie` (enum)
+- `HTTP.Cookie.Field` (struct)
+- `HTTP.Cookie.Field.Body` (typealias)
+- `HTTP.Cookie.Field.Buffer` (typealias)
+- `HTTP.Cookie.Field.Failure` (typealias)
+- `HTTP.Cookie.Field.Input` (typealias)
+- `HTTP.Cookie.Field.Output` (typealias)
+- `HTTP.Cookie.Set` (struct)
+- `HTTP.Cookie.Set.Body` (typealias)
+- `HTTP.Cookie.Set.Buffer` (typealias)
+- `HTTP.Cookie.Set.Failure` (typealias)
+- `HTTP.Cookie.Set.Input` (typealias)
+- `HTTP.Cookie.Set.Output` (typealias)
+- `HTTP.Header` (enum)
+- `HTTP.Header.Exact` (struct)
+- `HTTP.Header.Exact.Body` (typealias)
+- `HTTP.Header.Exact.Buffer` (typealias)
+- `HTTP.Header.Exact.Failure` (typealias)
+- `HTTP.Header.Exact.Input` (typealias)
+- `HTTP.Header.Exact.Output` (typealias)
+- `HTTP.Header.Field` (struct)
+- `HTTP.Header.Field.Body` (typealias)
+- `HTTP.Header.Field.Buffer` (typealias)
+- `HTTP.Header.Field.Failure` (typealias)
+- `HTTP.Header.Field.Input` (typealias)
+- `HTTP.Header.Field.Optional` (struct)
+- `HTTP.Header.Field.Optional.Body` (typealias)
+- `HTTP.Header.Field.Optional.Buffer` (typealias)
+- `HTTP.Header.Field.Optional.Failure` (typealias)
+- `HTTP.Header.Field.Optional.Input` (typealias)
+- `HTTP.Header.Field.Optional.Output` (typealias)
+- `HTTP.Header.Field.Output` (typealias)
+- `HTTP.Header.Fields` (struct)
+- `HTTP.Header.Fields.Body` (typealias)
+- `HTTP.Header.Fields.Buffer` (typealias)
+- `HTTP.Header.Fields.Failure` (typealias)
+- `HTTP.Header.Fields.Input` (typealias)
+- `HTTP.Header.Fields.Output` (typealias)
+- `HTTP.Query` (enum)
+- `HTTP.Query.Field` (struct)
+- `HTTP.Query.Field.Body` (typealias)
+- `HTTP.Query.Field.Buffer` (typealias)
+- `HTTP.Query.Field.Failure` (typealias)
+- `HTTP.Query.Field.Input` (typealias)
+- `HTTP.Query.Field.Optional` (struct)
+- `HTTP.Query.Field.Optional.Body` (typealias)
+- `HTTP.Query.Field.Optional.Buffer` (typealias)
+- `HTTP.Query.Field.Optional.Failure` (typealias)
+- `HTTP.Query.Field.Optional.Input` (typealias)
+- `HTTP.Query.Field.Optional.Output` (typealias)
+- `HTTP.Query.Field.Output` (typealias)
+- `HTTP.Query.Pair` (struct)
+- `HTTP.Query.Pair.Body` (typealias)
+- `HTTP.Query.Pair.Buffer` (typealias)
+- `HTTP.Query.Pair.Failure` (typealias)
+- `HTTP.Query.Pair.Input` (typealias)
+- `HTTP.Query.Pair.Output` (typealias)
+- `HTTP.Query.Pairs` (struct)
+- `HTTP.Query.Pairs.Body` (typealias)
+- `HTTP.Query.Pairs.Buffer` (typealias)
+- `HTTP.Query.Pairs.Failure` (typealias)
+- `HTTP.Query.Pairs.Input` (typealias)
+- `HTTP.Query.Pairs.Output` (typealias)
+- `HTTP.Routable` (protocol)
+- `HTTP.Router` (enum)
+- `HTTP.Router.Builder` (struct)
+- `HTTP.Router.Error` (enum)
+- `HTTP.Router.Heads` (struct)
+- `HTTP.Router.Heads.Body` (typealias)
+- `HTTP.Router.Heads.Buffer` (typealias)
+- `HTTP.Router.Heads.Failure` (typealias)
+- `HTTP.Router.Heads.Input` (typealias)
+- `HTTP.Router.Heads.Output` (typealias)
+- `HTTP.Router.Protocol` (typealias)
+- `HTTP.Router.Request` (typealias)
+- `HTTP.Router.Response` (typealias)
+- `HTTP.Segment` (struct)
+- `HTTP.Segment.Body` (typealias)
+- `HTTP.Segment.Buffer` (typealias)
+- `HTTP.Segment.End` (struct)
+- `HTTP.Segment.End.Body` (typealias)
+- `HTTP.Segment.End.Buffer` (typealias)
+- `HTTP.Segment.End.Failure` (typealias)
+- `HTTP.Segment.End.Input` (typealias)
+- `HTTP.Segment.End.Output` (typealias)
+- `HTTP.Segment.Failure` (typealias)
+- `HTTP.Segment.Input` (typealias)
+- `HTTP.Segment.Output` (typealias)
+- `HTTP.Segment.Value` (struct)
+- `HTTP.Segment.Value.Body` (typealias)
+- `HTTP.Segment.Value.Buffer` (typealias)
+- `HTTP.Segment.Value.Failure` (typealias)
+- `HTTP.Segment.Value.Input` (typealias)
+- `HTTP.Segment.Value.Output` (typealias)
+- `HTTP.Segments` (struct)
+- `HTTP.Segments.Body` (typealias)
+- `HTTP.Segments.Buffer` (typealias)
+- `HTTP.Segments.Failure` (typealias)
+- `HTTP.Segments.Input` (typealias)
+- `HTTP.Segments.Output` (typealias)
+- `HTTP.Segments.Path` (struct)
+- `HTTP.Segments.Path.Body` (typealias)
+- `HTTP.Segments.Path.Buffer` (typealias)
+- `HTTP.Segments.Path.Failure` (typealias)
+- `HTTP.Segments.Path.Input` (typealias)
+- `HTTP.Segments.Path.Output` (typealias)
+- `HTTP.Segments.Remaining` (struct)
+- `HTTP.Segments.Remaining.Body` (typealias)
+- `HTTP.Segments.Remaining.Buffer` (typealias)
+- `HTTP.Segments.Remaining.Failure` (typealias)
+- `HTTP.Segments.Remaining.Input` (typealias)
+- `HTTP.Segments.Remaining.Output` (typealias)
+- `HTTP.Segments.Value` (struct)
+- `HTTP.Segments.Value.Body` (typealias)
+- `HTTP.Segments.Value.Buffer` (typealias)
+- `HTTP.Segments.Value.Failure` (typealias)
+- `HTTP.Segments.Value.Input` (typealias)
+- `HTTP.Segments.Value.Output` (typealias)
+- `IETF.RFC.9110.Message.Protocol` (protocol)
+- `IETF.RFC.9110.Method.Exact` (struct)
+- `IETF.RFC.9110.Method.Exact.Body` (typealias)
+- `IETF.RFC.9110.Method.Exact.Buffer` (typealias)
+- `IETF.RFC.9110.Method.Exact.Failure` (typealias)
+- `IETF.RFC.9110.Method.Exact.Input` (typealias)
+- `IETF.RFC.9110.Method.Exact.Output` (typealias)
+- `IETF.RFC.9110.Target.Exact` (struct)
+- `IETF.RFC.9110.Target.Exact.Body` (typealias)
+- `IETF.RFC.9110.Target.Exact.Buffer` (typealias)
+- `IETF.RFC.9110.Target.Exact.Failure` (typealias)
+- `IETF.RFC.9110.Target.Exact.Input` (typealias)
+- `IETF.RFC.9110.Target.Exact.Output` (typealias)
+- `IETF.RFC.9110.Target.Rest` (struct)
+- `IETF.RFC.9110.Target.Rest.Body` (typealias)
+- `IETF.RFC.9110.Target.Rest.Buffer` (typealias)
+- `IETF.RFC.9110.Target.Rest.Failure` (typealias)
+- `IETF.RFC.9110.Target.Rest.Input` (typealias)
+- `IETF.RFC.9110.Target.Rest.Output` (typealias)
+- `IETF.RFC.9110.Target.Value` (struct)
+- `IETF.RFC.9110.Target.Value.Body` (typealias)
+- `IETF.RFC.9110.Target.Value.Buffer` (typealias)
+- `IETF.RFC.9110.Target.Value.Failure` (typealias)
+- `IETF.RFC.9110.Target.Value.Input` (typealias)
+- `IETF.RFC.9110.Target.Value.Output` (typealias)
+
+### HTTP_Router_Form
+
+- `HTTP.Body.Form` (struct)
+- `HTTP.Body.Form.Body` (typealias)
+- `HTTP.Body.Form.Buffer` (typealias)
+- `HTTP.Body.Form.Failure` (typealias)
+- `HTTP.Body.Form.Input` (typealias)
+- `HTTP.Body.Form.Output` (typealias)
+- `HTTP.Query.Form` (struct)
+- `HTTP.Query.Form.Body` (typealias)
+- `HTTP.Query.Form.Buffer` (typealias)
+- `HTTP.Query.Form.Failure` (typealias)
+- `HTTP.Query.Form.Input` (typealias)
+- `HTTP.Query.Form.Output` (typealias)
+- `HTTP.Segment.Form` (struct)
+- `HTTP.Segment.Form.Body` (typealias)
+- `HTTP.Segment.Form.Buffer` (typealias)
+- `HTTP.Segment.Form.Failure` (typealias)
+- `HTTP.Segment.Form.Input` (typealias)
+- `HTTP.Segment.Form.Output` (typealias)
+
+### HTTP_Router_Foundation_Integration
+
+- `HTTP.Body.Foundation` (enum)
+- `HTTP.Body.Foundation.JSON` (struct)
+- `HTTP.Body.Foundation.JSON.Body` (typealias)
+- `HTTP.Body.Foundation.JSON.Buffer` (typealias)
+- `HTTP.Body.Foundation.JSON.Failure` (typealias)
+- `HTTP.Body.Foundation.JSON.Input` (typealias)
+- `HTTP.Body.Foundation.JSON.Output` (typealias)
+
+### HTTP_Router_Interface
+
+- `HTTP.Acknowledged` (protocol)
+- `HTTP.Answered` (protocol)
+- `HTTP.Failure` (protocol)
+- `HTTP.Interface` (protocol)
+- `HTTP.Law` (enum)
+- `HTTP.Members` (protocol)
+- `HTTP.Operation` (protocol)
+- `HTTP.Operations` (protocol)
+- `HTTP.Reply.Answer` (struct)
+- `HTTP.Reply.Answer.Body` (typealias)
+- `HTTP.Reply.Answer.Buffer` (typealias)
+- `HTTP.Reply.Answer.Failure` (typealias)
+- `HTTP.Reply.Answer.Input` (typealias)
+- `HTTP.Reply.Answer.Output` (typealias)
+- `HTTP.Reply.Coded` (protocol)
+- `HTTP.Reply.Ignored` (struct)
+- `HTTP.Reply.Ignored.Body` (typealias)
+- `HTTP.Reply.Ignored.Buffer` (typealias)
+- `HTTP.Reply.Ignored.Failure` (typealias)
+- `HTTP.Reply.Ignored.Input` (typealias)
+- `HTTP.Reply.Ignored.Output` (typealias)
+- `HTTP.Route` (struct)
+- `HTTP.Route.Body` (typealias)
+- `HTTP.Route.Buffer` (typealias)
+- `HTTP.Route.Builder` (enum)
+- `HTTP.Route.Failure` (typealias)
+- `HTTP.Route.Input` (typealias)
+- `HTTP.Route.Output` (typealias)
+- `HTTP.Routed` (protocol)
+- `HTTP.Router.Calls` (struct)
+- `HTTP.Router.Calls.Body` (typealias)
+- `HTTP.Router.Calls.Buffer` (typealias)
+- `HTTP.Router.Calls.Failure` (typealias)
+- `HTTP.Router.Calls.Input` (typealias)
+- `HTTP.Router.Calls.Output` (typealias)
+- `HTTP.Router.Members` (protocol)
+- `HTTP.Router.Operations` (protocol)
+- `HTTP.Sending` (struct)
+- `HTTP.Sending.Chunks` (typealias)
+- `HTTP.Sending.Whole` (struct)
+- `HTTP.Sending.Whole.AsyncIterator` (typealias)
+- `HTTP.Sending.Whole.Element` (typealias)
+- `HTTP.Sending.Whole.Failure` (typealias)
+- `HTTP.Sending.Whole.Iterator` (struct)
+- `HTTP.Streamed` (protocol)
+- `HTTP.Transport` (protocol)
+
+### HTTP_Router_JSON
+
+- `HTTP.Body.JSON` (struct)
+- `HTTP.Body.JSON.Body` (typealias)
+- `HTTP.Body.JSON.Buffer` (typealias)
+- `HTTP.Body.JSON.Failure` (typealias)
+- `HTTP.Body.JSON.Input` (typealias)
+- `HTTP.Body.JSON.Output` (typealias)
+- `HTTP.Reply.JSON` (struct)
+- `HTTP.Reply.JSON.Body` (typealias)
+- `HTTP.Reply.JSON.Buffer` (typealias)
+- `HTTP.Reply.JSON.Failure` (typealias)
+- `HTTP.Reply.JSON.Input` (typealias)
+- `HTTP.Reply.JSON.Output` (typealias)
+- `HTTP.Reply.Refused` (struct)
+- `HTTP.Reply.Refused.Body` (typealias)
+- `HTTP.Reply.Refused.Buffer` (typealias)
+- `HTTP.Reply.Refused.Failure` (typealias)
+- `HTTP.Reply.Refused.Input` (typealias)
+- `HTTP.Reply.Refused.Output` (typealias)
+
+### HTTP_Router_Multipart
+
+- `HTTP.Body.Multipart` (struct)
+- `HTTP.Body.Multipart.Body` (typealias)
+- `HTTP.Body.Multipart.Buffer` (typealias)
+- `HTTP.Body.Multipart.Error` (enum)
+- `HTTP.Body.Multipart.Failure` (typealias)
+- `HTTP.Body.Multipart.Form` (struct)
+- `HTTP.Body.Multipart.Form.Body` (typealias)
+- `HTTP.Body.Multipart.Form.Buffer` (typealias)
+- `HTTP.Body.Multipart.Form.Failure` (typealias)
+- `HTTP.Body.Multipart.Form.Input` (typealias)
+- `HTTP.Body.Multipart.Form.Output` (typealias)
+- `HTTP.Body.Multipart.Input` (typealias)
+- `HTTP.Body.Multipart.Output` (typealias)
+
+### HTTP_Router_Reply
+
+- `HTTP.Reply` (enum)
+- `HTTP.Reply.Anchored` (struct)
+- `HTTP.Reply.Anchored.Buffer` (typealias)
+- `HTTP.Reply.Anchored.Failure` (typealias)
+- `HTTP.Reply.Anchored.Input` (typealias)
+- `HTTP.Reply.Anchored.Output` (typealias)
+- `HTTP.Reply.Builder` (struct)
+- `HTTP.Reply.Carried` (struct)
+- `HTTP.Reply.Carried.Buffer` (typealias)
+- `HTTP.Reply.Carried.Failure` (typealias)
+- `HTTP.Reply.Carried.Input` (typealias)
+- `HTTP.Reply.Carried.Output` (typealias)
+- `HTTP.Reply.Empty` (struct)
+- `HTTP.Reply.Empty.Buffer` (typealias)
+- `HTTP.Reply.Empty.Failure` (typealias)
+- `HTTP.Reply.Empty.Input` (typealias)
+- `HTTP.Reply.Empty.Output` (typealias)
+- `HTTP.Reply.Pair` (struct)
+- `HTTP.Reply.Pair.Buffer` (typealias)
+- `HTTP.Reply.Pair.Failure` (typealias)
+- `HTTP.Reply.Pair.Input` (typealias)
+- `HTTP.Reply.Pair.Output` (typealias)
+- `HTTP.Reply.Redirect` (struct)
+- `HTTP.Reply.Redirect.Buffer` (typealias)
+- `HTTP.Reply.Redirect.Failure` (typealias)
+- `HTTP.Reply.Redirect.Input` (typealias)
+- `HTTP.Reply.Redirect.Output` (typealias)
+- `HTTP.Reply.Refusal` (struct)
+- `HTTP.Reply.Refusal.Buffer` (typealias)
+- `HTTP.Reply.Refusal.Failure` (typealias)
+- `HTTP.Reply.Refusal.Input` (typealias)
+- `HTTP.Reply.Refusal.Output` (typealias)
+- `HTTP.Reply.Status` (struct)
+- `HTTP.Reply.Status.Buffer` (typealias)
+- `HTTP.Reply.Status.Failure` (typealias)
+- `HTTP.Reply.Status.Input` (typealias)
+- `HTTP.Reply.Status.Output` (typealias)
+- `HTTP.Reply.Success` (struct)
+- `HTTP.Reply.Success.Buffer` (typealias)
+- `HTTP.Reply.Success.Failure` (typealias)
+- `HTTP.Reply.Success.Input` (typealias)
+- `HTTP.Reply.Success.Output` (typealias)
+
+### HTTP_Router_Sealed
+
+- `HTTP.Body.Sealed` (struct)
+- `HTTP.Body.Sealed.Body` (typealias)
+- `HTTP.Body.Sealed.Buffer` (typealias)
+- `HTTP.Body.Sealed.Error` (enum)
+- `HTTP.Body.Sealed.Failure` (typealias)
+- `HTTP.Body.Sealed.Input` (typealias)
+- `HTTP.Body.Sealed.Output` (typealias)
+- `HTTP.Cookie.Sealing` (struct)
+
+### HTTP_Router_Sitemap
+
+- `HTTP.Sitemap` (enum)
+- `HTTP.Sitemap.Entry` (struct)
+- `HTTP.Sitemap.Error` (enum)
