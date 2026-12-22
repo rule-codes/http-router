@@ -205,6 +205,28 @@
         }
 
         @Test
+        func `an optional reply prints nothing as 204 without content and reads both back`() throws {
+            let optional = HTTP.Reply.Optional(HTTP.Reply.Redirect(to: Pages()))
+
+            var quiet = HTTP.Router.Response.blank
+            try optional.serialize(nil, into: &quiet)
+            #expect(quiet.status == .noContent)
+            #expect(quiet.content == nil)
+            #expect(quiet.headers[.location].isEmpty)
+            #expect(try optional.parse(&quiet) == nil)
+
+            var shown = HTTP.Router.Response.blank
+            try optional.serialize(.welcome(Word("ada")), into: &shown)
+            #expect(shown.headers[.location].first?.text == "/welcome/ada")
+            #expect(try optional.parse(&shown) == .welcome(Word("ada")))
+
+            var other = HTTP.Router.Response(status: .found)
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try optional.parse(&other)
+            }
+        }
+
+        @Test
         func `a carried redirect sends a browser to the page and gives a client the value from its body`() throws {
             let carried = HTTP.Reply.Carried(HTTP.Reply.Redirect(to: Pages()), Said()) { (page: Page) throws(HTTP.Router.Error) -> Page in
                 guard case .welcome(let word) = page else { throw .unprintable }
