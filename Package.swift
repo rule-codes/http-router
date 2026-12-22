@@ -94,7 +94,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
         .package(url: "https://github.com/rule-codes/iana-media-types", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-2045", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2046", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-7578", branch: "main"),
         .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
@@ -110,7 +109,6 @@ let package = Package(
             name: "HTTP Router",
             dependencies: [
                 .product(name: "Byte", package: "byte"),
-                .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "Map", package: "map"),
@@ -148,7 +146,6 @@ let package = Package(
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Multipart"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Multipart"])),
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Multipart"])),
-                .product(name: "IETF RFC 2045", package: "ietf-rfc-2045", condition: .when(traits: ["Multipart"])),
                 .product(name: "IETF RFC 2046", package: "ietf-rfc-2046", condition: .when(traits: ["Multipart"])),
                 .product(name: "IETF RFC 7578", package: "ietf-rfc-7578", condition: .when(traits: ["Multipart"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Multipart"])),
@@ -314,7 +311,6 @@ let package = Package(
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
-                .product(name: "Sitemap", package: "sitemap"),
                 .product(name: "Sitemap Language Alternates", package: "sitemap"),
             ]
         ),
