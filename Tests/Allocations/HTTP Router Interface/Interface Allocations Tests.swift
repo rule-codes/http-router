@@ -139,7 +139,7 @@
             _ list: List.Type,
             reading request: inout HTTP.Router.Request
         ) throws(HTTP.Router.Error) -> List.Owner.Call {
-            try List.call(reading: &request)
+            try List.call(strictly: &request)
         }
 
         static let ring: HTTP.Router.Request = {
@@ -351,14 +351,14 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("Interface::Interface.Cons.call(reading:)", expected: 8) {
+            Self.record("Interface::Interface.Cons.call(strictly:)", expected: 8) {
                 var input = Fixture.ring
                 do {
-                    Benchmark.consume(try Bell.Structure.Operations.call(reading: &input))
+                    Benchmark.consume(try Bell.Structure.Operations.call(strictly: &input))
                 } catch {}
                 var member = Fixture.ring
                 do {
-                    Benchmark.consume(try Tower.Structure.Members.call(reading: &member))
+                    Benchmark.consume(try Tower.Structure.Members.call(strictly: &member))
                 } catch {}
             }
             Self.record("Interface::Interface.Cons.request(for:into:)", expected: 10) {
@@ -373,7 +373,7 @@
                 Benchmark.consume(buffer)
                 Benchmark.consume(member)
             }
-            Self.record("Interface::Interface.Empty.call(reading:)", expected: 0) {
+            Self.record("Interface::Interface.Empty.call(strictly:)", expected: 0) {
                 var input = Fixture.ring
                 do {
                     Benchmark.consume(try Fixture.call(Tower.Structure.Operations.self, reading: &input))

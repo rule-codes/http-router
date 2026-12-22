@@ -68,15 +68,15 @@ extension HTTP.Query.Pairs: Parsing, Serializing, Coding {
         guard output.allSatisfy({ takes($0.name) }) else {
             throw .unprintable
         }
-        let (path, query) = buffer.target.remaining ?? ([] as IETF.RFC.`3986`.URI.Path, nil)
-        let parameters =
-            (query?.parameters.map { ($0.key, $0.value) } ?? [])
-            + output.map {
+        var added: [(Swift.String, Swift.String?)] = []
+        for pair in output {
+            added.append(
                 (
-                    HTTP.Target.encoded(query: $0.name, allowing: .queryComponent),
-                    HTTP.Target.encoded(query: $0.value, allowing: allowed) as Swift.String?
+                    HTTP.Target.encoded(query: pair.name, allowing: .queryComponent),
+                    HTTP.Target.encoded(query: pair.value, allowing: allowed)
                 )
-            }
-        buffer.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters))
+            )
+        }
+        try buffer.target.append(query: added)
     }
 }

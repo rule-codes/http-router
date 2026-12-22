@@ -154,6 +154,18 @@
         }
 
         @Test
+        func `a redirect as a success prints its page into Location`() throws {
+            let reply = HTTP.reply {
+                HTTP.redirect(to: Pages())
+            }
+
+            var response = HTTP.Router.Response.blank
+            try reply.serialize(.right(.welcome(Word("ada"))), into: &response)
+            #expect(response.status == .seeOther)
+            #expect(response.headers[.location].first?.text == "/welcome/ada")
+        }
+
+        @Test
         func `a redirect of another status is a mismatch and one without a page it reads is not read`() throws {
             let redirect = HTTP.Reply.Redirect(.found, to: Pages())
 

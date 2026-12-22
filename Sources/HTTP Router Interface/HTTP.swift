@@ -169,7 +169,10 @@
                     return response
                 }
                 do throws(HTTP.Router.Error) {
-                    return try await Owner.response(to: call, with: implementation(identity)) ?? .init(status: .notFound)
+                    if let response = try await Owner.response(to: call, with: implementation(identity)) {
+                        return response
+                    }
+                    return .init(status: .notFound)
                 } catch {
                     return HTTP.response(failing: error)
                 }

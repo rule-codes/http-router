@@ -97,6 +97,20 @@
         }
 
         @Test
+        func `a scope reads the router it is about to replace`() throws {
+            try withDependencies {
+                let declared = $0[Site.self]
+                $0[Site.self] = HTTP.Router.Shared {
+                    "preview"
+                    declared
+                }
+            } operation: {
+                let article = try Menu().article(7)
+                #expect(article == "/preview/articles/7")
+            }
+        }
+
+        @Test
         func `the router is part of another router`() throws {
             let dutch = HTTP.Router.Shared {
                 "nl"

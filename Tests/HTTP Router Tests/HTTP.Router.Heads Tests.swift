@@ -68,6 +68,14 @@ struct `HTTP.Router.Heads Tests` {
         #expect(throws: HTTP.Router.Error.mismatch) { try read(route, .get, "/x") }
     }
 
+    @Test
+    func `heads print a request as their route does`() throws {
+        var request = HTTP.Router.Request.blank
+        try HTTP.Router.Heads(try Marked(.get, "/x")).serialize("GET /x", into: &request)
+        #expect(request.method == .get)
+        #expect(request.target.reference == "/x")
+    }
+
     @HTTP.Router.Builder<String>
     static func nested(_ first: Marked, _ second: Marked) -> some HTTP.Router.`Protocol`<String> {
         Self.block(first)

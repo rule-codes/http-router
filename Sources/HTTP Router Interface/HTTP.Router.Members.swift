@@ -19,15 +19,6 @@
         }
     }
 
-    extension HTTP.Router.Members {
-
-        public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Parent.Call {
-            try HTTP.Router.reading(&request) { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Parent.Call in
-                try call(strictly: &request)
-            }
-        }
-    }
-
     extension Interface::Interface.Empty: HTTP.Router.Members
     where Owner: Interface::Interface.Structured, Owner.Call: Copyable {
 

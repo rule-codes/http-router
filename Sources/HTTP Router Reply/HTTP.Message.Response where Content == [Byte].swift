@@ -65,7 +65,7 @@
             guard let content else {
                 throw .malformed
             }
-            var cursor = content[...]
+            var cursor = content[content.startIndex...]
             let output: Representation.Output
             do throws(Representation.Failure) {
                 output = try representation.parse(&cursor)

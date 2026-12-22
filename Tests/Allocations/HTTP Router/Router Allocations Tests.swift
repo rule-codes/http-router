@@ -9,7 +9,6 @@
     import IETF_RFC_6265
     import IETF_RFC_6750
     import IETF_RFC_9110
-    import Operation
     import Parser
     import Serializer
     import Testing
@@ -62,12 +61,6 @@
         static var router: Ping { Ping() }
     }
 
-    private enum Index: Operation.Symbol {
-        typealias Input = Swift.Void
-        typealias Output = Swift.Void
-        typealias Failure = Never
-    }
-
     private enum Fixture {
         static let ping: HTTP.Router.Request = made { () throws(HTTP.Router.Error) in try HTTP.request(Ping(), for: ()) }
 
@@ -113,9 +106,6 @@
             }
             Self.record("HTTP.Router.Builder.buildPartialBlock(accumulated:next:)", expected: 0) {
                 Benchmark.consume(HTTP.Router.Builder<Swift.Void>.buildPartialBlock(accumulated: Coder.Choice.Balanced.Vacant(Ping()), next: Ping()))
-            }
-            Self.record("HTTP.route(_:)", expected: 0) {
-                Benchmark.consume(HTTP.route { () -> Ping in Ping() } as Operation.Application<Index>.Coder<Ping>)
             }
         }
 

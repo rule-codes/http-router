@@ -33,7 +33,7 @@ where Value.Output: ~Copyable {
         guard let content = input.content else {
             throw .malformed
         }
-        var cursor = content[...]
+        var cursor = content[content.startIndex...]
         let output: Output
         do throws(Value.Failure) {
             output = try value.parse(&cursor)

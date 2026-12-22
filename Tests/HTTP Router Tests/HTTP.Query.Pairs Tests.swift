@@ -40,4 +40,19 @@ struct `HTTP.Query.Pairs Tests` {
         try HTTP.Query.Field<String>("q").serialize("a+b", into: &printed)
         #expect(printed.target.reference == "/search?q=a%2Bb")
     }
+
+    @Test
+    func `a key without a value reads as an empty value`() throws {
+        var request = try Self.request("/search?flag")
+        #expect(try HTTP.Query.Pairs().parse(&request) == [HTTP.Query.Pair("flag", "")])
+    }
+
+    @Test
+    func `pairs print after what the query already holds`() throws {
+        var request = try Self.request("/search?a=1")
+        try HTTP.Query.Pairs().serialize([HTTP.Query.Pair("b", "2")], into: &request)
+        try HTTP.Query.Field<String>("c").serialize("3", into: &request)
+        try HTTP.Query.Pair("d", "4").serialize((), into: &request)
+        #expect(request.target.reference == "/search?a=1&b=2&c=3&d=4")
+    }
 }

@@ -60,6 +60,15 @@
         }
 
         @Test
+        func `form data is written as bytes and not read without the content type that names its boundary`() throws {
+            var content: [Byte] = []
+            try HTTP.Body.Multipart().serialize(.init(fields: [try .init(name: "id", value: "logo")], files: []), into: &content)
+
+            #expect(!content.isEmpty)
+            #expect(throws: HTTP.Body.Multipart.Error.boundary) { try HTTP.Body.Multipart().parse(&content) }
+        }
+
+        @Test
         func `a body without a boundary does not read`() throws {
             var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/images"))
             request.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "multipart/form-data")))

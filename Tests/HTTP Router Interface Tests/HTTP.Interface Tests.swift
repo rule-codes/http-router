@@ -232,6 +232,15 @@
             #expect(try HTTP.request(Shop.API.self, for: call) == request)
         }
 
+        @Test(.timeLimit(.minutes(1)))
+        func `the empty list of members answers no call`() async throws {
+            let shop = Shop.API(sending: { (_: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in
+                .init(status: .ok)
+            })
+
+            #expect(try await Interface.Empty<Shop.API>.response(to: .ping(), in: shop) == nil)
+        }
+
         @Test
         func `a request no operation reads is a mismatch`() throws {
             let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/nothing"))
