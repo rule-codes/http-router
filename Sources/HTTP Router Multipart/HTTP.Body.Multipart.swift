@@ -67,7 +67,7 @@
         public func encode(_ output: Output, into buffer: inout [Byte]) throws(Failure) -> HTTP.MediaType {
             for boundary in Self.boundaries {
                 do throws(IETF.RFC.`2046`.Multipart.Error) {
-                    let multipart = try IETF.RFC.`2046`.Multipart.formData(output.fields, files: output.files, boundary: boundary)
+                    let multipart = try IETF.RFC.`7578`.Form.Data.multipart(output.fields, files: output.files, boundary: boundary)
                     buffer.append(contentsOf: [Byte](multipart))
                     var mediaType = HTTP.MediaType.formData
                     mediaType.parameters.append(
