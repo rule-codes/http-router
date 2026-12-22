@@ -10,7 +10,7 @@
 
     extension HTTP.Reply {
 
-        public struct Stated<Body: JSON::JSON.Coding, Value: Swift.Error>: Sendable where Body: Sendable {
+        public struct Stated<Body: JSON::JSON.Coding, Value: Swift.Error> {
 
             public let coder: Body
 
@@ -29,6 +29,8 @@
             }
         }
     }
+
+    extension HTTP.Reply.Stated: Sendable where Body: Sendable {}
 
     extension HTTP.Reply.Stated: Parsing, Serializing, Coding {
 
