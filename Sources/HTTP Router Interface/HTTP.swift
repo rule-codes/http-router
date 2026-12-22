@@ -34,7 +34,6 @@
     #if Bearer
         public import Byte
         public import Coder
-        import Either
         import HTTP_Router_Reply
         public import IETF_RFC_6750
 
@@ -56,7 +55,7 @@
                     deciding: { (_: Owner.Call, bearer: IETF.RFC.`6750`.Bearer?) async throws(Reason.Output) -> Identity in
                         try await admit(bearer)
                     },
-                    refusing: reason,
+                    refusing: HTTP.unauthorized(reason).body,
                     with: implementation
                 )
             }
@@ -81,21 +80,44 @@
                         }
                         return try await admit(bearer)
                     },
-                    refusing: reason,
+                    refusing: HTTP.unauthorized(reason).body,
                     with: implementation
                 )
             }
 
-            private static func answer<Owner: HTTP.Interface, Identity, Reason: Coding>(
+            public static func answer<Owner: HTTP.Interface, Identity, Refusal: Coding>(
                 _ request: HTTP.Router.Request,
-                deciding admit: (Owner.Call, IETF.RFC.`6750`.Bearer?) async throws(Reason.Output) -> Identity,
-                refusing reason: Reason,
+                admitting admit: (IETF.RFC.`6750`.Bearer?) async throws(Refusal.Output) -> Identity,
+                refusing refusal: Refusal,
                 with implementation: (Identity) -> Owner
             ) async -> HTTP.Router.Response
             where
-                Reason.Input == ArraySlice<Byte>,
-                Reason.Output: Swift.Error,
-                Reason.Buffer == [Byte]
+                Refusal.Input == HTTP.Router.Response,
+                Refusal.Output: Swift.Error,
+                Refusal.Buffer == HTTP.Router.Response,
+                Refusal.Failure == HTTP.Router.Error
+            {
+                await HTTP.answer(
+                    request,
+                    deciding: { (_: Owner.Call, bearer: IETF.RFC.`6750`.Bearer?) async throws(Refusal.Output) -> Identity in
+                        try await admit(bearer)
+                    },
+                    refusing: refusal,
+                    with: implementation
+                )
+            }
+
+            private static func answer<Owner: HTTP.Interface, Identity, Refusal: Coding>(
+                _ request: HTTP.Router.Request,
+                deciding admit: (Owner.Call, IETF.RFC.`6750`.Bearer?) async throws(Refusal.Output) -> Identity,
+                refusing refusal: Refusal,
+                with implementation: (Identity) -> Owner
+            ) async -> HTTP.Router.Response
+            where
+                Refusal.Input == HTTP.Router.Response,
+                Refusal.Output: Swift.Error,
+                Refusal.Buffer == HTTP.Router.Response,
+                Refusal.Failure == HTTP.Router.Error
             {
                 var request = request
                 let bearer: IETF.RFC.`6750`.Bearer?
@@ -111,12 +133,12 @@
                     return HTTP.response(failing: error)
                 }
                 let identity: Identity
-                do throws(Reason.Output) {
+                do throws(Refusal.Output) {
                     identity = try await admit(call, bearer)
                 } catch {
                     var response = HTTP.Router.Response(status: .unauthorized)
                     do throws(HTTP.Router.Error) {
-                        try HTTP.unauthorized(reason).serialize(.left(error), into: &response)
+                        try refusal.serialize(error, into: &response)
                     } catch {
                         response.content = nil
                     }

@@ -27,6 +27,26 @@
         }
     }
 
+    private enum Stopped: Swift.Error, Equatable {
+
+        case unknown
+
+        case closed
+
+        struct Coder: Coding {
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Stopped {
+                input.status == .serviceUnavailable ? .closed : .unknown
+            }
+
+            func serialize(_ output: Stopped, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+                if output == .closed { buffer.status = .serviceUnavailable }
+                buffer.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "text/plain")))
+            }
+        }
+    }
+
     private final class Seen: Sendable {
         // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         let kept = Mutex<[String]>([])
@@ -72,6 +92,18 @@
             #expect(response.status == .unauthorized)
             #expect(response.content == Swift.Array("denied".utf8).map(Byte.init(bitPattern:)))
             #expect(seen.kept.withLock { $0 }.isEmpty)
+        }
+
+        @Test(arguments: [(nil, HTTP.Status.unauthorized), ("late", .serviceUnavailable)])
+        func `a refusal written as a response is answered 401 with its fields, unless it states a status of its own`(bearer: String?, status: HTTP.Status) async throws {
+            let response = await HTTP.answer(
+                try ping(bearer: bearer),
+                admitting: { (bearer: IETF.RFC.`6750`.Bearer?) async throws(Stopped) in throw bearer == nil ? .unknown : .closed },
+                refusing: Stopped.Coder(),
+                with: { (_: Void) in Shop.API(ping: { _ in Issue.record("a refused request reached the witness") }, orders: .holding([])) }
+            )
+            #expect(response.status == status)
+            #expect(response.headers[.contentType].map(\.description) == ["text/plain"])
         }
     }
 
