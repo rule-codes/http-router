@@ -48,6 +48,10 @@ let package = Package(
             name: "HTTP Router Sealed",
             targets: ["HTTP Router Sealed"]
         ),
+        .library(
+            name: "HTTP Router Dependency",
+            targets: ["HTTP Router Dependency"]
+        ),
     ],
     traits: [
         .trait(name: "JSON", description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation"),
@@ -69,6 +73,7 @@ let package = Package(
             description: "HTTP Router Sealed: a body, and a named cookie, sealed with ChaCha20-Poly1305 of ietf-rfc-8439, as base64url text",
             enabledTraits: ["Cookie"]
         ),
+        .trait(name: "Dependency", description: "HTTP Router Dependency: a site's router as a dependency, `@Dependency(Site.self)`"),
         .trait(name: "Bearer", description: "HTTP.Bearer: a request's bearer token of ietf-rfc-6750, and with Interface, an answer that admits a request by it"),
         .trait(name: "Cookie", description: "HTTP.Cookie: a named cookie of a request and a set cookie of a response, through ietf-rfc-6265"),
     ],
@@ -78,6 +83,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/checkpoint", branch: "main"),
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Checkpoint", "Optic", "Skip", "Byte", "Operation", "Map", "Pair"]),
+        .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/either", branch: "main"),
         .package(url: "https://github.com/rule-codes/map", branch: "main"),
         .package(url: "https://github.com/rule-codes/operation", branch: "main"),
@@ -242,6 +248,35 @@ let package = Package(
                 .product(name: "Parser", package: "parser"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Serializer", package: "serializer"),
+            ]
+        ),
+        .target(
+            name: "HTTP Router Dependency",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .product(name: "Coder", package: "coder", condition: .when(traits: ["Dependency"])),
+                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependency"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Dependency"])),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Router Dependency Tests",
+            dependencies: [
+                .target(name: "HTTP Router Dependency"),
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Interface"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependency"])),
+                .product(name: "Dependency Test Support", package: "dependency", condition: .when(traits: ["Dependency"])),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "Interface", package: "interface"),
+                .product(name: "Operation", package: "operation"),
+                .product(name: "Optic", package: "optic"),
+                .product(name: "Optic Prism Macro", package: "optic"),
+                .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
             ]
         ),

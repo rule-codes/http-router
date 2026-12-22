@@ -18,6 +18,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "HTTP Router Interface", package: "http-router")`
 - `.product(name: "HTTP Router Sitemap", package: "http-router")`
 - `.product(name: "HTTP Router Sealed", package: "http-router")`
+- `.product(name: "HTTP Router Dependency", package: "http-router")`
 
 ## Products
 
@@ -30,6 +31,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP Router Interface` (library)
 - `HTTP Router Sitemap` (library)
 - `HTTP Router Sealed` (library)
+- `HTTP Router Dependency` (library)
 
 ## Traits
 
@@ -41,6 +43,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Interface`
 - `Sitemap`
 - `Sealed`
+- `Dependency`
 - `Bearer`
 - `Cookie`
 
