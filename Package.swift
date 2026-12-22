@@ -348,7 +348,7 @@ let package = Package(
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Serializer", package: "serializer"),
-                .product(name: "Sitemap Language Alternates", package: "sitemap"),
+                .product(name: "Sitemap Language Alternates", package: "sitemap", condition: .when(traits: ["Sitemap"])),
             ]
         ),
         .testTarget(
@@ -378,10 +378,10 @@ let package = Package(
                 .product(name: "Coder", package: "coder"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
-                .product(name: "IETF RFC 8439", package: "ietf-rfc-8439"),
+                .product(name: "IETF RFC 8439", package: "ietf-rfc-8439", condition: .when(traits: ["Sealed"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IANA Media Types", package: "iana-media-types"),
-                .product(name: "Random", package: "random"),
+                .product(name: "Random", package: "random", condition: .when(traits: ["Sealed"])),
             ]
         ),
     ],
