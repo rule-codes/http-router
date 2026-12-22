@@ -36,6 +36,7 @@
         public import Coder
         import HTTP_Router_Reply
         public import IETF_RFC_6750
+        public import Secret
 
         extension HTTP {
 
@@ -82,6 +83,29 @@
                     },
                     refusing: HTTP.unauthorized(reason).body,
                     with: implementation
+                )
+            }
+
+            public static func answer<Owner: HTTP.Interface, Refusal: Coding>(
+                _ request: HTTP.Router.Request,
+                admitting secret: Secret.Token,
+                otherwise refused: Refusal.Output,
+                refusing refusal: Refusal,
+                with implementation: Owner
+            ) async -> HTTP.Router.Response
+            where
+                Refusal.Input == HTTP.Router.Response,
+                Refusal.Output: Swift.Error,
+                Refusal.Buffer == HTTP.Router.Response,
+                Refusal.Failure == HTTP.Router.Error
+            {
+                await HTTP.answer(
+                    request,
+                    admitting: { (bearer: IETF.RFC.`6750`.Bearer?) async throws(Refusal.Output) in
+                        guard let bearer, !secret.text.isEmpty, Secret.Token(bearer.token) == secret else { throw refused }
+                    },
+                    refusing: refusal,
+                    with: { (_: Swift.Void) in implementation }
                 )
             }
 

@@ -37,22 +37,10 @@ extension HTTP.Router.Heads: Parsing, Serializing, Coding {
     public typealias Body = Never
 
     public borrowing func parse(_ input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Route.Output {
-        var attempt = input
-        do throws(HTTP.Router.Error) {
-            let output = try route.parse(&attempt)
-            input = attempt
-            return output
-        } catch {
-            guard error == .mismatch, input.method == .head else {
-                throw error
-            }
+        let heads = copy self
+        return try HTTP.Router.reading(&input) { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Route.Output in
+            try heads.route.parse(&request)
         }
-        var fallback = input
-        fallback.method = .get
-        let output = try route.parse(&fallback)
-        fallback.method = .head
-        input = fallback
-        return output
     }
 
     public borrowing func serialize(

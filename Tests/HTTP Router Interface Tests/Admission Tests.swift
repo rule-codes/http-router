@@ -6,6 +6,7 @@
     import HTTP_Router_Interface
     import IETF_RFC_6750
     import IETF_RFC_9110
+    import Secret
     import Synchronization
     import Testing
 
@@ -75,6 +76,22 @@
                     Shop.API(ping: { _ in seen.kept.withLock { $0.append(identity) } }, orders: .holding([]))
                 }
             )
+        }
+
+        @Test(arguments: [
+            ("shared", "shared", true), ("other", "shared", false), (nil, "shared", false), ("", "", false),
+        ])
+        func `a shared secret admits the bearer of the same non-empty token alone`(bearer: String?, secret: String, admitted: Bool) async throws {
+            let seen = Seen()
+            let response = await HTTP.answer(
+                try ping(bearer: bearer),
+                admitting: Secret.Token(secret),
+                otherwise: Stopped.closed,
+                refusing: Stopped.Coder(),
+                with: Shop.API(ping: { _ in seen.kept.withLock { $0.append("reached") } }, orders: .holding([]))
+            )
+            #expect(response.status.isSuccessful == admitted)
+            #expect(seen.kept.withLock { $0 } == (admitted ? ["reached"] : []))
         }
 
         @Test

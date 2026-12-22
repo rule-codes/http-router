@@ -34,19 +34,35 @@ extension HTTP.Router {
             return try body(make())
         #else
             let key = ObjectIdentifier(Kept<Key, Value>.self)
-            let kept =
-                shelf.withLock { shelf in shelf.index(forKey: key).flatMap { shelf.values[$0].popLast() } } as? Kept<Key, Value>
-                ?? Kept(make())
-            defer {
-                shelf.withLock { shelf in
-                    guard let index = shelf.index(forKey: key) else {
-                        shelf[key] = [kept]
-                        return
+            return try lending(
+                taking: {
+                    shelf.withLock { shelf in shelf.index(forKey: key).flatMap { shelf.values[$0].popLast() } } as? Kept<Key, Value>
+                },
+                returning: { (kept: Kept<Key, Value>) in
+                    shelf.withLock { shelf in
+                        guard let index = shelf.index(forKey: key) else {
+                            shelf[key] = [kept]
+                            return
+                        }
+                        shelf.values[index].append(kept)
                     }
-                    shelf.values[index].append(kept)
-                }
-            }
-            return try body(kept.value)
+                },
+                making: make,
+                to: body
+            )
         #endif
     }
+
+    #if !hasFeature(Embedded)
+        static func lending<Key, Value, Result: ~Copyable, Failure: Swift.Error>(
+            taking take: () -> Kept<Key, Value>?,
+            returning give: (Kept<Key, Value>) -> Void,
+            making make: () -> Value,
+            to body: (borrowing Value) throws(Failure) -> Result
+        ) throws(Failure) -> Result {
+            let kept = take() ?? Kept(make())
+            defer { give(kept) }
+            return try body(kept.value)
+        }
+    #endif
 }

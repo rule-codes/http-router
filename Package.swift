@@ -75,6 +75,7 @@ let package = Package(
         ),
         .trait(name: "Dependency", description: "HTTP Router Dependency: a site's router as a dependency, `@Dependency(Site.self)`"),
         .trait(name: "Bearer", description: "HTTP.Bearer: a request's bearer token of ietf-rfc-6750, and with Interface, an answer that admits a request by it"),
+        .trait(name: "Time", description: "HTTP.Query.moment: a query field of a moment in seconds since 1970, as an instant of time"),
         .trait(name: "Cookie", description: "HTTP.Cookie: a named cookie of a request and a set cookie of a response, through ietf-rfc-6265"),
     ],
     dependencies: [
@@ -90,6 +91,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/optic", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/parser", branch: "main"),
         .package(url: "https://github.com/rule-codes/serializer", branch: "main"),
+        .package(url: "https://github.com/rule-codes/secret", branch: "main"),
+        .package(url: "https://github.com/rule-codes/time", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/interface", branch: "main"),
         .package(url: "https://github.com/rule-codes/compiler", branch: "main"),
@@ -128,6 +131,7 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "Serializer", package: "serializer"),
+                .product(name: "Time", package: "time", condition: .when(traits: ["Time"])),
             ]
         ),
         .target(
@@ -173,6 +177,7 @@ let package = Package(
                 .product(name: "Interface", package: "interface", condition: .when(traits: ["Interface"])),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Interface"])),
                 .product(name: "IETF RFC 6750", package: "ietf-rfc-6750", condition: .when(traits: ["Bearer"])),
+                .product(name: "Secret", package: "secret", condition: .when(traits: ["Bearer"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Interface"])),
                 .product(name: "Operation", package: "operation", condition: .when(traits: ["Interface"])),
                 .product(name: "Optic", package: "optic", condition: .when(traits: ["Interface"])),
@@ -306,6 +311,7 @@ let package = Package(
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Tagged", package: "tagged"),
+                .product(name: "Time", package: "time", condition: .when(traits: ["Time"])),
             ]
         ),
         .testTarget(
@@ -325,6 +331,7 @@ let package = Package(
                 .product(name: "Form Macros", package: "form"),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Interface Test Support", package: "interface"),
+                .product(name: "Secret", package: "secret"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 6750", package: "ietf-rfc-6750"),
                 .product(name: "IETF RFC 7578", package: "ietf-rfc-7578"),

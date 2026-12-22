@@ -28,9 +28,12 @@ extension HTTP.Router.Shelf {
         #if hasFeature(Embedded)
             return try body(make())
         #else
-            let one = kept.withLock { $0.popLast() } ?? HTTP.Router.Kept(make())
-            defer { kept.withLock { $0.append(one) } }
-            return try body(one.value)
+            return try HTTP.Router.lending(
+                taking: { kept.withLock { $0.popLast() } },
+                returning: { one in kept.withLock { $0.append(one) } },
+                making: make,
+                to: body
+            )
         #endif
     }
 }
