@@ -33,6 +33,16 @@
         }
 
         @Test
+        func `a segment of a form coded type reads back what it prints`() throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/numbers"))
+            try HTTP.Segment.form(Int.self).serialize(3, into: &request)
+            #expect(request.target.reference == "/numbers/3")
+
+            try HTTP.Segment("numbers").parse(&request)
+            #expect(try HTTP.Segment.form(Int.self).parse(&request) == 3)
+        }
+
+        @Test
         func `a segment the coder refuses is a mismatch and is not consumed`() throws {
             var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/3"))
             #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Segment.Form(Self.even).parse(&request) }

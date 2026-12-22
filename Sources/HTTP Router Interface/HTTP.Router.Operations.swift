@@ -19,15 +19,6 @@
         }
     }
 
-    extension HTTP.Router.Operations {
-
-        public static func call(reading request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
-            try HTTP.Router.reading(&request) { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call in
-                try call(strictly: &request)
-            }
-        }
-    }
-
     extension Interface::Interface.Empty: HTTP.Router.Operations
     where Owner: Interface::Interface.Structured, Owner.Call: Copyable {
 

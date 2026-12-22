@@ -43,7 +43,8 @@ extension HTTP.Target.Rest: Parsing, Serializing, Coding {
     public func serialize(_ output: Wrapped, into buffer: inout Buffer) throws(Failure) {
         let text = output.description
         let mark = text.firstIndex(of: "?")
-        let segments = text[..<(mark ?? text.endIndex)].split(separator: "/", omittingEmptySubsequences: false).map(Swift.String.init)
+        let head = if let mark { text[..<mark] } else { Substring(text) }
+        let segments = head.split(separator: "/", omittingEmptySubsequences: false).map(Swift.String.init)
         var query: IETF.RFC.`3986`.URI.Query? = nil
         if let mark {
             do throws(IETF.RFC.`3986`.URI.Query.Error) {
@@ -52,7 +53,7 @@ extension HTTP.Target.Rest: Parsing, Serializing, Coding {
                 throw .unprintable
             }
         }
-        let (path, before) = buffer.target.remaining ?? ([] as IETF.RFC.`3986`.URI.Path, nil)
+        let (path, before) = buffer.target.written
         guard before == nil, !segments.isEmpty else {
             throw .unprintable
         }

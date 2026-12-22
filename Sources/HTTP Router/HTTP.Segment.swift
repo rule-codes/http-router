@@ -57,6 +57,22 @@ extension HTTP.Target {
         }
     }
 
+    var written: (path: IETF.RFC.`3986`.URI.Path, query: IETF.RFC.`3986`.URI.Query?) {
+        if let remaining { remaining } else { ([], nil) }
+    }
+
+    mutating func append(query added: [(Swift.String, Swift.String?)]) throws(HTTP.Router.Error) {
+        let (path, query) = written
+        var parameters: [(Swift.String, Swift.String?)] = []
+        if let query {
+            for parameter in query.parameters {
+                parameters.append((parameter.key, parameter.value))
+            }
+        }
+        parameters += added
+        self = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters))
+    }
+
     func segment() throws(HTTP.Router.Error) -> Swift.String {
         guard let segment = remaining?.path.firstSegment else {
             throw .mismatch
@@ -73,7 +89,7 @@ extension HTTP.Target {
         _ segment: Swift.String,
         allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment
     ) throws(HTTP.Router.Error) {
-        let (path, query) = remaining ?? ([] as IETF.RFC.`3986`.URI.Path, nil)
+        let (path, query) = written
         let encoded = Self.encoded(segment, allowing: allowed)
         self = try .relative(path.segments + [encoded], isAbsolute: true, query: query)
     }

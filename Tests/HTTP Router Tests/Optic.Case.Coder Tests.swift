@@ -43,6 +43,37 @@ extension Shelf: HTTP.Routable {
     }
 }
 
+@Prisms
+@Folds
+@Cases
+enum Atlas: Equatable, Sendable {
+    case three(Swift.Int, Swift.Int, Swift.Int)
+    case four(Swift.Int, Swift.Int, Swift.Int, Swift.Int)
+}
+
+extension Atlas: HTTP.Routable {
+
+    static var router: some HTTP.Router.`Protocol`<Atlas> {
+        Optic.Case.Coder(Atlas.cases.three) {
+            .get
+            HTTP.Segment("three")
+            HTTP.Segment.Value<Swift.Int>()
+            HTTP.Segment.Value<Swift.Int>()
+            HTTP.Segment.Value<Swift.Int>()
+            HTTP.Segment.End()
+        }
+        Optic.Case.Coder(Atlas.cases.four) {
+            .get
+            HTTP.Segment("four")
+            HTTP.Segment.Value<Swift.Int>()
+            HTTP.Segment.Value<Swift.Int>()
+            HTTP.Segment.Value<Swift.Int>()
+            HTTP.Segment.Value<Swift.Int>()
+            HTTP.Segment.End()
+        }
+    }
+}
+
 @Suite
 struct `Optic.Case.Coder Tests` {
 
@@ -76,5 +107,14 @@ struct `Optic.Case.Coder Tests` {
             #expect(try HTTP.route(Shelf.self, request) == .archive, "\(target)")
         }
         #expect(try HTTP.request(Shelf.self, for: .archive).target == HTTP.Target("/archive"))
+    }
+
+    @Test
+    func `a case of three or four values reads back what it prints`() throws {
+        for (route, target) in [(Atlas.three(1, 2, 3), "/three/1/2/3"), (.four(1, 2, 3, 4), "/four/1/2/3/4")] {
+            let request = try HTTP.request(Atlas.self, for: route)
+            #expect(try request.target == HTTP.Target(target), "\(route)")
+            #expect(try HTTP.route(Atlas.self, request) == route, "\(route)")
+        }
     }
 }

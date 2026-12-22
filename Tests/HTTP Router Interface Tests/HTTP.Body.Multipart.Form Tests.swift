@@ -1,6 +1,7 @@
 #if Multipart && Form
     import Byte
     import Form
+    import Form_Macros
     import HTTP
     import HTTP_Router
     import HTTP_Router_Multipart
@@ -28,6 +29,30 @@
             let read = try body.parse(&request)
             #expect(read.0 == ["a@example.com", "b@example.com"])
             #expect(read.1 == "Hi")
+        }
+
+        @Form
+        struct Note: Hashable, Sendable {
+            var subject: String
+        }
+
+        @Test
+        func `a form coded type is a form data body that reads back`() throws {
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/notes"))
+            let body = HTTP.Body.multipart(Note.self)
+
+            try body.serialize(Note(subject: "Hi"), into: &request)
+
+            #expect(try body.parse(&request) == Note(subject: "Hi"))
+        }
+
+        @Test
+        func `a form value is not read without the content type that names its boundary`() throws {
+            var content: [Byte] = []
+            try HTTP.Body.Multipart.Form(Self.message).serialize((["a@example.com"], "Hi"), into: &content)
+
+            #expect(!content.isEmpty)
+            #expect(throws: HTTP.Body.Multipart.Error.boundary) { try HTTP.Body.Multipart.Form(Self.message).parse(&content) }
         }
     }
 #endif

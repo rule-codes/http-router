@@ -14,6 +14,49 @@
     @Suite
     struct `HTTP.Reply Tests` {
 
+        private func status<Arm: Coding>(_ arm: Arm, _ value: borrowing Arm.Output) throws -> HTTP.Status
+        where
+            Arm.Input == HTTP.Router.Response,
+            Arm.Buffer == HTTP.Router.Response,
+            Arm.Failure == HTTP.Router.Error
+        {
+            var response = HTTP.Router.Response.blank
+            try arm.serialize(value, into: &response)
+            return response.status
+        }
+
+        @Test
+        func `each refusal is written with the status it is named for`() throws {
+            #expect(try status(HTTP.forbidden(Refusal.Coder()), .left(.refused)) == .forbidden)
+            #expect(try status(HTTP.notFound(Refusal.Coder()), .left(.refused)) == .notFound)
+            #expect(try status(HTTP.conflict(Refusal.Coder()), .left(.refused)) == .conflict)
+            #expect(try status(HTTP.unprocessableContent(Refusal.Coder()), .left(.refused)) == .unprocessableContent)
+        }
+
+        @Test
+        func `each success is written with the status it is named for`() throws {
+            let word = Swift.String.Coder.Lossless<Word>()
+
+            #expect(try status(HTTP.ok(), .right(())) == .ok)
+            #expect(try status(HTTP.created(), .right(())) == .created)
+            #expect(try status(HTTP.created(word), .right(Word("a"))) == .created)
+            #expect(try status(HTTP.accepted(), .right(())) == .accepted)
+            #expect(try status(HTTP.accepted(word), .right(Word("a"))) == .accepted)
+        }
+
+        @Test
+        func `two refusals of one reason are written by the first and read from either status`() throws {
+            let reply = HTTP.reply {
+                HTTP.notFound(Refusal.Coder())
+                HTTP.conflict(Refusal.Coder())
+            }
+
+            #expect(try status(reply, .left(.refused)) == .notFound)
+            var response = HTTP.Router.Response(status: .conflict)
+            response.content = bytes("refused")
+            #expect(try reply.parse(&response) == .left(.refused))
+        }
+
         @Test
         func `a reply pairs a success with a refusal and round trips both`() throws {
             let reply = HTTP.reply {

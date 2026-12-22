@@ -1,6 +1,7 @@
 import Coder
 import HTTP
 import HTTP_Router
+import IETF_RFC_3986
 import IETF_RFC_9110
 import Parser
 import Serializer
@@ -60,5 +61,15 @@ struct `HTTP.Router.Builder Tests` {
             try HTTP.route(copies[0], HTTP.Router.Request(method: .get, target: try HTTP.Target("/r32")))
         }
         #expect(clock.now - start < .seconds(1))
+    }
+
+    @Test
+    func `a URI in a route is the exact target of that URI`() throws {
+        let uri = try IETF.RFC.`3986`.URI("https://example.com/docs")
+        var request = HTTP.Router.Request.blank
+
+        try Coder.Builder<HTTP.Router.Request, HTTP.Router.Request>.buildExpression(uri).serialize((), into: &request)
+
+        #expect(request.target == .resource(uri))
     }
 }

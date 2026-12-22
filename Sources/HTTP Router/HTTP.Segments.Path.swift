@@ -32,7 +32,7 @@ extension HTTP.Segments.Path: Parsing, Serializing, Coding {
     }
 
     public func serialize(_ output: IETF.RFC.`3986`.URI.Path, into buffer: inout Buffer) throws(Failure) {
-        let (path, query) = buffer.target.remaining ?? ([] as IETF.RFC.`3986`.URI.Path, nil)
+        let (path, query) = buffer.target.written
         buffer.target = try .relative(path.segments + output.segments, isAbsolute: true, query: query)
     }
 }

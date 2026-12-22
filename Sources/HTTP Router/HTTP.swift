@@ -3,7 +3,6 @@ public import Coder
 public import HTTP
 import IETF_RFC_3986
 public import IETF_RFC_9110
-public import Operation
 import Parser
 import Serializer
 
@@ -93,20 +92,6 @@ extension HTTP {
             throw .malformed
         }
         return route
-    }
-
-    public static func route<Index: Operation.Symbol, Body: Coding>(
-        @Coder.Builder<HTTP.Router.Request, HTTP.Router.Request> _ body: () -> Body
-    ) -> Operation.Application<Index>.Coder<Body>
-    where
-        Index.Input: ~Copyable & Escapable,
-        Body.Input == HTTP.Router.Request,
-        Body.Output == Index.Input,
-        Body.Output: ~Copyable & Escapable,
-        Body.Buffer == HTTP.Router.Request,
-        Body.Failure == HTTP.Router.Error
-    {
-        .init(body())
     }
 }
 
