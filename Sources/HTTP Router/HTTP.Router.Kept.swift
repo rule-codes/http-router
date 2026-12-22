@@ -34,8 +34,18 @@ extension HTTP.Router {
             return try body(make())
         #else
             let key = ObjectIdentifier(Kept<Key, Value>.self)
-            let kept = shelf.withLock { $0[key]?.popLast() } as? Kept<Key, Value> ?? Kept(make())
-            defer { shelf.withLock { $0[key, default: []].append(kept) } }
+            let kept =
+                shelf.withLock { shelf in shelf.index(forKey: key).flatMap { shelf.values[$0].popLast() } } as? Kept<Key, Value>
+                ?? Kept(make())
+            defer {
+                shelf.withLock { shelf in
+                    guard let index = shelf.index(forKey: key) else {
+                        shelf[key] = [kept]
+                        return
+                    }
+                    shelf.values[index].append(kept)
+                }
+            }
             return try body(kept.value)
         #endif
     }

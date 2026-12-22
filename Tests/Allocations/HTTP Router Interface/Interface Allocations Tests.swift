@@ -135,6 +135,13 @@
 
         static let sending = HTTP.Sending<Never> { request in await HTTP.answer(request, with: Fixture.bell) }
 
+        static func call<List: HTTP.Router.Operations>(
+            _ list: List.Type,
+            reading request: inout HTTP.Router.Request
+        ) throws(HTTP.Router.Error) -> List.Owner.Call {
+            try List.call(reading: &request)
+        }
+
         static let ring: HTTP.Router.Request = {
             var request = HTTP.Router.Request(method: .post, target: .asterisk)
             do throws(HTTP.Router.Error) {
@@ -260,6 +267,9 @@
                 Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildExpression(HTTP.Target.asterisk))
                 Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildExpression(HTTP.Segment.End()))
             }
+            Self.record("HTTP.Route.Builder.buildExpression(_: Swift.String)", expected: 1) {
+                Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildExpression("a"))
+            }
             Self.record("HTTP.Route.Builder.buildPartialBlock(first:)", expected: 0) {
                 Benchmark.consume(HTTP.Route<Bell.Hush.Input>.Builder.buildPartialBlock(first: HTTP.Segment.End()))
             }
@@ -366,7 +376,7 @@
             Self.record("Interface::Interface.Empty.call(reading:)", expected: 0) {
                 var input = Fixture.ring
                 do {
-                    Benchmark.consume(try Tower.Structure.Operations.call(reading: &input))
+                    Benchmark.consume(try Fixture.call(Tower.Structure.Operations.self, reading: &input))
                 } catch {}
             }
             Self.record("Interface::Interface.Empty.request(for:into:)", expected: 0) {

@@ -93,7 +93,8 @@ extension HTTP.Target {
     }
 
     static func decoded(_ raw: Swift.String) -> Swift.String {
-        Swift.String(decoding: IETF.RFC.`3986`.percentDecode(Array(raw.utf8)), as: UTF8.self)
+        guard raw.utf8.contains(UInt8(ascii: "%")) else { return raw }
+        return Swift.String(decoding: IETF.RFC.`3986`.percentDecode(Array(raw.utf8)), as: UTF8.self)
     }
 
     static func encoded(_ value: Swift.String, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
@@ -101,7 +102,8 @@ extension HTTP.Target {
     }
 
     static func decoded(query raw: Swift.String) -> Swift.String {
-        decoded(Swift.String(decoding: raw.utf8.map { $0 == UInt8(ascii: "+") ? UInt8(ascii: " ") : $0 }, as: UTF8.self))
+        guard raw.utf8.contains(UInt8(ascii: "+")) else { return decoded(raw) }
+        return decoded(Swift.String(decoding: raw.utf8.map { $0 == UInt8(ascii: "+") ? UInt8(ascii: " ") : $0 }, as: UTF8.self))
     }
 
     static func encoded(query value: Swift.String, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {

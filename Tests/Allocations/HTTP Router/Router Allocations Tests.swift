@@ -112,10 +112,17 @@
                 Benchmark.consume(HTTP.Router.Builder<Swift.Void>.buildPartialBlock(first: Ping()))
             }
             Self.record("HTTP.Router.Builder.buildPartialBlock(accumulated:next:)", expected: 0) {
-                Benchmark.consume(HTTP.Router.Builder<Swift.Void>.buildPartialBlock(accumulated: Ping(), next: Ping()))
+                Benchmark.consume(HTTP.Router.Builder<Swift.Void>.buildPartialBlock(accumulated: Coder.Choice.Balanced.Vacant(Ping()), next: Ping()))
             }
             Self.record("HTTP.route(_:)", expected: 0) {
                 Benchmark.consume(HTTP.route { () -> Ping in Ping() } as Operation.Application<Index>.Coder<Ping>)
+            }
+        }
+
+        @Test
+        func `a literal path keeps its parts in one array`() {
+            Self.record("Coder.Builder.buildExpression(_: Swift.String)", expected: 1) {
+                Benchmark.consume(Coder.Builder<HTTP.Router.Request, HTTP.Router.Request>.buildExpression("a"))
             }
         }
 
@@ -355,7 +362,7 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Query.Pairs.parse(_:)", expected: 15) {
+            Self.record("HTTP.Query.Pairs.parse(_:)", expected: 3) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Query.Pairs().parse(&input))

@@ -67,7 +67,7 @@
             Self.record("HTTP.Query.Form.init(_:_:allowing:)", expected: 0) {
                 Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder))
             }
-            Self.record("HTTP.Query.Form.parse(_:)", expected: 9) {
+            Self.record("HTTP.Query.Form.parse(_:)", expected: 5) {
                 var input = Fixture.request
                 do {
                     Benchmark.consume(try HTTP.Query.Form(nil, Fixture.coder).parse(&input))
