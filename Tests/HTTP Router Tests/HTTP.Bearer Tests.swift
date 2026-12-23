@@ -58,7 +58,7 @@
         func `a bearer header matches and round-trips`() throws {
             let bearer = try IETF.RFC.`6750`.Bearer(token: "abc.def")
             let request = try HTTP.request(Keys.self, for: .rotate(bearer))
-            #expect(request.headers[.authorization].map(\.rawValue) == ["Bearer abc.def"])
+            #expect(request.headers[.authorization].map(\.text) == ["Bearer abc.def"])
             #expect(try HTTP.route(Keys.self, request) == .rotate(bearer))
         }
 

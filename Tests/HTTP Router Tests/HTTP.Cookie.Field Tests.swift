@@ -76,7 +76,7 @@
             var request = HTTP.Router.Request(method: .post, target: .asterisk)
             try HTTP.Cookie.Field(.refreshToken, UTF8Text()).serialize("abc", into: &request)
             try HTTP.Cookie.Field(.other, UTF8Text()).serialize("x", into: &request)
-            #expect(request.headers.map(\.value.rawValue) == ["refresh_token=abc; other=x"])
+            #expect(request.headers.map(\.value.text) == ["refresh_token=abc; other=x"])
             #expect(try HTTP.Cookie.Field(.other, UTF8Text()).parse(&request) == "x")
         }
     }

@@ -70,7 +70,7 @@ enum Tokens: Equatable, Sendable {
         @Test
         func `the JSON-quoted JWT cookie matches the recorded wire form`() throws {
             let request = try HTTP.request(Tokens.self, for: .access(Self.jwt))
-            #expect(request.headers.map(\.value.rawValue) == ["access_token=\"\(Self.jwt)\""])
+            #expect(request.headers.map(\.value.text) == ["access_token=\"\(Self.jwt)\""])
             #expect(request.content == nil)
             let recorded = try Self.request("/access", cookie: "access_token=\"\(Self.jwt)\"")
             #expect(try HTTP.route(Tokens.self, recorded) == .access(Self.jwt))

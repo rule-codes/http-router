@@ -37,7 +37,7 @@
             let body = HTTP.Body.Coded(Self.body)
             var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
             try body.serialize(["x"], into: &request)
-            #expect(request.headers[.contentType].map(\.rawValue) == ["application/json"])
+            #expect(request.headers[.contentType].map(\.text) == ["application/json"])
             #expect(try body.parse(&request) == ["x"])
         }
     }

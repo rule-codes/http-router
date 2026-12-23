@@ -16,7 +16,7 @@ struct `HTTP.Body.Octets Tests` {
         try body.serialize(octets, into: &request)
 
         #expect(request.content == octets)
-        #expect(request.headers[.contentType].map(\.rawValue) == ["application/octet-stream"])
+        #expect(request.headers[.contentType].map(\.text) == ["application/octet-stream"])
         #expect(try body.parse(&request) == octets)
         #expect(request.content == nil)
     }

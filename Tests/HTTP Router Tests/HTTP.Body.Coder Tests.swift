@@ -57,7 +57,7 @@ struct `HTTP.Body.Coder Tests` {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
         try HTTP.Body.Coded(UTF8Text()).serialize("héllo", into: &request)
         #expect(request.content == "héllo".utf8.map(Byte.init(bitPattern:)))
-        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.description])
+        #expect(request.headers[.contentType].map(\.text) == [UTF8Text.contentType.description])
         #expect(UTF8Text.contentType.description.contains("charset=utf-8"))
     }
 
@@ -66,7 +66,7 @@ struct `HTTP.Body.Coder Tests` {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
         request.headers.append(try IETF.RFC.`9110`.Field(contentType: .octetStream))
         try HTTP.Body.Coded(UTF8Text()).serialize("x", into: &request)
-        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.description])
+        #expect(request.headers[.contentType].map(\.text) == [UTF8Text.contentType.description])
     }
 
     @Test
@@ -96,7 +96,7 @@ struct `HTTP.Body.Coder Tests` {
             try HTTP.Body.Coded(Refusing()).serialize("refuse", into: &request)
         }
         #expect(request.content == before.content)
-        #expect(request.headers[.contentType].map(\.rawValue) == before.headers[.contentType].map(\.rawValue))
+        #expect(request.headers[.contentType].map(\.text) == before.headers[.contentType].map(\.text))
     }
 }
 

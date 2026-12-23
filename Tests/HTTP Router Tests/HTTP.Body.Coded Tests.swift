@@ -52,7 +52,7 @@ struct `HTTP.Body.Coded Tests` {
     func `a coded body round-trips bytes and content type`() throws {
         let request = try HTTP.request(Notes.self, for: .text("héllo"))
         #expect(request.content == bytes("héllo"))
-        #expect(request.headers[.contentType].map(\.rawValue) == [UTF8Text.contentType.description])
+        #expect(request.headers[.contentType].map(\.text) == [UTF8Text.contentType.description])
         #expect(try HTTP.route(Notes.self, request) == .text("héllo"))
     }
 
@@ -98,7 +98,7 @@ struct `HTTP.Body.Coded Tests` {
         func `a JSON body round-trips bytes and content type`() throws {
             let note = Note(title: "a")
             let request = try HTTP.request(Notes.self, for: .note(note))
-            #expect(request.headers[.contentType].map(\.rawValue) == ["application/json"])
+            #expect(request.headers[.contentType].map(\.text) == ["application/json"])
             #expect(request.content == bytes(#"{"title":"a"}"#))
             #expect(try HTTP.route(Notes.self, request) == .note(note))
         }
