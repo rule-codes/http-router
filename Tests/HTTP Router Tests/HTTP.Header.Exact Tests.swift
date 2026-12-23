@@ -1,3 +1,4 @@
+import Byte
 import Coder
 import HTTP
 import HTTP_Router
@@ -35,5 +36,12 @@ struct `HTTP.Header.Exact Tests` {
         #expect(throws: HTTP.Router.Error.mismatch) { try Self.accept.parse(&absent) }
         var other = try Self.request([HTTP.Field(name: .accept, value: .init(unchecked: "application/json"))])
         #expect(throws: HTTP.Router.Error.mismatch) { try Self.accept.parse(&other) }
+    }
+
+    @Test
+    func `a value of other octets that reads as the same text is a mismatch`() throws {
+        let exact = HTTP.Header.Exact<HTTP.Router.Request>(.accept, .init(unchecked: "\u{FFFD}"))
+        var request = try Self.request([HTTP.Field(name: .accept, value: .init(received: [Byte(bitPattern: 0xFF)]))])
+        #expect(throws: HTTP.Router.Error.mismatch) { try exact.parse(&request) }
     }
 }

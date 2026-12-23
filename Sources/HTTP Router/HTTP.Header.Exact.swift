@@ -33,7 +33,7 @@ extension HTTP.Header.Exact: Parsing, Serializing, Coding {
 
     public borrowing func parse(_ input: inout Input) throws(Failure) {
         let value = self.value
-        guard input.headers[name].contains(where: { $0.text == value.text }) else {
+        guard input.headers[name].contains(value) else {
             throw .mismatch
         }
         input.headers.remove(name)
