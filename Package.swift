@@ -123,7 +123,6 @@ let package = Package(
                 .product(name: "HTTP", package: "http"),
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Map", package: "map"),
-                .product(name: "Operation", package: "operation"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
