@@ -88,7 +88,7 @@
             }
             var whole = drawn.map(Byte.init(bitPattern:))
             whole.append(contentsOf: IETF.RFC.`8439`.AEAD.sealed(plain.map(\.bitPattern), key: key, nonce: nonce).map(Byte.init(bitPattern:)))
-            buffer.append(contentsOf: whole.base64URL.encoded().utf8.map(Byte.init(bitPattern:)))
+            buffer.append(contentsOf: whole.base64URL.encoded(padding: .omitted).utf8.map(Byte.init(bitPattern:)))
         }
     }
 #endif

@@ -37,6 +37,7 @@
             _ = try Self.sealed().encode("member 42", into: &bytes)
             let text = Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
             #expect(!text.contains("member"))
+            #expect(text.count == 50)
             #expect(text.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" })
         }
 
