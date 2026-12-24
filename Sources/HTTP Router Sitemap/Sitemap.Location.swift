@@ -37,7 +37,11 @@
                 } catch {
                     throw .route(.unprintable)
                 }
-                located = base.settingPath(joined).settingQuery(query)
+                do throws(IETF.RFC.`3986`.Error) {
+                    located = try base.settingPath(joined).settingQuery(query)
+                } catch {
+                    throw .route(.unprintable)
+                }
             }
             do throws(Sitemap::Sitemap.Location.Error) {
                 try self.init(located)
