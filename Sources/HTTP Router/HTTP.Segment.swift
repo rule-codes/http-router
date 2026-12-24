@@ -94,6 +94,18 @@ extension HTTP.Target {
         self = try .relative(path.segments + [encoded], isAbsolute: true, query: query)
     }
 
+    mutating func append(
+        contentsOf added: consuming [Swift.String],
+        allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment
+    ) throws(HTTP.Router.Error) {
+        guard !added.isEmpty else { return }
+        let (path, query) = written
+        for index in added.indices where added[index].utf8.contains(where: { !allowed.contains($0) }) {
+            added[index] = Self.encoded(added[index], allowing: allowed)
+        }
+        self = try .relative(path.segments.isEmpty ? added : path.segments + added, isAbsolute: true, query: query)
+    }
+
     static func relative(
         _ segments: [Swift.String],
         isAbsolute: Bool,
@@ -114,7 +126,8 @@ extension HTTP.Target {
     }
 
     static func encoded(_ value: Swift.String, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
-        Swift.String(decoding: IETF.RFC.`3986`.percentEncode(Array(value.utf8), allowing: allowed), as: UTF8.self)
+        guard value.utf8.contains(where: { !allowed.contains($0) }) else { return value }
+        return Swift.String(decoding: IETF.RFC.`3986`.percentEncode(Array(value.utf8), allowing: allowed), as: UTF8.self)
     }
 
     static func decoded(query raw: Swift.String) -> Swift.String {

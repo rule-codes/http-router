@@ -1,5 +1,7 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
+    import Optic
+    import Either
     import Byte
     import Coder
     import HTTP
@@ -90,6 +92,19 @@
         static let fields = [HTTP.Field(name: .init(unchecked: "X-Tag-One"), value: .init(unchecked: "1"))]
 
         static let pairs = [HTTP.Query.Pair("k", "v")]
+    }
+
+    private enum Printing {
+        static let count = HTTP.Query.Field<Int>("n")
+
+        static let heads = HTTP.Router.Heads(Printing.count)
+
+        static let path: IETF.RFC.`3986`.URI.Path = ["a"]
+
+        static let numbers = [1, 2, 3]
+
+        // SAFETY: built once and never mutated; the serialized counted calls only read it.
+        nonisolated(unsafe) static let prism = Optic<Int, Int, Int, Int>.Prism(match: { .right($0) }, embed: { $0 })
     }
 
     extension Allocations {
@@ -480,6 +495,48 @@
                     Benchmark.consume(try HTTP.Content<HTTP.Router.Request, Swift.String.Coder>(Swift.String.Coder()).serialize("a", into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `printing into a blank request`() {
+            Self.record("HTTP.Router.Heads.serialize(_:into:)", expected: 3) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try Printing.heads.serialize(1, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.request(_: Router, for: Router.Output)", expected: 3) {
+                do {
+                    Benchmark.consume(try HTTP.request(Printing.count, for: 1))
+                } catch {}
+            }
+            Self.record("HTTP.Segments.Path.serialize(_:into:)", expected: 1) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Segments.Path().serialize(Printing.path, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Segments.Value.serialize(_:into:)", expected: 1) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Segments.Value<Int>().serialize(Printing.numbers, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `kept routers and cases`() {
+            Self.record("HTTP.Router.Shared.init(_:)", expected: 3) {
+                Benchmark.consume(HTTP.Router.Shared<Swift.Void> { Ping() })
+            }
+            Self.record("Optic.Case.Coder.init(_: Optic::Optic<Source, Source, Focus, Focus>.Prism, content: () -> Content)", expected: 1) {
+                Benchmark.consume(
+                    Optic<Int, Int, Int, Int>.Case.Coder<HTTP.Router.Request, HTTP.Query.Field<Int>>(Printing.prism, content: { Printing.count })
+                )
             }
         }
     }

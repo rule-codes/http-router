@@ -30,11 +30,11 @@
 
         public borrowing func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Value {
             let status = input.status
-            guard let read = values.first(where: { pair in pair.key == status }) else {
-                throw .mismatch
+            for index in values.indices where values[index].key == status {
+                input.content = nil
+                return values[index].value
             }
-            input.content = nil
-            return read.value
+            throw .mismatch
         }
     }
 
@@ -47,11 +47,12 @@
             into buffer: inout HTTP.Router.Response
         ) throws(HTTP.Router.Error) {
             let value = copy output
-            guard let written = values.first(where: { pair in pair.value == value }) else {
-                throw .unprintable
+            for index in values.indices where values[index].value == value {
+                buffer.status = values[index].key
+                buffer.content = nil
+                return
             }
-            buffer.status = written.key
-            buffer.content = nil
+            throw .unprintable
         }
     }
 

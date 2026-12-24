@@ -87,5 +87,16 @@
                 Benchmark.consume(HTTP.Query.form("w", Word.self))
             }
         }
+
+        @Test
+        func `form segments`() {
+            Self.record("HTTP.Segment.Form.serialize(_:into:)", expected: 1) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Segment.Form(Form.Scalar<Swift.String>()).serialize("a", into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
     }
 #endif

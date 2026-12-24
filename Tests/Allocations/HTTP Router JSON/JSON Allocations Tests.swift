@@ -116,5 +116,20 @@
                 Benchmark.consume(buffer)
             }
         }
+
+        @Test
+        func `stated refusals`() {
+            Self.record("HTTP.Reply.Stated.serialize(_:into:)", expected: 4) {
+                var buffer = HTTP.Router.Response(status: .ok)
+                do {
+                    try HTTP.Reply.Stated(
+                        JSON.String(),
+                        reading: { _, _ in Smudge.smudged },
+                        writing: { _ throws(HTTP.Router.Error) in (.badRequest, "a") }
+                    ).serialize(.smudged, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
     }
 #endif

@@ -56,8 +56,6 @@ extension HTTP.Segments: Parsing, Serializing, Coding {
     }
 
     public func serialize(_ output: Void, into buffer: inout Buffer) throws(Failure) {
-        for value in values {
-            try buffer.target.append(value)
-        }
+        try buffer.target.append(contentsOf: values)
     }
 }

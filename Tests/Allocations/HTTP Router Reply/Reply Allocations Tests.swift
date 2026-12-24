@@ -1,5 +1,6 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
+    import IETF_RFC_3986
     import Byte
     import Coder
     import Either
@@ -54,6 +55,18 @@
         static var refusal: Refused { HTTP.badRequest(Reason()) }
 
         static var pair: HTTP.Reply.Pair<Success, Refused, Swift.String, Denied> { HTTP.Reply.Pair(Fixture.success, Fixture.refusal) }
+    }
+
+    private enum Stating {
+        static let status = HTTP.Reply.Statuses<Int>([.ok: 1, .accepted: 2])
+
+        static let optional = HTTP.Reply.Optional(Stating.status)
+
+        // SAFETY: built once and never mutated; the serialized counted calls only read it.
+        nonisolated(unsafe) static let carried = HTTP.Reply.Carried(Stating.status, Stating.status, page: { $0 })
+
+        // SAFETY: built once and never mutated; the serialized counted calls only read it.
+        nonisolated(unsafe) static let redirect = HTTP.Reply.Redirect(to: HTTP.Query.Field<Int>("n"))
     }
 
     extension Allocations {
@@ -208,6 +221,56 @@
                 do {
                     Benchmark.consume(try Fixture.ok.decoded(using: Swift.String.Coder()))
                 } catch {}
+            }
+        }
+
+        @Test
+        func `stated statuses`() {
+            Self.record("HTTP.Reply.Statuses.parse(_:)", expected: 0) {
+                var input = Fixture.empty
+                do {
+                    Benchmark.consume(try Stating.status.parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Reply.Statuses.serialize(_:into:)", expected: 0) {
+                var buffer = Fixture.empty
+                do {
+                    try Stating.status.serialize(2, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Reply.Optional.parse(_:)", expected: 0) {
+                var input = Fixture.empty
+                do {
+                    Benchmark.consume(try Stating.optional.parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Reply.Optional.serialize(_:into:)", expected: 0) {
+                var buffer = Fixture.empty
+                do {
+                    try Stating.optional.serialize(2, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Reply.Carried.parse(_:)", expected: 0) {
+                var input = Fixture.empty
+                do {
+                    Benchmark.consume(try Stating.carried.parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Reply.Carried.serialize(_:into:)", expected: 0) {
+                var buffer = Fixture.empty
+                do {
+                    try Stating.carried.serialize(2, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Reply.Redirect.serialize(_:into:)", expected: 4) {
+                var buffer = Fixture.empty
+                do {
+                    try Stating.redirect.serialize(1, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
             }
         }
     }

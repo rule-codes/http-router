@@ -87,9 +87,7 @@
 
     extension HTTP.Body.Multipart {
 
-        static var boundaries: [String] {
-            ["form-data-boundary"] + (1...16).map { "form-data-boundary-\($0)" }
-        }
+        static let boundaries: [String] = ["form-data-boundary"] + (1...16).map { "form-data-boundary-\($0)" }
     }
 
     extension HTTP.Body {

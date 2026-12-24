@@ -43,8 +43,11 @@ extension HTTP.Segments.Value: Parsing, Serializing, Coding {
 
     public func serialize(_ output: [Wrapped], into buffer: inout Buffer) throws(Failure) {
         guard !output.isEmpty else { throw .unprintable }
+        var segments: [Swift.String] = []
+        segments.reserveCapacity(output.count)
         for value in output {
-            try buffer.target.append(value.description, allowing: allowed)
+            segments.append(value.description)
         }
+        try buffer.target.append(contentsOf: segments, allowing: allowed)
     }
 }
