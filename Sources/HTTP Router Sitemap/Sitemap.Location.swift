@@ -31,7 +31,7 @@
             if !path.isEmpty || query != nil {
                 let joined: IETF.RFC.`3986`.URI.Path
                 do throws(IETF.RFC.`3986`.URI.Path.Error) {
-                    var segments = base.path?.segments ?? []
+                    var segments = base.path.segments
                     if segments.last?.isEmpty == true { segments.removeLast() }
                     joined = try IETF.RFC.`3986`.URI.Path(segments: segments + path.segments, root: .rooted)
                 } catch {

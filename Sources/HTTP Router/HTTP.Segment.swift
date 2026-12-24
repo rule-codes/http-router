@@ -49,7 +49,7 @@ extension HTTP.Target {
             return (path, query)
 
         case .resource(let uri):
-            guard let path = uri.path else { return nil }
+            guard let path else { return nil }
             return (path, uri.query)
 
         case .authority, .asterisk:
