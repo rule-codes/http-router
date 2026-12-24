@@ -48,8 +48,8 @@
 
         public static func functions<Transport: HTTP.Transport>(
             over transport: Transport
-        ) -> (Head.Function, Tail.Functions) {
-            (Head.function(over: transport), Tail.functions(over: transport))
+        ) -> Interface::Interface.Values<Head.Function, Tail.Functions> {
+            .init(Head.function(over: transport), Tail.functions(over: transport))
         }
 
         public static func response(

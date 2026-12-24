@@ -52,8 +52,8 @@
 
         public static func children<Transport: HTTP.Transport>(
             over transport: Transport
-        ) -> (Head.Value, Tail.Children) {
-            (Head.Value(over: transport), Tail.children(over: transport))
+        ) -> Interface::Interface.Values<Head.Value, Tail.Children> {
+            .init(Head.Value(over: transport), Tail.children(over: transport))
         }
 
         public static func response(
