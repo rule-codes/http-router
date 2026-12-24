@@ -11,14 +11,14 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.package(url: "https://github.com/rule-codes/http-router", branch: "main")`
 - `.product(name: "HTTP Router", package: "http-router")`
 - `.product(name: "HTTP Router Reply", package: "http-router")`
-- `.product(name: "HTTP Router JSON", package: "http-router")`
+- `.product(name: "HTTP Router JSON", package: "http-router")`, which needs `traits: ["JSON"]` on the `.package` line
 - `.product(name: "HTTP Router Foundation Integration", package: "http-router")`
-- `.product(name: "HTTP Router Form", package: "http-router")`
-- `.product(name: "HTTP Router Multipart", package: "http-router")`
-- `.product(name: "HTTP Router Interface", package: "http-router")`
-- `.product(name: "HTTP Router Sitemap", package: "http-router")`
-- `.product(name: "HTTP Router Sealed", package: "http-router")`
-- `.product(name: "HTTP Router Dependency", package: "http-router")`
+- `.product(name: "HTTP Router Form", package: "http-router")`, which needs `traits: ["Form"]` on the `.package` line
+- `.product(name: "HTTP Router Multipart", package: "http-router")`, which needs `traits: ["Multipart"]` on the `.package` line
+- `.product(name: "HTTP Router Interface", package: "http-router")`, which needs `traits: ["Interface"]` on the `.package` line
+- `.product(name: "HTTP Router Sitemap", package: "http-router")`, which needs `traits: ["Sitemap"]` on the `.package` line
+- `.product(name: "HTTP Router Sealed", package: "http-router")`, which needs `traits: ["Sealed"]` on the `.package` line
+- `.product(name: "HTTP Router Dependency", package: "http-router")`, which needs `traits: ["Dependency"]` on the `.package` line
 
 ## Products
 
@@ -168,6 +168,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Router.Protocol` (typealias)
 - `HTTP.Router.Request` (typealias)
 - `HTTP.Router.Response` (typealias)
+- `HTTP.Router.Shared` (struct)
+- `HTTP.Router.Shared.Body` (typealias)
+- `HTTP.Router.Shared.Buffer` (typealias)
+- `HTTP.Router.Shared.Failure` (typealias)
+- `HTTP.Router.Shared.Input` (typealias)
+- `HTTP.Router.Shared.Output` (typealias)
 - `HTTP.Segment` (struct)
 - `HTTP.Segment.Body` (typealias)
 - `HTTP.Segment.Buffer` (typealias)
@@ -294,6 +300,24 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Route.Body` (typealias)
 - `HTTP.Route.Buffer` (typealias)
 - `HTTP.Route.Builder` (enum)
+- `HTTP.Route.Builder.Appending` (struct)
+- `HTTP.Route.Builder.Appending.Body` (typealias)
+- `HTTP.Route.Builder.Appending.Buffer` (typealias)
+- `HTTP.Route.Builder.Appending.Failure` (typealias)
+- `HTTP.Route.Builder.Appending.Input` (typealias)
+- `HTTP.Route.Builder.Appending.Output` (typealias)
+- `HTTP.Route.Builder.Following` (struct)
+- `HTTP.Route.Builder.Following.Body` (typealias)
+- `HTTP.Route.Builder.Following.Buffer` (typealias)
+- `HTTP.Route.Builder.Following.Failure` (typealias)
+- `HTTP.Route.Builder.Following.Input` (typealias)
+- `HTTP.Route.Builder.Following.Output` (typealias)
+- `HTTP.Route.Builder.Leading` (struct)
+- `HTTP.Route.Builder.Leading.Body` (typealias)
+- `HTTP.Route.Builder.Leading.Buffer` (typealias)
+- `HTTP.Route.Builder.Leading.Failure` (typealias)
+- `HTTP.Route.Builder.Leading.Input` (typealias)
+- `HTTP.Route.Builder.Leading.Output` (typealias)
 - `HTTP.Route.Failure` (typealias)
 - `HTTP.Route.Input` (typealias)
 - `HTTP.Route.Output` (typealias)
@@ -336,6 +360,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Reply.Refused.Failure` (typealias)
 - `HTTP.Reply.Refused.Input` (typealias)
 - `HTTP.Reply.Refused.Output` (typealias)
+- `HTTP.Reply.Stated` (struct)
+- `HTTP.Reply.Stated.Buffer` (typealias)
+- `HTTP.Reply.Stated.Failure` (typealias)
+- `HTTP.Reply.Stated.Input` (typealias)
+- `HTTP.Reply.Stated.Output` (typealias)
 
 ### HTTP_Router_Multipart
 
@@ -372,6 +401,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Reply.Empty.Failure` (typealias)
 - `HTTP.Reply.Empty.Input` (typealias)
 - `HTTP.Reply.Empty.Output` (typealias)
+- `HTTP.Reply.Optional` (struct)
+- `HTTP.Reply.Optional.Buffer` (typealias)
+- `HTTP.Reply.Optional.Failure` (typealias)
+- `HTTP.Reply.Optional.Input` (typealias)
+- `HTTP.Reply.Optional.Output` (typealias)
 - `HTTP.Reply.Pair` (struct)
 - `HTTP.Reply.Pair.Buffer` (typealias)
 - `HTTP.Reply.Pair.Failure` (typealias)
@@ -392,6 +426,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Reply.Status.Failure` (typealias)
 - `HTTP.Reply.Status.Input` (typealias)
 - `HTTP.Reply.Status.Output` (typealias)
+- `HTTP.Reply.Statuses` (struct)
+- `HTTP.Reply.Statuses.Buffer` (typealias)
+- `HTTP.Reply.Statuses.Failure` (typealias)
+- `HTTP.Reply.Statuses.Input` (typealias)
+- `HTTP.Reply.Statuses.Output` (typealias)
 - `HTTP.Reply.Success` (struct)
 - `HTTP.Reply.Success.Buffer` (typealias)
 - `HTTP.Reply.Success.Failure` (typealias)
