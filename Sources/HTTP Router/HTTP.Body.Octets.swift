@@ -19,6 +19,15 @@ extension HTTP.Body {
         public init(as contentType: HTTP.MediaType) {
             self.contentType = contentType
         }
+
+        public init(type: StaticString, subtype: StaticString) {
+            self.init(
+                as: HTTP.MediaType(
+                    type: .init(__unchecked: (), rawValue: "\(type)"),
+                    subtype: .init(__unchecked: (), rawValue: "\(subtype)")
+                )
+            )
+        }
     }
 }
 

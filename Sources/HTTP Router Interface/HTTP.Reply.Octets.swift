@@ -18,6 +18,15 @@
             public init(_ mediaType: HTTP.MediaType = .octetStream) {
                 self.mediaType = mediaType
             }
+
+            public init(type: StaticString, subtype: StaticString) {
+                self.init(
+                    HTTP.MediaType(
+                        type: .init(__unchecked: (), rawValue: "\(type)"),
+                        subtype: .init(__unchecked: (), rawValue: "\(subtype)")
+                    )
+                )
+            }
         }
     }
 
