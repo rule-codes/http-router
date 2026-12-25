@@ -25,6 +25,10 @@ let package = Package(
             targets: ["HTTP Router JSON"]
         ),
         .library(
+            name: "HTTP Router XML",
+            targets: ["HTTP Router XML"]
+        ),
+        .library(
             name: "HTTP Router Foundation Integration",
             targets: ["HTTP Router Foundation Integration"]
         ),
@@ -55,6 +59,7 @@ let package = Package(
     ],
     traits: [
         .trait(name: "JSON", description: "HTTP Router JSON: JSON bodies through a JSON coder of json, without Foundation"),
+        .trait(name: "XML", description: "HTTP Router XML: XML bodies through an XML coder of xml"),
         .trait(
             name: "Foundation",
             description: "HTTP Router Foundation Integration: Codable JSON bodies through json's Foundation integration"
@@ -114,6 +119,7 @@ let package = Package(
             traits: ["Macros", .trait(name: "Foundation", condition: .when(traits: ["Foundation"]))]
         ),
         .package(url: "https://github.com/rule-codes/form", branch: "main", traits: ["Macros"]),
+        .package(url: "https://github.com/rule-codes/xml", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/sitemap",
             branch: "main",
@@ -209,6 +215,21 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["JSON"])),
                 .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["JSON"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["JSON"])),
+            ]
+        ),
+        .target(
+            name: "HTTP Router XML",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Reply", condition: .when(traits: ["Either"])),
+                .product(name: "Parser", package: "parser", condition: .when(traits: ["XML"])),
+                .product(name: "Serializer", package: "serializer", condition: .when(traits: ["XML"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["XML"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["XML"])),
+                .product(name: "Coder", package: "coder", condition: .when(traits: ["XML"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["XML"])),
+                .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["XML"])),
+                .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
             ]
         ),
         .target(
@@ -329,6 +350,7 @@ let package = Package(
                 .target(name: "HTTP Router Interface"),
                 .target(name: "HTTP Router Form"),
                 .target(name: "HTTP Router JSON"),
+                .target(name: "HTTP Router XML"),
                 .target(name: "HTTP Router Multipart"),
                 .target(name: "HTTP Router Reply"),
                 .target(name: "HTTP Router"),
@@ -350,6 +372,7 @@ let package = Package(
                 .product(name: "JSON", package: "json"),
                 .product(name: "Compiler Test Support", package: "compiler"),
                 .product(name: "JSON Macros", package: "json"),
+                .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
             ],

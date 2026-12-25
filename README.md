@@ -12,6 +12,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "HTTP Router", package: "http-router")`
 - `.product(name: "HTTP Router Reply", package: "http-router")`
 - `.product(name: "HTTP Router JSON", package: "http-router")`, which needs `traits: ["JSON"]` on the `.package` line
+- `.product(name: "HTTP Router XML", package: "http-router")`, which needs `traits: ["XML"]` on the `.package` line
 - `.product(name: "HTTP Router Foundation Integration", package: "http-router")`
 - `.product(name: "HTTP Router Form", package: "http-router")`, which needs `traits: ["Form"]` on the `.package` line
 - `.product(name: "HTTP Router Multipart", package: "http-router")`, which needs `traits: ["Multipart"]` on the `.package` line
@@ -25,6 +26,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP Router` (library)
 - `HTTP Router Reply` (library)
 - `HTTP Router JSON` (library)
+- `HTTP Router XML` (library)
 - `HTTP Router Foundation Integration` (library)
 - `HTTP Router Form` (library)
 - `HTTP Router Multipart` (library)
@@ -36,6 +38,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Traits
 
 - `JSON`
+- `XML`
 - `Foundation`
 - `Either`
 - `Form`
@@ -257,6 +260,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Body.Form.Failure` (typealias)
 - `HTTP.Body.Form.Input` (typealias)
 - `HTTP.Body.Form.Output` (typealias)
+- `HTTP.Body.Marked` (struct)
+- `HTTP.Body.Marked.Body` (typealias)
+- `HTTP.Body.Marked.Buffer` (typealias)
+- `HTTP.Body.Marked.Failure` (typealias)
+- `HTTP.Body.Marked.Input` (typealias)
+- `HTTP.Body.Marked.Output` (typealias)
 - `HTTP.Header.Form` (struct)
 - `HTTP.Header.Form.Body` (typealias)
 - `HTTP.Header.Form.Buffer` (typealias)
@@ -486,3 +495,18 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Sitemap` (enum)
 - `HTTP.Sitemap.Entry` (struct)
 - `HTTP.Sitemap.Error` (enum)
+
+### HTTP_Router_XML
+
+- `HTTP.Body.XML` (struct)
+- `HTTP.Body.XML.Body` (typealias)
+- `HTTP.Body.XML.Buffer` (typealias)
+- `HTTP.Body.XML.Failure` (typealias)
+- `HTTP.Body.XML.Input` (typealias)
+- `HTTP.Body.XML.Output` (typealias)
+- `HTTP.Reply.XML` (struct)
+- `HTTP.Reply.XML.Body` (typealias)
+- `HTTP.Reply.XML.Buffer` (typealias)
+- `HTTP.Reply.XML.Failure` (typealias)
+- `HTTP.Reply.XML.Input` (typealias)
+- `HTTP.Reply.XML.Output` (typealias)
