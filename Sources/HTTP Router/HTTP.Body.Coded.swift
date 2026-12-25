@@ -35,7 +35,7 @@ extension HTTP.Body.Coded: Parsing, Serializing, Coding {
         guard var content = input.content else {
             throw .mismatch
         }
-        var mediaType = Coder.contentType
+        var mediaType = coder.contentType
         if let field = input.headers[.contentType].first {
             let declared: HTTP.MediaType
             do throws(HTTP.MediaType.Error) {

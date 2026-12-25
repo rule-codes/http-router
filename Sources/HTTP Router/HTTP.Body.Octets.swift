@@ -10,7 +10,15 @@ extension HTTP.Body {
 
     public struct Octets: Sendable, Hashable {
 
-        public init() {}
+        public let contentType: HTTP.MediaType
+
+        public init() {
+            self.contentType = Self.contentType
+        }
+
+        public init(as contentType: HTTP.MediaType) {
+            self.contentType = contentType
+        }
     }
 }
 
@@ -37,4 +45,9 @@ extension HTTP.Body.Octets: Parsing, Serializing, Coding, HTTP.Body.Coder.`Proto
     public func serialize(_ output: [Byte], into buffer: inout [Byte]) {
         buffer.append(contentsOf: output)
     }
+}
+
+extension HTTP.Body.Octets {
+
+    public static var tar: Self { .init(as: .tar) }
 }
