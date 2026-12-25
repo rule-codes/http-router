@@ -28,14 +28,14 @@
                 self.purpose = purpose
             }
 
-            init?(values: Values, files: [String: HTTP.Body.Multipart.File]) {
-                guard let file = files["file"] else { return nil }
+            init?(values: Values, files: [String: [HTTP.Body.Multipart.File]]) {
+                guard let file = files["file"]?.first else { return nil }
                 self.init(file: file, purpose: values.purpose)
             }
 
             var values: Values { .init(purpose: purpose) }
 
-            var files: [String: HTTP.Body.Multipart.File] { ["file": file] }
+            var files: [String: [HTTP.Body.Multipart.File]] { ["file": [file]] }
         }
 
         static func bytes(_ text: String) -> [Byte] { text.utf8.map(Byte.init(bitPattern:)) }
@@ -55,6 +55,36 @@
             #expect(content.contains(#"filename="a.png""#))
             #expect(content.contains("Content-Type: application/octet-stream"))
             #expect(try HTTP.Body.multipart(Upload.self).parse(&request) == upload)
+        }
+
+        struct Uploads: HTTP.Body.Multipart.Upload, Hashable {
+
+            var attached: [HTTP.Body.Multipart.File]
+
+            init(attached: [HTTP.Body.Multipart.File]) {
+                self.attached = attached
+            }
+
+            init?(values: Values, files: [String: [HTTP.Body.Multipart.File]]) {
+                self.init(attached: files["attachment"] ?? [])
+            }
+
+            var values: Values { .init(purpose: "mail") }
+
+            var files: [String: [HTTP.Body.Multipart.File]] { ["attachment": attached] }
+        }
+
+        @Test
+        func `several files of one field are written as one part each and read back in order`() throws {
+            let upload = Uploads(attached: [
+                .init(name: "a.txt", content: Self.bytes("first")),
+                .init(name: "b.txt", content: Self.bytes("second")),
+            ])
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
+
+            try HTTP.Body.multipart(Uploads.self).serialize(upload, into: &request)
+
+            #expect(try HTTP.Body.multipart(Uploads.self).parse(&request) == upload)
         }
 
         @Test

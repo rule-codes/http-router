@@ -44,12 +44,14 @@
             } catch {
                 throw .malformed
             }
-            var files: [String: HTTP.Body.Multipart.File] = [:]
+            var files: [String: [HTTP.Body.Multipart.File]] = [:]
             for file in decoded.files {
-                files[file.fieldName] = .init(
-                    name: file.filename.value,
-                    type: file.contentType?.mediaType,
-                    content: file.content.map(Byte.init(bitPattern:))
+                files[file.fieldName, default: []].append(
+                    .init(
+                        name: file.filename.value,
+                        type: file.contentType?.mediaType,
+                        content: file.content.map(Byte.init(bitPattern:))
+                    )
                 )
             }
             guard let value = Value(values: values, files: files) else { throw .malformed }
@@ -70,18 +72,19 @@
                     fields.append(try IETF.RFC.`7578`.Form.Data.Field(name: pair.name, value: pair.value))
                 }
                 let parts = output.files.sorted(by: { $0.key < $1.key })
-                files.reserveCapacity(parts.count)
-                for (field, file) in parts {
-                    var type: IETF.RFC.`2045`.ContentType?
-                    if let declared = file.type { type = try IETF.RFC.`2045`.ContentType(declared) }
-                    files.append(
-                        try IETF.RFC.`7578`.Form.Data.File(
-                            fieldName: field,
-                            filename: try IETF.RFC.`2183`.Filename(file.name),
-                            contentType: type,
-                            content: file.content.map(\.bitPattern)
+                for (field, attached) in parts {
+                    for file in attached {
+                        var type: IETF.RFC.`2045`.ContentType?
+                        if let declared = file.type { type = try IETF.RFC.`2045`.ContentType(declared) }
+                        files.append(
+                            try IETF.RFC.`7578`.Form.Data.File(
+                                fieldName: field,
+                                filename: try IETF.RFC.`2183`.Filename(file.name),
+                                contentType: type,
+                                content: file.content.map(\.bitPattern)
+                            )
                         )
-                    )
+                    }
                 }
             } catch {
                 throw .unprintable

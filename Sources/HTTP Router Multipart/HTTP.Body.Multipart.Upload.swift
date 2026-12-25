@@ -11,9 +11,9 @@
 
             var values: Values { get }
 
-            var files: [String: HTTP.Body.Multipart.File] { get }
+            var files: [String: [HTTP.Body.Multipart.File]] { get }
 
-            init?(values: Values, files: [String: HTTP.Body.Multipart.File])
+            init?(values: Values, files: [String: [HTTP.Body.Multipart.File]])
         }
     }
 #endif
