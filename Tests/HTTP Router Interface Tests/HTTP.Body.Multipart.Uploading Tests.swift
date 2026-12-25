@@ -1,0 +1,69 @@
+#if Multipart && Form
+    import Byte
+    import Form
+    import Form_Macros
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_Multipart
+    import IANA_Media_Types
+    import IETF_RFC_9110
+    import Testing
+
+    @Suite
+    struct `HTTP.Body.Multipart.Uploading Tests` {
+
+        @Form
+        struct Values: Hashable, Sendable {
+            var purpose: String
+        }
+
+        struct Upload: HTTP.Body.Multipart.Upload, Hashable {
+
+            var file: HTTP.Body.Multipart.File
+
+            var purpose: String
+
+            init(file: HTTP.Body.Multipart.File, purpose: String) {
+                self.file = file
+                self.purpose = purpose
+            }
+
+            init?(values: Values, files: [String: HTTP.Body.Multipart.File]) {
+                guard let file = files["file"] else { return nil }
+                self.init(file: file, purpose: values.purpose)
+            }
+
+            var values: Values { .init(purpose: purpose) }
+
+            var files: [String: HTTP.Body.Multipart.File] { ["file": file] }
+        }
+
+        static func bytes(_ text: String) -> [Byte] { text.utf8.map(Byte.init(bitPattern:)) }
+
+        @Test
+        func `an upload is written as a part for each field and file and read back`() throws {
+            let upload = Upload(
+                file: .init(name: "a.png", type: .octetStream, content: [0, 13, 10, 255].map { Byte(bitPattern: $0) }),
+                purpose: "dispute_evidence"
+            )
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
+
+            try HTTP.Body.multipart(Upload.self).serialize(upload, into: &request)
+
+            let content = String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+            #expect(content.contains(#"name="purpose""#))
+            #expect(content.contains(#"filename="a.png""#))
+            #expect(content.contains("Content-Type: application/octet-stream"))
+            #expect(try HTTP.Body.multipart(Upload.self).parse(&request) == upload)
+        }
+
+        @Test
+        func `an upload without its file does not read`() throws {
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
+            request.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "multipart/form-data; boundary=b7")))
+            request.content = Self.bytes("--b7\r\nContent-Disposition: form-data; name=\"purpose\"\r\n\r\nx\r\n--b7--\r\n")
+
+            #expect(throws: HTTP.Router.Error.malformed) { try HTTP.Body.multipart(Upload.self).parse(&request) }
+        }
+    }
+#endif

@@ -1,0 +1,101 @@
+#if Multipart && Form
+    public import Byte
+    import Coder
+    import Form
+    public import HTTP
+    public import HTTP_Router
+    import IANA_Media_Types
+    import IETF_RFC_2045
+    import IETF_RFC_2183
+    import IETF_RFC_7578
+    public import IETF_RFC_9110
+
+    extension HTTP.Body.Multipart {
+
+        public struct Uploading<Value: HTTP.Body.Multipart.Upload>: Sendable {
+
+            public init() {}
+        }
+    }
+
+    extension HTTP.Body.Multipart.Uploading: HTTP.Body.Coder.`Protocol` {
+
+        public typealias Input = [Byte]
+
+        public typealias Output = Value
+
+        public typealias Buffer = [Byte]
+
+        public typealias Failure = HTTP.Body.Multipart.Error
+
+        public typealias Body = Never
+
+        public static var contentType: HTTP.MediaType { .formData }
+
+        public func parse(_ input: inout [Byte]) throws(Failure) -> Value {
+            throw .boundary
+        }
+
+        public func decode(_ input: inout [Byte], as mediaType: HTTP.MediaType) throws(Failure) -> Value {
+            let decoded = try HTTP.Body.Multipart().decode(&input, as: mediaType)
+            let values: Value.Values
+            do throws(Form::Form.Error) {
+                values = try Value.Values.fields.parse(decoded.fields.map { Form::Form.Pair($0.name, $0.value) })
+            } catch {
+                throw .malformed
+            }
+            var files: [String: HTTP.Body.Multipart.File] = [:]
+            for file in decoded.files {
+                files[file.fieldName] = .init(
+                    name: file.filename.value,
+                    type: file.contentType?.mediaType,
+                    content: file.content.map(Byte.init(bitPattern:))
+                )
+            }
+            guard let value = Value(values: values, files: files) else { throw .malformed }
+            return value
+        }
+
+        public func serialize(_ output: Value, into buffer: inout [Byte]) throws(Failure) {
+            _ = try encode(output, into: &buffer)
+        }
+
+        public func encode(_ output: Value, into buffer: inout [Byte]) throws(Failure) -> HTTP.MediaType {
+            var fields: [IETF.RFC.`7578`.Form.Data.Field] = []
+            var files: [IETF.RFC.`7578`.Form.Data.File] = []
+            do {
+                let pairs = try Value.Values.fields.pairs(output.values)
+                fields.reserveCapacity(pairs.count)
+                for pair in pairs {
+                    fields.append(try IETF.RFC.`7578`.Form.Data.Field(name: pair.name, value: pair.value))
+                }
+                let parts = output.files.sorted(by: { $0.key < $1.key })
+                files.reserveCapacity(parts.count)
+                for (field, file) in parts {
+                    var type: IETF.RFC.`2045`.ContentType?
+                    if let declared = file.type { type = try IETF.RFC.`2045`.ContentType(declared) }
+                    files.append(
+                        try IETF.RFC.`7578`.Form.Data.File(
+                            fieldName: field,
+                            filename: try IETF.RFC.`2183`.Filename(file.name),
+                            contentType: type,
+                            content: file.content.map(\.bitPattern)
+                        )
+                    )
+                }
+            } catch {
+                throw .unprintable
+            }
+            return try HTTP.Body.Multipart().encode(.init(fields: fields, files: files), into: &buffer)
+        }
+    }
+
+    extension HTTP.Body {
+
+        public static func multipart<Value: HTTP.Body.Multipart.Upload>(
+            _: Value.Type
+        ) -> HTTP.Body.Coded<HTTP.Body.Multipart.Uploading<Value>> {
+            .init(.init())
+        }
+    }
+#endif
