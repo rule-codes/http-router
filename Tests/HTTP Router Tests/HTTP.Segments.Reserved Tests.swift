@@ -1,0 +1,50 @@
+import Coder
+import HTTP
+import HTTP_Router
+import IETF_RFC_9110
+import Testing
+
+@Suite
+struct `HTTP.Segments.Reserved Tests` {
+
+    static func sent<C: Coding>(_ coder: C, _ value: borrowing C.Output) throws -> HTTP.Router.Request
+    where C.Input == HTTP.Router.Request, C.Buffer == HTTP.Router.Request, C.Failure == HTTP.Router.Error {
+        var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/v1"))
+        try coder.serialize(value, into: &request)
+        return request
+    }
+}
+
+extension `HTTP.Segments.Reserved Tests` {
+
+    @Test
+    func `an ordinary segment encodes a slash`() throws {
+        let request = try Self.sent(HTTP.Segment.Value<String>(), "projects/p")
+
+        #expect("\(request.target)".contains("projects%2Fp"))
+    }
+
+    @Test
+    func `a reserved value keeps its slashes and reads back, before what follows`() throws {
+        let coder = HTTP.Segments.Reserved<String>(following: 1, ending: ":publish")
+        var request = try Self.sent(coder, "projects/p/topics/t")
+
+        #expect("\(request.target)".contains("/v1/projects/p/topics/t:publish"))
+        try HTTP.Segment("subscriptions").serialize((), into: &request)
+        var input = request
+        input.target = try HTTP.Target("/projects/p/topics/t:publish/subscriptions")
+        #expect(try coder.parse(&input) == "projects/p/topics/t")
+    }
+
+    @Test(arguments: ["a b/100%/c", "https://example.com/hook"])
+    func `what may not stand in a path is encoded, and read back`(value: String) throws {
+        let coder = HTTP.Segments.Reserved<String>()
+        var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/v2"))
+        try coder.serialize(value, into: &request)
+        var input = request
+        try HTTP.Segment("v2").parse(&input)
+
+        #expect(!"\(request.target)".contains("%2F"))
+        #expect(try coder.parse(&input) == value)
+    }
+}
