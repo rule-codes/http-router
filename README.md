@@ -47,6 +47,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Multipart`
 - `Interface`
 - `Stream`
+- `AmazonEventStream`
 - `Sitemap`
 - `Sealed`
 - `Dependency`
@@ -56,7 +57,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ## Streamed replies
 
-An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`, or `.named` where the event's name is a member of the part) or as lines of JSON (`.lines`), and what ends it: a word, a part with a given property, or the vendor closing the connection.
+An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`, or `.named` where the event's name is a member of the part) as lines of JSON (`.lines`), or as the messages of an Amazon event stream (`.messages`, with the trait `AmazonEventStream` beside those of the product), and what ends it: a word, a part with a given property, or the vendor closing the connection.
 
 ```swift
 extension Radio.API.Play: HTTP.Streaming {
@@ -75,6 +76,8 @@ for try await beat in try await radio.play(request) { print(beat.note) }
 ```
 
 The call sends the request once, and a refusal throws from the call. While the parts are read, a stream that stops before its end throws `unreachable(HTTP.Reply.Stream.Cut())`, and a part that does not parse throws `unreadable`. An event named `error`, and a part with a member `error`, throws what the failure type makes of it in `interrupted(by:)`: by default its refusal, read as if the reply had status 500. Nothing connects again by itself.
+
+In an Amazon event stream each message is a part: an object with one member, named for the event. `.messages` takes, by event, a `Layout` that says which member is the payload (`.bytes`, `.text` or `.value`) and which members are headers; an event it does not name is its whole payload. `.part("event", ["End"])` names the last event. An `exception` and an `error` message throw `interrupted(by:)` with a reply of status 500 whose header `x-amzn-errortype` holds the name, and a wrong checksum throws `unreadable`. The parts are read as JSON, or as XML where the operation states `static var parts: HTTP.Reply.Stream.Parts<Part> { .markup(Part.markup) }`, with the trait `XML`.
 
 ## Platforms
 
@@ -426,6 +429,9 @@ The call sends the request once, and a refusal throws from the call. While the p
 - `HTTP.Reply.Stream.Cut` (struct)
 - `HTTP.Reply.Stream.End` (enum)
 - `HTTP.Reply.Stream.Framing` (enum)
+- `HTTP.Reply.Stream.Layout` (struct)
+- `HTTP.Reply.Stream.Layout.Payload` (enum)
+- `HTTP.Reply.Stream.Parts` (struct)
 - `HTTP.Stream` (struct)
 - `HTTP.Stream.Iterator` (struct)
 - `HTTP.Streaming` (protocol)

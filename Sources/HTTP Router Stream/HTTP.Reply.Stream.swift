@@ -1,4 +1,7 @@
 #if Stream && Interface && JSON
+    #if AmazonEventStream
+        import Amazon_Event_Stream
+    #endif
     import Byte
     public import HTTP
     import HTTP_Router
@@ -26,18 +29,19 @@
 
     extension HTTP.Reply.Stream {
 
-        var contentType: HTTP.Field.Value { .init(unchecked: framing.isEvents ? "text/event-stream" : "application/x-ndjson") }
+        var contentType: HTTP.Field.Value { .init(unchecked: framing.media) }
 
         func reads(_ headers: HTTP.Message.Headers) -> Bool {
-            guard framing.isEvents, let type = headers[.contentType].last else { return true }
-            return type.text.lowercased().hasPrefix("text/event-stream")
+            guard framing != .lines, let type = headers[.contentType].last else { return true }
+            return type.text.lowercased().hasPrefix(framing.media)
         }
 
-        func response<Part: JSON::JSON.Coded & Sendable, Failure: HTTP.Failure>(
-            writing parts: HTTP.Stream<Part, Failure>
+        func response<Part: Sendable, Failure: HTTP.Failure>(
+            writing stream: HTTP.Stream<Part, Failure>,
+            as parts: Parts<Part>
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
             var content: [UInt8] = []
-            var iterator = parts.makeAsyncIterator()
+            var iterator = stream.makeAsyncIterator()
             while true {
                 let part: Part?
                 do throws(Failure) {
@@ -50,7 +54,7 @@
                     if case .word(let word) = end { content += try frame(word, named: nil) }
                     break
                 }
-                content += try written(part)
+                content += try written(part, as: parts)
             }
             return .init(
                 status: .ok,
@@ -59,10 +63,14 @@
             )
         }
 
-        private func written<Part: JSON::JSON.Coded>(_ part: Part) throws(HTTP.Router.Error) -> [UInt8] {
+        private func written<Part>(_ part: Part, as parts: Parts<Part>) throws(HTTP.Router.Error) -> [UInt8] {
+            #if AmazonEventStream
+                if case .messages(let layouts) = framing { return try Self.bytes(try parts.event(part, layouts)) }
+            #endif
+            guard case .json(_, let write) = parts.form else { throw .unprintable }
             let json: JSON::JSON
             do throws(JSON::JSON.Error) {
-                json = try Part.coder.json(part)
+                json = try write(part)
             } catch {
                 throw .unprintable
             }
@@ -79,10 +87,26 @@
         private func written<Failure: HTTP.Failure>(_ failure: Failure) throws(HTTP.Router.Error) -> [UInt8] {
             var refused = HTTP.Router.Response.blank
             try Failure.refusal.serialize(failure, into: &refused)
+            #if AmazonEventStream
+                if case .messages = framing {
+                    let type = refused.headers[Self.errorType].first?.text ?? "error"
+                    return try Self.bytes(.exception(type, payload: refused.content ?? []))
+                }
+            #endif
             let text = Swift.String(decoding: (refused.content ?? []).map(\.bitPattern), as: UTF8.self)
             guard framing.isEvents || !text.isEmpty else { throw .unprintable }
             return try frame(text, named: "error")
         }
+
+        #if AmazonEventStream
+            private static func bytes(_ event: Amazon.EventStream.Event) throws(HTTP.Router.Error) -> [UInt8] {
+                do throws(Amazon.EventStream.Error) {
+                    return try event.message.bytes().map(\.bitPattern)
+                } catch {
+                    throw .unprintable
+                }
+            }
+        #endif
 
         private func frame(_ text: Swift.String, named name: Swift.String?) throws(HTTP.Router.Error) -> [UInt8] {
             guard framing.isEvents else { return Array(text.utf8) + [0x0A] }

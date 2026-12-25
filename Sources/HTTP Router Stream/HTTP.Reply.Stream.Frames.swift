@@ -1,4 +1,7 @@
 #if Stream && Interface && JSON
+    #if AmazonEventStream
+        import Amazon_Event_Stream
+    #endif
     import Byte
     import HTTP
     import HTTP_Router_Reply
@@ -13,6 +16,10 @@
             case events(WHATWG.HTML.Event.Stream.Parser)
 
             case lines(Stream::Stream.Lines<Swift.String, Never>, rest: [Byte])
+
+            #if AmazonEventStream
+                case messages(Amazon.EventStream.Parser)
+            #endif
         }
     }
 
@@ -23,6 +30,10 @@
                 switch framing {
                 case .events, .named: .events(.init())
                 case .lines: .lines(.init { line in Self.text(line) }, rest: [])
+
+                #if AmazonEventStream
+                    case .messages: .messages(.init())
+                #endif
                 }
         }
 
@@ -40,7 +51,7 @@
                 reading: while start < rest.count {
                     switch lines.decode(rest.span.extracting(start...)) {
                     case .message(.success(let text), let consumed):
-                        frames.append(.init(name: nil, text: text))
+                        frames.append(.text(text, named: nil))
                         start += consumed
 
                     case .skipped(let consumed): start += consumed
@@ -50,6 +61,19 @@
                 rest.removeFirst(start)
                 self = .lines(lines, rest: rest)
                 return frames
+
+            #if AmazonEventStream
+                case .messages(var parser):
+                    parser.append(bytes)
+                    var frames: [HTTP.Reply.Stream.Frame] = []
+                    do throws(Amazon.EventStream.Error) {
+                        while let message = try parser.next() { frames.append(.message(try .init(message))) }
+                    } catch {
+                        frames.append(.broken)
+                    }
+                    self = .messages(parser)
+                    return frames
+            #endif
             }
         }
 
@@ -59,7 +83,17 @@
 
             case .lines(var lines, let rest):
                 guard case .success(let text)? = lines.end(rest.span) else { return [] }
-                return [.init(name: nil, text: text)]
+                return [.text(text, named: nil)]
+
+            #if AmazonEventStream
+                case .messages(let parser):
+                    do throws(Amazon.EventStream.Error) {
+                        try parser.finish()
+                        return []
+                    } catch {
+                        return [.broken]
+                    }
+            #endif
             }
         }
 
@@ -68,7 +102,7 @@
         }
 
         private static func frames(_ events: [WHATWG.HTML.Event.Stream.Event]) -> [HTTP.Reply.Stream.Frame] {
-            events.compactMap { event in event.data.map { .init(name: event.type?.description, text: $0) } }
+            events.compactMap { event in event.data.map { .text($0, named: event.type?.description) } }
         }
     }
 #endif

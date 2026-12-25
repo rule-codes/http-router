@@ -80,6 +80,10 @@ let package = Package(
             name: "Stream",
             description: "HTTP Router Stream: with Interface and JSON, a reply read part by part, from server-sent events or lines of JSON"
         ),
+        .trait(
+            name: "AmazonEventStream",
+            description: "HTTP Router Stream: with Stream, Interface and JSON, also from the messages of amazon-event-stream, with parts in JSON, or in XML with the trait XML"
+        ),
         .trait(name: "Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemap"),
         .trait(
             name: "Sealed",
@@ -92,6 +96,7 @@ let package = Package(
         .trait(name: "Cookie", description: "HTTP.Cookie: a named cookie of a request and a set cookie of a response, through ietf-rfc-6265"),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/amazon-event-stream", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/http", branch: "main"),
         .package(url: "https://github.com/rule-codes/checkpoint", branch: "main"),
@@ -112,6 +117,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4648", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6265", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-8439", branch: "main"),
         .package(url: "https://github.com/rule-codes/random", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-6750", branch: "main"),
@@ -233,8 +239,12 @@ let package = Package(
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP Router Interface"),
                 .target(name: "HTTP Router Reply"),
+                .product(name: "Amazon Event Stream", package: "amazon-event-stream", condition: .when(traits: ["AmazonEventStream"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Stream"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Stream"])),
+                .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["AmazonEventStream"])),
+                .product(name: "IETF RFC 4648", package: "ietf-rfc-4648", condition: .when(traits: ["AmazonEventStream"])),
+                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259", condition: .when(traits: ["AmazonEventStream"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Stream"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Stream"])),
                 .product(name: "Operation", package: "operation", condition: .when(traits: ["Stream"])),
@@ -242,6 +252,7 @@ let package = Package(
                 .product(name: "Stream", package: "stream", condition: .when(traits: ["Stream"])),
                 .product(name: "WHATWG HTML", package: "whatwg-html", condition: .when(traits: ["Stream"])),
                 .product(name: "WHATWG HTML Server Sent Events", package: "whatwg-html", condition: .when(traits: ["Stream"])),
+                .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
             ]
         ),
         .target(
@@ -414,6 +425,7 @@ let package = Package(
                 .target(name: "HTTP Router Multipart"),
                 .target(name: "HTTP Router Reply"),
                 .target(name: "HTTP Router"),
+                .product(name: "Amazon Event Stream", package: "amazon-event-stream", condition: .when(traits: ["AmazonEventStream"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Stream"])),
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Stream"])),
                 .product(name: "Form", package: "form", condition: .when(traits: ["Stream"])),
@@ -423,6 +435,7 @@ let package = Package(
                 .product(name: "Interface", package: "interface", condition: .when(traits: ["Stream"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Stream"])),
                 .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Stream"])),
+                .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
             ]
         ),
         .testTarget(

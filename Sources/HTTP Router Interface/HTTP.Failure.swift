@@ -23,13 +23,19 @@
             static func unreadable(_ error: HTTP.Router.Error) -> Self
 
             static func interrupted(by error: [Byte]) -> Self
+
+            static func interrupted(by error: HTTP.Router.Response) -> Self
         }
     }
 
     extension HTTP.Failure {
 
         public static func interrupted(by error: [Byte]) -> Self {
-            var reply = HTTP.Router.Response(status: .internalServerError, content: error)
+            interrupted(by: HTTP.Router.Response(status: .internalServerError, content: error))
+        }
+
+        public static func interrupted(by error: HTTP.Router.Response) -> Self {
+            var reply = error
             do throws(HTTP.Router.Error) {
                 return try refusal.parse(&reply)
             } catch {

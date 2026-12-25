@@ -1,4 +1,7 @@
 #if Stream && Interface && JSON
+    #if AmazonEventStream
+        import Amazon_Event_Stream
+    #endif
     import Byte
     import HTTP
     import HTTP_Router
@@ -8,9 +11,11 @@
 
     extension HTTP.Reply.Stream {
 
-        struct Reader<Part: JSON::JSON.Coded, Failure: HTTP.Failure> {
+        struct Reader<Part, Failure: HTTP.Failure> {
 
             let stream: HTTP.Reply.Stream
+
+            let parts: Parts<Part>
 
             var frames: Frames
 
@@ -20,8 +25,9 @@
 
             var isEnded = false
 
-            init(_ stream: HTTP.Reply.Stream) {
+            init(_ stream: HTTP.Reply.Stream, _ parts: Parts<Part>) {
                 self.stream = stream
+                self.parts = parts
                 self.frames = Frames(stream.framing)
             }
         }
@@ -32,8 +38,19 @@
         mutating func next(_ pull: () async throws(Failure) -> [Byte]?) async throws(Failure) -> Part? {
             while !isEnded {
                 if let frame = waiting.popFirst() {
-                    if case .word(frame.text) = stream.end { return nil }
-                    return try part(frame)
+                    switch frame {
+                    case .text(let text, let name):
+                        if case .word(text) = stream.end { return nil }
+                        return try part(text, named: name)
+
+                    case .broken: throw isDrained ? Self.cut : .unreadable(.malformed)
+
+                    #if AmazonEventStream
+                        case .message(let event):
+                            guard let part = try part(event) else { continue }
+                            return part
+                    #endif
+                    }
                 }
                 guard !isDrained else {
                     guard stream.end == .closed else { throw Self.cut }
@@ -51,26 +68,47 @@
 
         private static var cut: Failure { .unreachable(HTTP.Reply.Stream.Cut()) }
 
-        private mutating func part(_ frame: HTTP.Reply.Stream.Frame) throws(Failure) -> Part {
-            let isError = stream.framing.isEvents && frame.name == "error"
+        private mutating func part(_ text: Swift.String, named name: Swift.String?) throws(Failure) -> Part {
+            let isError = stream.framing.isEvents && name == "error"
             let data: JSON::JSON
             do throws(JSON::JSON.Error) {
-                data = try .parse(frame.text)
+                data = try .parse(text)
             } catch {
-                if isError { throw .interrupted(by: Self.bytes(frame.text)) }
+                if isError { throw .interrupted(by: Self.bytes(text)) }
                 if isDrained { throw Self.cut }
                 guard stream.framing == .named else { throw .unreadable(.malformed) }
-                data = .string(frame.text)
+                data = .string(text)
             }
-            if isError || !data["error"].isNull { throw .interrupted(by: Self.bytes(frame.text)) }
-            let json = stream.framing == .named ? JSON::JSON.object([("event", .string(frame.name ?? "message")), ("data", data)]) : data
+            if isError || !data["error"].isNull { throw .interrupted(by: Self.bytes(text)) }
+            let json = stream.framing == .named ? JSON::JSON.object([("event", .string(name ?? "message")), ("data", data)]) : data
             if case .part(let property, let values) = stream.end, values.contains(json[property]) { isEnded = true }
+            guard case .json(let read, _) = parts.form else { throw .unreadable(.malformed) }
             do throws(JSON::JSON.Error) {
-                return try Part.coder.parse(json: json)
+                return try read(json)
             } catch {
                 throw .unreadable(.malformed)
             }
         }
+
+        #if AmazonEventStream
+            private mutating func part(_ event: Amazon.EventStream.Event) throws(Failure) -> Part? {
+                guard case .messages(let layouts) = stream.framing else { throw .unreadable(.malformed) }
+                switch event {
+                case .event(Amazon.EventStream.Event.initialResponse, _): return nil
+
+                case .event(let name, let message):
+                    if case .part("event", let names) = stream.end, names.contains(.string(name)) { isEnded = true }
+                    do throws(HTTP.Router.Error) {
+                        return try parts.read(name, message, layouts[name] ?? .init())
+                    } catch {
+                        throw .unreadable(error)
+                    }
+
+                case .exception(let name, let message): throw .interrupted(by: HTTP.Reply.Stream.Parts<Part>.refusal(name, message.payload))
+                case .error(let code, let message): throw .interrupted(by: parts.refusal(code, message: message))
+                }
+            }
+        #endif
 
         private static func bytes(_ text: Swift.String) -> [Byte] { text.utf8.map(Byte.init(bitPattern:)) }
     }

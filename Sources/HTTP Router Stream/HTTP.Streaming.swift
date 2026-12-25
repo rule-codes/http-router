@@ -13,10 +13,17 @@
 
         public protocol Streaming: HTTP.Answered where Output == HTTP.Stream<Part, Failure> {
 
-            associatedtype Part: JSON::JSON.Coded & Sendable
+            associatedtype Part: Sendable
 
             static var stream: HTTP.Reply.Stream { get }
+
+            static var parts: HTTP.Reply.Stream.Parts<Part> { get }
         }
+    }
+
+    extension HTTP.Streaming where Part: JSON::JSON.Coded {
+
+        public static var parts: HTTP.Reply.Stream.Parts<Part> { .json }
     }
 
     extension HTTP.Streaming {
@@ -32,11 +39,11 @@
                 throw .unreachable(error)
             }
             guard response.status.isSuccessful else { throw try await refusal(response) }
-            let stream = stream
+            let (stream, parts) = (stream, parts)
             guard let chunks = response.content, stream.reads(response.headers) else { throw .unreadable(.malformed) }
             return HTTP.Stream {
                 var iterator = chunks.makeAsyncIterator()
-                var reader = HTTP.Reply.Stream.Reader<Part, Failure>(stream)
+                var reader = HTTP.Reply.Stream.Reader<Part, Failure>(stream, parts)
                 return .init { () async throws(Failure) -> Part? in
                     try await reader.next { () async throws(Failure) -> [Byte]? in
                         do {
@@ -61,7 +68,7 @@
                 try Failure.refusal.serialize(error, into: &response)
                 return response
             }
-            return try await stream.response(writing: output)
+            return try await stream.response(writing: output, as: parts)
         }
 
         private static func refusal<Chunks: AsyncSequence>(
