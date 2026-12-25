@@ -73,7 +73,7 @@
             request.headers.append(HTTP.Field(name: .authorization, value: .init(unchecked: "Bearer abc")))
             request.headers.append(HTTP.Field(name: .accept, value: .init(unchecked: "text/plain")))
             request.headers.append(HTTP.Field(name: .cookie, value: .init(unchecked: "token=abc")))
-            request.headers.append(HTTP.Field(name: .init(unchecked: "X-Tag-One"), value: .init(unchecked: "1")))
+            request.headers.append(HTTP.Field(name: Fixture.tag, value: .init(unchecked: "1")))
             request.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "application/octet-stream")))
             request.content = [Byte(bitPattern: 0x61)]
             return request
@@ -87,9 +87,9 @@
 
         static let uri = made { try IETF.RFC.`3986`.URI("https://example.com/a") }
 
-        static let tag = HTTP.Field.Name(unchecked: "X-Tag-One")
+        static let tag = made { try HTTP.Field.Name("X-Tag-One") }
 
-        static let fields = [HTTP.Field(name: .init(unchecked: "X-Tag-One"), value: .init(unchecked: "1"))]
+        static let fields = [HTTP.Field(name: Fixture.tag, value: .init(unchecked: "1"))]
 
         static let pairs = [HTTP.Query.Pair("k", "v")]
     }
