@@ -334,7 +334,7 @@
                     Benchmark.consume(try HTTP.Query.Field<Swift.String>("name").parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Query.Field.serialize(_:into:)", expected: 11) {
+            Self.record("HTTP.Query.Field.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
                     Benchmark.consume(try HTTP.Query.Field<Swift.String>("name").serialize("x", into: &buffer))
@@ -347,7 +347,7 @@
                     Benchmark.consume(try HTTP.Query.Field<Swift.String>.Optional("name").parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Query.Field.Optional.serialize(_:into:)", expected: 11) {
+            Self.record("HTTP.Query.Field.Optional.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
                     Benchmark.consume(try HTTP.Query.Field<Swift.String>.Optional("name").serialize("x", into: &buffer))
@@ -360,7 +360,7 @@
                     Benchmark.consume(try HTTP.Query.Pair("k", "v").parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Query.Pair.serialize(_:into:)", expected: 11) {
+            Self.record("HTTP.Query.Pair.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
                     Benchmark.consume(try HTTP.Query.Pair("k", "v").serialize((), into: &buffer))
@@ -373,7 +373,7 @@
                     Benchmark.consume(try HTTP.Query.Pairs().parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Query.Pairs.serialize(_:into:)", expected: 12) {
+            Self.record("HTTP.Query.Pairs.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
                     Benchmark.consume(try HTTP.Query.Pairs().serialize(Fixture.pairs, into: &buffer))
@@ -500,14 +500,14 @@
 
         @Test
         func `printing into a blank request`() {
-            Self.record("HTTP.Router.Heads.serialize(_:into:)", expected: 3) {
+            Self.record("HTTP.Router.Heads.serialize(_:into:)", expected: 1) {
                 var buffer = HTTP.Router.Request.blank
                 do {
                     try Printing.heads.serialize(1, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.request(_: Router, for: Router.Output)", expected: 3) {
+            Self.record("HTTP.request(_: Router, for: Router.Output)", expected: 1) {
                 do {
                     Benchmark.consume(try HTTP.request(Printing.count, for: 1))
                 } catch {}

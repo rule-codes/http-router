@@ -73,7 +73,7 @@
                     Benchmark.consume(try HTTP.Query.Form(nil, Fixture.coder).parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Query.Form.serialize(_:into:)", expected: 17) {
+            Self.record("HTTP.Query.Form.serialize(_:into:)", expected: 4) {
                 var buffer = HTTP.Router.Request.blank
                 do {
                     Benchmark.consume(try HTTP.Query.Form(nil, Fixture.coder).serialize(Fixture.values, into: &buffer))

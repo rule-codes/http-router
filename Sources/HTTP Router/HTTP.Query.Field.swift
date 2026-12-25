@@ -53,12 +53,7 @@ extension HTTP.Query.Field: Parsing, Serializing, Coding {
 
     public func serialize(_ output: Wrapped, into buffer: inout Buffer) throws(Failure) {
         guard output != self.default else { return }
-        try buffer.target.append(query: [
-            (
-                HTTP.Target.encoded(query: name, allowing: .queryComponent),
-                HTTP.Target.encoded(query: output.description, allowing: .queryComponent)
-            )
-        ])
+        try buffer.target.append(query: CollectionOfOne(HTTP.Query.Pair(name, output.description)))
     }
 }
 

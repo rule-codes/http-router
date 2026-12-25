@@ -55,4 +55,11 @@ struct `HTTP.Query.Pairs Tests` {
         try HTTP.Query.Pair("d", "4").serialize((), into: &request)
         #expect(request.target.reference == "/search?a=1&b=2&c=3&d=4")
     }
+
+    @Test
+    func `each added name and value is encoded, and the held query stays as it is`() throws {
+        var request = try Self.request("/search?a=%31&flag")
+        try HTTP.Query.Pairs().serialize([HTTP.Query.Pair("b&c", "2=3"), HTTP.Query.Pair("d", "")], into: &request)
+        #expect(request.target.reference == "/search?a=%31&flag&b%26c=2%3D3&d=")
+    }
 }

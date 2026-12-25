@@ -61,16 +61,26 @@ extension HTTP.Target {
         if let remaining { remaining } else { ([], nil) }
     }
 
-    mutating func append(query added: [(Swift.String, Swift.String?)]) throws(HTTP.Router.Error) {
+    mutating func append(
+        query added: some Swift.Collection<HTTP.Query.Pair>,
+        allowing allowed: IETF.RFC.`3986`.ByteSet = .queryComponent
+    ) throws(HTTP.Router.Error) {
         let (path, query) = written
-        var parameters: [(Swift.String, Swift.String?)] = []
-        if let query {
-            for parameter in query.parameters {
-                parameters.append((parameter.key, parameter.value))
-            }
+        var text = query?.string ?? ""
+        text.reserveCapacity(added.reduce(text.utf8.count) { $0 + $1.name.utf8.count + $1.value.utf8.count + 2 })
+        for pair in added {
+            if !text.isEmpty { text += "&" }
+            text += Self.encoded(query: pair.name, allowing: .queryComponent)
+            text += "="
+            text += Self.encoded(query: pair.value, allowing: allowed)
         }
-        parameters += added
-        self = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters))
+        let appended: IETF.RFC.`3986`.URI.Query
+        do throws(IETF.RFC.`3986`.URI.Query.Error) {
+            appended = try IETF.RFC.`3986`.URI.Query(text)
+        } catch {
+            throw .unprintable
+        }
+        self = try .relative(path.segments, isAbsolute: path.isAbsolute, query: appended)
     }
 
     func segment() throws(HTTP.Router.Error) -> Swift.String {

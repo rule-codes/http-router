@@ -68,15 +68,6 @@ extension HTTP.Query.Pairs: Parsing, Serializing, Coding {
         guard output.allSatisfy({ takes($0.name) }) else {
             throw .unprintable
         }
-        var added: [(Swift.String, Swift.String?)] = []
-        for pair in output {
-            added.append(
-                (
-                    HTTP.Target.encoded(query: pair.name, allowing: .queryComponent),
-                    HTTP.Target.encoded(query: pair.value, allowing: allowed)
-                )
-            )
-        }
-        try buffer.target.append(query: added)
+        try buffer.target.append(query: output, allowing: allowed)
     }
 }

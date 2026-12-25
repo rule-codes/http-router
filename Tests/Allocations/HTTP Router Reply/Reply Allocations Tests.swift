@@ -265,7 +265,7 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Reply.Redirect.serialize(_:into:)", expected: 4) {
+            Self.record("HTTP.Reply.Redirect.serialize(_:into:)", expected: 2) {
                 var buffer = Fixture.empty
                 do {
                     try Stating.redirect.serialize(1, into: &buffer)
