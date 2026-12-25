@@ -33,4 +33,14 @@ struct `HTTP.Query.Pair Tests` {
             try HTTP.Query.Pair("action", "initializeUpload").parse(&request)
         }
     }
+
+    @Test
+    func `a pair with no value is read from its name alone`() throws {
+        var request = try Self.request("/bucket?tagging&a=1")
+        try HTTP.Query.Pair("tagging", "").parse(&request)
+        #expect(request.target.reference == "/bucket?a=1")
+        #expect(throws: HTTP.Router.Error.mismatch) {
+            try HTTP.Query.Pair("a", "").parse(&request)
+        }
+    }
 }

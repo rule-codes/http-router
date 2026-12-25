@@ -39,7 +39,7 @@ extension HTTP.Query.Pair: Parsing, Serializing, Coding {
             let (path, query) = input.target.remaining,
             let query,
             let index = query.parameters.firstIndex(where: {
-                HTTP.Target.decoded(query: $0.key) == name && $0.value.map { HTTP.Target.decoded(query: $0) } == value
+                HTTP.Target.decoded(query: $0.key) == name && ($0.value.map { HTTP.Target.decoded(query: $0) } ?? "") == value
             })
         else {
             throw .mismatch
