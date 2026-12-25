@@ -9,12 +9,16 @@
 
     extension HTTP.Header {
 
-        public struct Form<Value: HTTP.Header.Record>: Sendable {
+        public struct Form<Message: HTTP.Message.`Protocol`, Value: HTTP.Header.Record>: Sendable {
 
             public init() {}
         }
 
-        public static func record<Value: HTTP.Header.Record>(_: Value.Type) -> HTTP.Header.Form<Value> {
+        public static func record<Value: HTTP.Header.Record>(_: Value.Type) -> HTTP.Header.Form<HTTP.Router.Request, Value> {
+            .init()
+        }
+
+        public static func reply<Value: HTTP.Header.Record>(_: Value.Type) -> HTTP.Header.Form<HTTP.Router.Response, Value> {
             .init()
         }
     }
@@ -36,11 +40,11 @@
 
     extension HTTP.Header.Form: Parsing, Serializing, Coding {
 
-        public typealias Input = HTTP.Router.Request
+        public typealias Input = Message
 
         public typealias Output = Value
 
-        public typealias Buffer = HTTP.Router.Request
+        public typealias Buffer = Message
 
         public typealias Failure = HTTP.Router.Error
 
@@ -59,6 +63,8 @@
                             while item.last == " " || item.last == "\t" { item.removeLast() }
                             pairs.append(Form::Form.Pair(declared, Swift.String(item)))
                         }
+                    } else if let index = pairs.firstIndex(where: { $0.name == declared }) {
+                        pairs[index] = Form::Form.Pair(declared, "\(pairs[index].value), \(field.value.text)")
                     } else {
                         pairs.append(Form::Form.Pair(declared, field.value.text))
                     }

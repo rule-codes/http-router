@@ -34,7 +34,7 @@
         public typealias Failure = HTTP.Router.Error
 
         public borrowing func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Reply.Output? {
-            guard input.status != .noContent else {
+            guard input.status != .noContent, input.status != .resetContent else {
                 input.content = nil
                 return nil
             }
