@@ -4,6 +4,7 @@ public import HTTP
 import IETF_RFC_3986
 public import IETF_RFC_9110
 import Parser
+import Pool_Unbounded
 import Serializer
 
 extension HTTP {
@@ -33,7 +34,8 @@ extension HTTP {
         for route: borrowing Domain.Router.Output
     ) throws(HTTP.Router.Error) -> HTTP.Router.Request
     where Domain.Router.Output: ~Copyable {
-        try HTTP.Router.lending(
+        // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+        try unsafe Pool.Unbounded.unchecked(
             Domain.self,
             { Domain.router },
             to: {
@@ -65,7 +67,8 @@ extension HTTP {
         _ request: HTTP.Router.Request
     ) throws(HTTP.Router.Error) -> Domain.Router.Output
     where Domain.Router.Output: ~Copyable {
-        try HTTP.Router.lending(
+        // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+        try unsafe Pool.Unbounded.unchecked(
             Domain.self,
             { Domain.router },
             to: {

@@ -2,6 +2,7 @@
     public import Operation
     import Serializer
     import Parser
+    import Pool_Unbounded
     public import IETF_RFC_9110
     public import HTTP
     public import HTTP_Router
@@ -59,7 +60,8 @@
             var attempt = request
             let input: Head.Input
             do throws(HTTP.Router.Error) {
-                input = try HTTP.Router.lending(
+                // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+                input = try unsafe Pool.Unbounded.unchecked(
                     Head.self,
                     { Head.route },
                     to: {

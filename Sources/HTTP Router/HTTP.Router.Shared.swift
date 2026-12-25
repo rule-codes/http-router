@@ -1,6 +1,7 @@
 public import Coder
 public import HTTP
 import Parser
+import Pool_Unbounded
 import Serializer
 
 extension HTTP.Router {
@@ -19,14 +20,17 @@ extension HTTP.Router {
             Router.Buffer == HTTP.Router.Request,
             Router.Failure == HTTP.Router.Error
         {
-            let shelf = Shelf(router)
+            // SAFETY: each call of `router` builds a router of its own, which nothing else holds.
+            let shelf = unsafe Pool.Unbounded(unchecked: (), router)
             self.reading = { (input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Route in
-                try shelf.lending { (router: borrowing Router) throws(HTTP.Router.Error) -> Route in
+                // SAFETY: a route, and a request it was printed into, keep no reference to the router that read or printed them.
+                try unsafe shelf.unchecked { (router: borrowing Router) throws(HTTP.Router.Error) -> Route in
                     try router.parse(&input)
                 }
             }
             self.printing = { (route: borrowing Route, buffer: inout HTTP.Router.Request) throws(HTTP.Router.Error) in
-                try shelf.lending { (router: borrowing Router) throws(HTTP.Router.Error) in
+                // SAFETY: a route, and a request it was printed into, keep no reference to the router that read or printed them.
+                try unsafe shelf.unchecked { (router: borrowing Router) throws(HTTP.Router.Error) in
                     try router.serialize(route, into: &buffer)
                 }
             }

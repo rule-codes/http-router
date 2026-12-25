@@ -2,6 +2,7 @@
     public import Operation
     import Serializer
     import Parser
+    import Pool_Unbounded
     public import IETF_RFC_9110
     public import HTTP
     public import HTTP_Router
@@ -40,7 +41,8 @@
         public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
             var attempt = request
             do throws(HTTP.Router.Error) {
-                let input = try HTTP.Router.lending(
+                // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+                let input = try unsafe Pool.Unbounded.unchecked(
                     Head.self,
                     { Head.route },
                     to: {
@@ -65,7 +67,8 @@
             guard let input = Head.input(from: call) else {
                 return try Tail.request(for: call, into: &buffer)
             }
-            try HTTP.Router.lending(
+            // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+            try unsafe Pool.Unbounded.unchecked(
                 Head.self,
                 { Head.route },
                 to: {

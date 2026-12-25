@@ -1,6 +1,7 @@
 public import Coder
 public import HTTP
 public import Parser
+import Pool_Unbounded
 public import Serializer
 
 extension Coding
@@ -15,7 +16,8 @@ where
     public borrowing func parse(_ input: inout Body.Input) throws(Body.Failure) -> Body.Output {
         guard MemoryLayout<Self>.size == 0 else { return try body.parse(&input) }
         let router = copy self
-        return try HTTP.Router.lending(
+        // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+        return try unsafe Pool.Unbounded.unchecked(
             Self.self,
             { router.body },
             to: { (body: borrowing Body) throws(Body.Failure) -> Body.Output in
@@ -27,7 +29,8 @@ where
     public borrowing func serialize(_ output: borrowing Body.Output, into buffer: inout Body.Buffer) throws(Body.Failure) {
         guard MemoryLayout<Self>.size == 0 else { return try body.serialize(output, into: &buffer) }
         let router = copy self
-        try HTTP.Router.lending(
+        // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+        try unsafe Pool.Unbounded.unchecked(
             Self.self,
             { router.body },
             to: { (body: borrowing Body) throws(Body.Failure) in
