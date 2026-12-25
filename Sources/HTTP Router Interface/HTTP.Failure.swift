@@ -1,4 +1,5 @@
 #if Interface
+    public import Byte
     public import IETF_RFC_9110
     public import Coder
     public import HTTP
@@ -20,6 +21,20 @@
             static func unreachable(_ error: any Swift.Error) -> Self
 
             static func unreadable(_ error: HTTP.Router.Error) -> Self
+
+            static func interrupted(by error: [Byte]) -> Self
+        }
+    }
+
+    extension HTTP.Failure {
+
+        public static func interrupted(by error: [Byte]) -> Self {
+            var reply = HTTP.Router.Response(status: .internalServerError, content: error)
+            do throws(HTTP.Router.Error) {
+                return try refusal.parse(&reply)
+            } catch {
+                return .unreadable(error)
+            }
         }
     }
 #endif

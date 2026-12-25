@@ -45,6 +45,10 @@ let package = Package(
             targets: ["HTTP Router Interface"]
         ),
         .library(
+            name: "HTTP Router Stream",
+            targets: ["HTTP Router Stream"]
+        ),
+        .library(
             name: "HTTP Router Sitemap",
             targets: ["HTTP Router Sitemap"]
         ),
@@ -71,6 +75,10 @@ let package = Package(
             name: "Interface",
             description: "HTTP Router Interface: an interface's router, client and answer from its operations' typed routes",
             enabledTraits: ["Either"]
+        ),
+        .trait(
+            name: "Stream",
+            description: "HTTP Router Stream: with Interface and JSON, a reply read part by part, from server-sent events or lines of JSON"
         ),
         .trait(name: "Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemap"),
         .trait(
@@ -119,6 +127,8 @@ let package = Package(
             traits: ["Macros", .trait(name: "Foundation", condition: .when(traits: ["Foundation"]))]
         ),
         .package(url: "https://github.com/rule-codes/form", branch: "main", traits: ["Macros"]),
+        .package(url: "https://github.com/rule-codes/stream", branch: "main"),
+        .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
         .package(url: "https://github.com/rule-codes/xml", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/sitemap",
@@ -215,6 +225,23 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["JSON"])),
                 .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["JSON"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["JSON"])),
+            ]
+        ),
+        .target(
+            name: "HTTP Router Stream",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Interface"),
+                .target(name: "HTTP Router Reply"),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Stream"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Stream"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Stream"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Stream"])),
+                .product(name: "Operation", package: "operation", condition: .when(traits: ["Stream"])),
+                .product(name: "Parser", package: "parser", condition: .when(traits: ["Stream"])),
+                .product(name: "Stream", package: "stream", condition: .when(traits: ["Stream"])),
+                .product(name: "WHATWG HTML", package: "whatwg-html", condition: .when(traits: ["Stream"])),
+                .product(name: "WHATWG HTML Server Sent Events", package: "whatwg-html", condition: .when(traits: ["Stream"])),
             ]
         ),
         .target(
@@ -377,6 +404,26 @@ let package = Package(
                 .product(name: "Serializer", package: "serializer"),
             ],
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "HTTP Router Stream Tests",
+            dependencies: [
+                .target(name: "HTTP Router Stream"),
+                .target(name: "HTTP Router Interface"),
+                .target(name: "HTTP Router JSON"),
+                .target(name: "HTTP Router Multipart"),
+                .target(name: "HTTP Router Reply"),
+                .target(name: "HTTP Router"),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["Stream"])),
+                .product(name: "Coder", package: "coder", condition: .when(traits: ["Stream"])),
+                .product(name: "Form", package: "form", condition: .when(traits: ["Stream"])),
+                .product(name: "Form Macros", package: "form", condition: .when(traits: ["Stream"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Stream"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Stream"])),
+                .product(name: "Interface", package: "interface", condition: .when(traits: ["Stream"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Stream"])),
+                .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Stream"])),
+            ]
         ),
         .testTarget(
             name: "HTTP Router Sitemap Tests",

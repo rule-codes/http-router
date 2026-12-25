@@ -1,0 +1,225 @@
+#if Stream && Interface && JSON && Multipart && Form
+    import Byte
+    import Coder
+    import HTTP
+    import HTTP_Router
+    import HTTP_Router_Interface
+    import HTTP_Router_Multipart
+    import HTTP_Router_Reply
+    import HTTP_Router_Stream
+    import IETF_RFC_9110
+    import JSON
+    import Testing
+
+    @Suite struct `HTTP.Streaming Tests` {}
+
+    extension `HTTP.Streaming Tests` {
+
+        struct Lost: Swift.Error {}
+
+        actor Log {
+            var requests: [HTTP.Router.Request] = []
+
+            func add(_ request: HTTP.Router.Request) { requests.append(request) }
+        }
+
+        struct Wire: HTTP.Transport {
+            var status = HTTP.Status.ok
+            var type = "text/event-stream"
+            var chunks: [[Byte]] = []
+            var isLost = false
+            let log = Log()
+
+            func send(_ request: HTTP.Router.Request) async throws(Lost) -> HTTP.Router.Response {
+                await log.add(request)
+                return .init(status: status, content: Array(chunks.joined()))
+            }
+
+            func stream(_ request: HTTP.Router.Request) async throws(Lost) -> HTTP.Message.Response<AsyncThrowingStream<[Byte], any Swift.Error>> {
+                await log.add(request)
+                let (chunks, isLost) = (chunks, isLost)
+                return .init(
+                    status: status,
+                    headers: [HTTP.Field(name: .contentType, value: .init(unchecked: type))],
+                    content: AsyncThrowingStream { continuation in
+                        for chunk in chunks { continuation.yield(chunk) }
+                        continuation.finish(throwing: isLost ? Lost() : nil)
+                    }
+                )
+            }
+        }
+
+        static func bytes(_ text: String) -> [Byte] { text.utf8.map(Byte.init(bitPattern:)) }
+
+        static func text(_ content: [Byte]?) -> String { String(decoding: (content ?? []).map(\.bitPattern), as: UTF8.self) }
+
+        static func read<Part>(_ stream: HTTP.Stream<Part, Radio.Failure>) async -> (parts: [Part], failure: Radio.Failure?) {
+            var parts: [Part] = []
+            var iterator = stream.makeAsyncIterator()
+            do throws(Radio.Failure) {
+                while let part = try await iterator.next() { parts.append(part) }
+                return (parts, nil)
+            } catch {
+                return (parts, error)
+            }
+        }
+
+        static func play(_ chunks: [String], isLost: Bool = false) async throws -> (parts: [Radio.Beat], failure: Radio.Failure?) {
+            await read(try await Radio.API(over: Wire(chunks: chunks.map(bytes), isLost: isLost)).playStream(.init(tune: "a")))
+        }
+
+        static func pull(_ chunks: [String]) async throws -> (parts: [Radio.Beat], failure: Radio.Failure?) {
+            let wire = Wire(type: "application/x-ndjson", chunks: chunks.map(bytes))
+            return await read(try await Radio.API(over: wire).pull(.init(tune: "a")))
+        }
+    }
+
+    extension `HTTP.Streaming Tests` {
+
+        @Test
+        func `events are parts until the word that ends them, however the bytes are cut`() async throws {
+            let text = ": hello\r\n\r\ndata: {\"note\":\"é\"}\n\nid: 1\ndata: {\"note\":\ndata: \"b\"}\n\ndata: [DONE]\n\ndata: {\"note\":\"late\"}\n\n"
+            for chunks in [[Self.bytes(text)], Self.bytes(text).map { [$0] }] {
+                let read = await Self.read(try await Radio.API(over: Wire(chunks: chunks)).playStream(.init(tune: "a")))
+                #expect(read.parts.map(\.note) == ["é", "b"])
+                #expect(read.failure == nil)
+            }
+        }
+
+        @Test
+        func `lines are parts until the one that says it is the last, with or without a line break after it`() async throws {
+            let whole = try await Self.pull(["{\"note\":\"a\"}\n{\"no", "te\":\"b\"}\r\n\n", "{\"note\":\"c\",\"done\":true}"])
+            #expect(whole.parts.map(\.note) == ["a", "b", "c"])
+            #expect(whole.failure == nil)
+            let more = try await Self.pull(["{\"note\":\"c\",\"done\":true}\n{\"note\":\"late\"}\n"])
+            #expect(more.parts.map(\.note) == ["c"])
+        }
+
+        @Test(arguments: [["data: {\"note\":\"a\"}\n\n"], ["data: {\"note\":\"a\"}\n\ndata: {\"no"], ["data: {\"note\":\"a\"}\n\ndata: [DO"]])
+        func `events that stop before their end are cut`(chunks: [String]) async throws {
+            let read = try await Self.play(chunks)
+            #expect(read.parts.map(\.note) == ["a"])
+            #expect(read.failure == .cut)
+        }
+
+        @Test(arguments: [["{\"note\":\"a\"}\n"], ["{\"note\":\"a\"}\n{\"note\":"]])
+        func `lines that stop before their end are cut`(chunks: [String]) async throws {
+            let read = try await Self.pull(chunks)
+            #expect(read.parts.map(\.note) == ["a"])
+            #expect(read.failure == .cut)
+        }
+
+        @Test
+        func `a stream without a stated end ends where the vendor closes it, and is cut within a part`() async throws {
+            let part = Self.bytes("data: {\"note\":\"a\"}\n\n")
+            let closed = await Self.read(try await Radio.API(over: Wire(chunks: [part])).listen())
+            #expect(closed.parts.map(\.note) == ["a"])
+            #expect(closed.failure == nil)
+            let cut = await Self.read(try await Radio.API(over: Wire(chunks: [part, Self.bytes("data: {\"note\"")])).listen())
+            #expect(cut.failure == .cut)
+        }
+
+        @Test
+        func `a lost connection throws, once`() async throws {
+            let read = try await Self.play(["data: {\"note\":\"a\"}\n\n"], isLost: true)
+            #expect(read.parts.count == 1)
+            #expect(read.failure == .offline)
+            var iterator = try await Radio.API(over: Wire(isLost: true)).listen().makeAsyncIterator()
+            await #expect(throws: Radio.Failure.offline) { try await iterator.next() }
+            #expect(try await iterator.next() == nil)
+        }
+
+        @Test
+        func `an error in the stream is the vendor's refusal`() async throws {
+            let named = try await Self.play(["data: {\"note\":\"a\"}\n\nevent: error\ndata: busy\n\n"])
+            #expect(named.parts.count == 1)
+            #expect(named.failure == .refused(500, "busy"))
+            let held = try await Self.play(["data: {\"error\":\"busy\"}\n\n"])
+            #expect(held.failure == .refused(500, #"{"error":"busy"}"#))
+            let line = try await Self.pull(["{\"error\":\"busy\"}\n"])
+            #expect(line.failure == .refused(500, #"{"error":"busy"}"#))
+        }
+
+        @Test
+        func `a part that does not parse throws`() async throws {
+            #expect(try await Self.play(["data: {\"other\":1}\n\n"]).failure == .garbled)
+            #expect(try await Self.play(["data: nonsense\n\ndata: [DONE]\n\n"]).failure == .garbled)
+            #expect(try await Self.pull(["nonsense\n"]).failure == .garbled)
+        }
+
+        @Test
+        func `a named event is a part with its name`() async throws {
+            let wire = Wire(chunks: [Self.bytes("event: beat\ndata: {\"note\":\"a\"}\n\nevent: done\ndata: {\"note\":\"b\"}\n\n")])
+            let read = await Self.read(try await Radio.API(over: wire).bars())
+            #expect(read.parts == [.init(event: "beat", data: .init(note: "a")), .init(event: "done", data: .init(note: "b"))])
+            #expect(read.failure == nil)
+        }
+
+        @Test
+        func `a refused request throws from the call, with the whole body`() async throws {
+            let wire = Wire(status: HTTP.Status(429), type: "application/json", chunks: ["slow ", "down"].map(Self.bytes))
+            await #expect(throws: Radio.Failure.refused(429, "slow down")) {
+                _ = try await Radio.API(over: wire).playStream(.init(tune: "a"))
+            }
+        }
+
+        @Test
+        func `a reply that is no event stream throws from the call`() async throws {
+            let wire = Wire(type: "application/json", chunks: [Self.bytes("{}")])
+            await #expect(throws: Radio.Failure.garbled) { _ = try await Radio.API(over: wire).playStream(.init(tune: "a")) }
+        }
+
+        @Test
+        func `the request is sent once and says whether it streams`() async throws {
+            let wire = Wire(chunks: [Self.bytes("data: [DONE]\n\n")])
+            let stream = try await Radio.API(over: wire).playStream(.init(tune: "a"))
+            _ = await Self.read(stream)
+            _ = await Self.read(stream)
+            let sent = await wire.log.requests
+            #expect(sent.map { Self.text($0.content) } == [#"{"tune":"a","stream":true}"#])
+            #expect(sent.first?.headers[.accept].first?.text == "text/event-stream")
+            let whole = Wire(chunks: [Self.bytes("{\"note\":\"a\"}")])
+            #expect(try await Radio.API(over: whole).play(.init(tune: "a")) == .init(note: "a"))
+            #expect(await whole.log.requests.map { Self.text($0.content) } == [#"{"tune":"a","stream":false}"#])
+        }
+
+        @Test
+        func `both forms of one address are told apart`() throws {
+            let calls: [Radio.API.Call] = [.playStream(.init(tune: "a")), .play(.init(tune: "a"))]
+            for call in calls { #expect(try Radio.API.router.call(for: try Radio.API.router.request(for: call)) == call) }
+        }
+
+        @Test
+        func `an answer is written as the client reads it`() async throws {
+            let beats = [Radio.Beat(note: "a\nb"), .init(note: "c", done: true)]
+            let radio = Radio.API(
+                playStream: { _ throws(Radio.Failure) in HTTP.Stream(beats) },
+                play: { _ throws(Radio.Failure) in beats[0] },
+                pull: { _ throws(Radio.Failure) in HTTP.Stream(beats) },
+                listen: { _ throws(Radio.Failure) in
+                    HTTP.Stream { .init { () async throws(Radio.Failure) -> Radio.Beat? in throw .refused(500, "busy") } }
+                },
+                bars: { _ throws(Radio.Failure) in HTTP.Stream([.init(event: "done", data: beats[0])]) }
+            )
+            let client = Radio.API(sending: { (request: HTTP.Router.Request) async throws(Lost) in await HTTP.answer(request, with: radio) })
+            #expect(await Self.read(try await client.playStream(.init(tune: "a"))).parts == beats)
+            #expect(await Self.read(try await client.pull(.init(tune: "a"))).parts == beats)
+            #expect(await Self.read(try await client.bars()).parts.map(\.event) == ["done"])
+            #expect(await Self.read(try await client.listen()).failure == .refused(500, "busy"))
+        }
+
+        @Test
+        func `an upload carries the switch as a field and does not give it back`() throws {
+            let body = HTTP.Body.multipart(Upload.self, marking: "stream", as: "true")
+            var request = HTTP.Router.Request.blank
+            try body.serialize(.init(title: "x"), into: &request)
+            let sent = Self.text(request.content)
+            #expect(sent.contains("name=\"stream\"") && sent.contains("\r\n\r\ntrue\r\n"))
+            var other = request
+            #expect(try body.parse(&request) == .init(title: "x"))
+            #expect(throws: HTTP.Router.Error.self) {
+                try HTTP.Body.multipart(Upload.self, marking: "stream", as: "false").parse(&other)
+            }
+        }
+    }
+#endif

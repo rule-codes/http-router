@@ -17,6 +17,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "HTTP Router Form", package: "http-router")`, which needs `traits: ["Form"]` on the `.package` line
 - `.product(name: "HTTP Router Multipart", package: "http-router")`, which needs `traits: ["Multipart"]` on the `.package` line
 - `.product(name: "HTTP Router Interface", package: "http-router")`, which needs `traits: ["Interface"]` on the `.package` line
+- `.product(name: "HTTP Router Stream", package: "http-router")`, which needs `traits: ["Stream", "Interface", "JSON"]` on the `.package` line
 - `.product(name: "HTTP Router Sitemap", package: "http-router")`, which needs `traits: ["Sitemap"]` on the `.package` line
 - `.product(name: "HTTP Router Sealed", package: "http-router")`, which needs `traits: ["Sealed"]` on the `.package` line
 - `.product(name: "HTTP Router Dependency", package: "http-router")`, which needs `traits: ["Dependency"]` on the `.package` line
@@ -31,6 +32,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP Router Form` (library)
 - `HTTP Router Multipart` (library)
 - `HTTP Router Interface` (library)
+- `HTTP Router Stream` (library), a reply read part by part
 - `HTTP Router Sitemap` (library)
 - `HTTP Router Sealed` (library)
 - `HTTP Router Dependency` (library)
@@ -44,12 +46,35 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Form`
 - `Multipart`
 - `Interface`
+- `Stream`
 - `Sitemap`
 - `Sealed`
 - `Dependency`
 - `Bearer`
 - `Time`
 - `Cookie`
+
+## Streamed replies
+
+An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`, or `.named` where the event's name is a member of the part) or as lines of JSON (`.lines`), and what ends it: a word, a part with a given property, or the vendor closing the connection.
+
+```swift
+extension Radio.API.Play: HTTP.Streaming {
+    typealias Part = Radio.Beat
+
+    static var route: HTTP.Route<Input> {
+        .post
+        "play"
+        HTTP.Body.json(Radio.Request.self, marking: "stream", as: true)
+    }
+
+    static var stream: HTTP.Reply.Stream { .init(.events, end: .word("[DONE]")) }
+}
+
+for try await beat in try await radio.play(request) { print(beat.note) }
+```
+
+The call sends the request once, and a refusal throws from the call. While the parts are read, a stream that stops before its end throws `unreachable(HTTP.Reply.Stream.Cut())`, and a part that does not parse throws `unreadable`. An event named `error`, and a part with a member `error`, throws what the failure type makes of it in `interrupted(by:)`: by default its refusal, read as if the reply had status 500. Nothing connects again by itself.
 
 ## Platforms
 
@@ -371,6 +396,12 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Body.JSON.Failure` (typealias)
 - `HTTP.Body.JSON.Input` (typealias)
 - `HTTP.Body.JSON.Output` (typealias)
+- `HTTP.Body.JSON.Marked` (struct)
+- `HTTP.Body.JSON.Marked.Body` (typealias)
+- `HTTP.Body.JSON.Marked.Buffer` (typealias)
+- `HTTP.Body.JSON.Marked.Failure` (typealias)
+- `HTTP.Body.JSON.Marked.Input` (typealias)
+- `HTTP.Body.JSON.Marked.Output` (typealias)
 - `HTTP.Reply.JSON` (struct)
 - `HTTP.Reply.JSON.Body` (typealias)
 - `HTTP.Reply.JSON.Buffer` (typealias)
@@ -388,6 +419,16 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP.Reply.Stated.Failure` (typealias)
 - `HTTP.Reply.Stated.Input` (typealias)
 - `HTTP.Reply.Stated.Output` (typealias)
+
+### HTTP_Router_Stream
+
+- `HTTP.Reply.Stream` (struct)
+- `HTTP.Reply.Stream.Cut` (struct)
+- `HTTP.Reply.Stream.End` (enum)
+- `HTTP.Reply.Stream.Framing` (enum)
+- `HTTP.Stream` (struct)
+- `HTTP.Stream.Iterator` (struct)
+- `HTTP.Streaming` (protocol)
 
 ### HTTP_Router_Multipart
 

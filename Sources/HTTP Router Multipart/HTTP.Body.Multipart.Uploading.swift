@@ -1,7 +1,7 @@
 #if Multipart && Form
     public import Byte
     import Coder
-    import Form
+    public import Form
     public import HTTP
     public import HTTP_Router
     import IANA_Media_Types
@@ -14,7 +14,11 @@
 
         public struct Uploading<Value: HTTP.Body.Multipart.Upload>: Sendable {
 
-            public init() {}
+            public let mark: Form::Form.Pair?
+
+            public init(marking mark: Form::Form.Pair? = nil) {
+                self.mark = mark
+            }
         }
     }
 
@@ -38,9 +42,14 @@
 
         public func decode(_ input: inout [Byte], as mediaType: HTTP.MediaType) throws(Failure) -> Value {
             let decoded = try HTTP.Body.Multipart().decode(&input, as: mediaType)
+            var pairs = decoded.fields.map { Form::Form.Pair($0.name, $0.value) }
+            if let mark {
+                guard pairs.allSatisfy({ $0.name != mark.name || $0.value == mark.value }) else { throw .malformed }
+                pairs.removeAll { $0.name == mark.name }
+            }
             let values: Value.Values
             do throws(Form::Form.Error) {
-                values = try Value.Values.fields.parse(decoded.fields.map { Form::Form.Pair($0.name, $0.value) })
+                values = try Value.Values.fields.parse(pairs)
             } catch {
                 throw .malformed
             }
@@ -66,7 +75,8 @@
             var fields: [IETF.RFC.`7578`.Form.Data.Field] = []
             var files: [IETF.RFC.`7578`.Form.Data.File] = []
             do {
-                let pairs = try Value.Values.fields.pairs(output.values)
+                var pairs = try Value.Values.fields.pairs(output.values)
+                if let mark { pairs.append(mark) }
                 fields.reserveCapacity(pairs.count)
                 for pair in pairs {
                     fields.append(try IETF.RFC.`7578`.Form.Data.Field(name: pair.name, value: pair.value))
@@ -99,6 +109,14 @@
             _: Value.Type
         ) -> HTTP.Body.Coded<HTTP.Body.Multipart.Uploading<Value>> {
             .init(.init())
+        }
+
+        public static func multipart<Value: HTTP.Body.Multipart.Upload>(
+            _: Value.Type,
+            marking name: String,
+            as value: String
+        ) -> HTTP.Body.Coded<HTTP.Body.Multipart.Uploading<Value>> {
+            .init(.init(marking: .init(name, value)))
         }
     }
 #endif
