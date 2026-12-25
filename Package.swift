@@ -108,7 +108,11 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-2046", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2183", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-7578", branch: "main"),
-        .package(url: "https://github.com/rule-codes/json", branch: "main", traits: ["Macros"]),
+        .package(
+            url: "https://github.com/rule-codes/json",
+            branch: "main",
+            traits: ["Macros", .trait(name: "Foundation", condition: .when(traits: ["Foundation"]))]
+        ),
         .package(url: "https://github.com/rule-codes/form", branch: "main", traits: ["Macros"]),
         .package(
             url: "https://github.com/rule-codes/sitemap",
