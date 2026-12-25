@@ -62,6 +62,14 @@
         }
 
         @Test
+        func `a body that does not fit a shorter path leaves the request to the longer one`() throws {
+            let revise = Shop.Desk.Call.revise(id: "o1", Shop.Note(giftNote: "for you"))
+            let request = try Shop.Desk.router.request(for: revise)
+
+            #expect(throws: HTTP.Router.Error.mismatch) { try Shop.Desk.Open.route.call(for: request) }
+        }
+
+        @Test
         func `a string is a fixed path and a key path is the segment of that parameter`() throws {
             let input = Shop.Ledger.Line.Input(account: "a1", number: 7)
             let request = try Shop.Ledger.Line.route.request(for: input)

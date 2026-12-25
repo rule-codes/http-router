@@ -35,7 +35,13 @@
         typealias Body = Never
 
         borrowing func parse(_ input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Value {
-            let parameters = try parts.parse(&input)
+            let parameters: Value.Parameters
+            do throws(HTTP.Router.Error) {
+                parameters = try parts.parse(&input)
+            } catch {
+                try HTTP.Segment.End().parse(&input)
+                throw error
+            }
             try HTTP.Segment.End().parse(&input)
             return Value(parameters: parameters)
         }
