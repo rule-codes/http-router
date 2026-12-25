@@ -83,9 +83,9 @@
         }
 
         @Test
-        func `a missing required field is a mismatch`() throws {
+        func `a missing required field is refused by its name`() throws {
             var request = try request([("Upstash-Retries", "2")])
-            #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Header.record(Publish.self).parse(&request) }
+            #expect(throws: HTTP.Router.Error.refused(.init(.header("Upstash-Cron"), expected: "Publish", reason: "missing"))) { try HTTP.Header.record(Publish.self).parse(&request) }
         }
 
         @Test(arguments: ["Forward-Trace", ""])

@@ -34,8 +34,11 @@ extension HTTP.Segment.Value: Parsing, Serializing, Coding {
 
     public borrowing func parse(_ input: inout Input) throws(Failure) -> Wrapped {
         let segment = try input.target.segment()
-        guard segment.hasSuffix(ending), let value = Wrapped(Swift.String(segment.dropLast(ending.count))) else {
+        guard segment.hasSuffix(ending) else {
             throw .mismatch
+        }
+        guard let value = Wrapped(Swift.String(segment.dropLast(ending.count))) else {
+            throw .refused(.path(of: input, expected: "\(Wrapped.self)"))
         }
         try input.target.drop()
         return value

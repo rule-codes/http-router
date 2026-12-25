@@ -80,8 +80,8 @@ struct `HTTP.Segment Tests` {
     }
 
     @Test
-    func `an unparseable parameter is a mismatch`() {
-        #expect(throws: HTTP.Router.Error.mismatch) {
+    func `an unparseable parameter is refused at its path part`() {
+        #expect(throws: HTTP.Router.Error.refused(.init(.path(2), expected: "Limit"))) {
             try HTTP.route(Items.self, try Self.request(.get, "/items/forty-two"))
         }
     }
@@ -144,8 +144,8 @@ struct `HTTP.Query.Field Tests` {
     }
 
     @Test
-    func `an unparseable query value is a mismatch`() {
-        #expect(throws: HTTP.Router.Error.mismatch) {
+    func `an unparseable query value is refused by its name`() {
+        #expect(throws: HTTP.Router.Error.refused(.init(.query("size"), expected: "Limit"))) {
             try HTTP.route(Pages.self, `HTTP.Segment Tests`.request(.get, "/pages?size=big"))
         }
     }

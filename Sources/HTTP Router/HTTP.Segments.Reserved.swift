@@ -40,8 +40,11 @@ extension HTTP.Segments.Reserved: Parsing, Serializing, Coding {
             if index > 0 { text += "/" }
             text += HTTP.Target.decoded(segment)
         }
-        guard text.hasSuffix(ending), let value = Wrapped(Swift.String(text.dropLast(ending.count))) else {
+        guard text.hasSuffix(ending) else {
             throw .mismatch
+        }
+        guard let value = Wrapped(Swift.String(text.dropLast(ending.count))) else {
+            throw .refused(.path(of: input, expected: "\(Wrapped.self)"))
         }
         input.target = try .relative(Array(path.segments.dropFirst(count)), isAbsolute: path.isAbsolute, query: query)
         return value

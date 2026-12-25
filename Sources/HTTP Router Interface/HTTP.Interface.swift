@@ -42,10 +42,42 @@
             to request: HTTP.Router.Request,
             with implementation: Self
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            if let response = try await Structure.Operations.response(to: request, with: implementation) {
-                return response
+            do throws(HTTP.Router.Error) {
+                return try await responded(to: request, with: implementation)
+            } catch {
+                guard case .refused = error else {
+                    throw error
+                }
+                return nil
             }
-            return try await Structure.Members.response(to: request, in: implementation)
+        }
+
+        package static func responded(
+            to request: HTTP.Router.Request,
+            with implementation: Self
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            var first = HTTP.Router.Error.mismatch
+            do throws(HTTP.Router.Error) {
+                if let response = try await Structure.Operations.response(to: request, with: implementation) {
+                    return response
+                }
+            } catch {
+                guard error.isAbsent else {
+                    throw error
+                }
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                if let response = try await Structure.Members.response(to: request, in: implementation) {
+                    return response
+                }
+            } catch {
+                throw error.after(first)
+            }
+            guard first == .mismatch else {
+                throw first
+            }
+            return nil
         }
 
         public static func response(

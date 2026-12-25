@@ -33,8 +33,12 @@ extension HTTP.Segments.Value: Parsing, Serializing, Coding {
         guard let (path, query) = input.target.remaining, !path.segments.isEmpty else { throw .mismatch }
         var values: [Wrapped] = []
         values.reserveCapacity(path.segments.count)
-        for segment in path.segments {
-            guard let value = Wrapped(HTTP.Target.decoded(segment)) else { throw .mismatch }
+        for (index, segment) in path.segments.enumerated() {
+            guard let value = Wrapped(HTTP.Target.decoded(segment)) else {
+                var rest = input
+                rest.target = try .relative(Array(path.segments.dropFirst(index)), isAbsolute: path.isAbsolute, query: query)
+                throw .refused(.path(of: rest, expected: "\(Wrapped.self)"))
+            }
             values.append(value)
         }
         input.target = try .relative([], isAbsolute: path.isAbsolute, query: query)

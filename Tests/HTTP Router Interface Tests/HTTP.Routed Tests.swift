@@ -40,5 +40,13 @@
             #expect(request.method == .get)
             #expect(try Loose.Bell.Ring.route.call(for: request) == input)
         }
+
+        @Test
+        func `a generated route says which path part does not fit`() throws {
+            let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/v1/ledger/accounts/a/lines/x"))
+            #expect(throws: HTTP.Router.Error.refused(.init(.path(6), expected: "Int"))) {
+                try Shop.Ledger.Line.route.call(for: request)
+            }
+        }
     }
 #endif

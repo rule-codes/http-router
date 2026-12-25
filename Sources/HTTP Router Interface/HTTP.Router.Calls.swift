@@ -41,16 +41,22 @@
 
         package static func parse(strictly input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
             var attempt = input
+            let first: HTTP.Router.Error
             do throws(HTTP.Router.Error) {
                 let call = try Owner.Structure.Operations.call(strictly: &attempt)
                 input = attempt
                 return call
             } catch {
-                guard error == .mismatch else {
+                guard error.isAbsent else {
                     throw error
                 }
+                first = error
             }
-            return try Owner.Structure.Members.call(strictly: &input)
+            do throws(HTTP.Router.Error) {
+                return try Owner.Structure.Members.call(strictly: &input)
+            } catch {
+                throw error.after(first)
+            }
         }
 
         public borrowing func serialize(

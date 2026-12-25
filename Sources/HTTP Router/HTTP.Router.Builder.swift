@@ -37,15 +37,10 @@ extension HTTP.Router.Builder where Output: ~Copyable {
         .init(next, count.higher)
     }
 
-    public static func buildFinalResult<Count: Coder.Choice.Balanced.`Protocol`>(
+    public static func buildFinalResult<Count: HTTP.Router.Trying>(
         _ count: Count
-    ) -> Count.Folded
-    where
-        Count.Folded.Input == HTTP.Router.Request,
-        Count.Folded.Output == Output,
-        Count.Folded.Buffer == HTTP.Router.Request,
-        Count.Folded.Failure == HTTP.Router.Error
-    {
-        count.folded(absent: .mismatch)
+    ) -> HTTP.Router.Routes<Count>
+    where Count.Folded.Output == Output {
+        .init(count)
     }
 }

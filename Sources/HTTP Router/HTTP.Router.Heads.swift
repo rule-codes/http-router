@@ -58,18 +58,25 @@ extension HTTP.Router {
         with read: (inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Output
     ) throws(HTTP.Router.Error) -> Output {
         var attempt = request
+        let first: HTTP.Router.Error
         do throws(HTTP.Router.Error) {
             let output = try read(&attempt)
             request = attempt
             return output
         } catch {
-            guard error == .mismatch, request.method == .head else {
+            guard error.isAbsent, request.method == .head else {
                 throw error
             }
+            first = error
         }
         var fallback = request
         fallback.method = .get
-        let output = try read(&fallback)
+        let output: Output
+        do throws(HTTP.Router.Error) {
+            output = try read(&fallback)
+        } catch {
+            throw error.after(first)
+        }
         fallback.method = .head
         request = fallback
         return output

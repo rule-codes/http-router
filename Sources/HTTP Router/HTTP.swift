@@ -88,8 +88,13 @@ extension HTTP {
         Router.Failure == HTTP.Router.Error
     {
         var input = request
-        let route = try HTTP.Router.reading(&input) { (input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Router.Output in
-            try router.parse(&input)
+        let route: Router.Output
+        do throws(HTTP.Router.Error) {
+            route = try HTTP.Router.reading(&input) { (input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Router.Output in
+                try router.parse(&input)
+            }
+        } catch {
+            throw error.placed(in: request)
         }
         guard input.content == nil, input.target.remaining?.path.isEmpty ?? true else {
             throw .malformed

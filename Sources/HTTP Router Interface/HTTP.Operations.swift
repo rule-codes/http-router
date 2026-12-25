@@ -70,10 +70,21 @@
                     }
                 )
             } catch {
-                guard error == .mismatch else {
+                guard error.isAbsent else {
                     throw error
                 }
-                return try await Tail.response(to: request, with: owner)
+                let first = error.placed(in: request)
+                do throws(HTTP.Router.Error) {
+                    if let response = try await Tail.response(to: request, with: owner) {
+                        return response
+                    }
+                } catch {
+                    throw error.after(first)
+                }
+                guard first == .mismatch else {
+                    throw first
+                }
+                return nil
             }
             return try await Head.response(to: input, with: owner)
         }

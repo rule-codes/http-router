@@ -357,6 +357,16 @@
         }
 
         @Test(.timeLimit(.minutes(1)))
+        func `the answer to a value that does not fit says where, and a response leaves it to another`() async throws {
+            let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/orders?limit=many"))
+
+            let answer = await HTTP.answer(request, with: Shop.API.holding([]))
+            #expect(answer.status == .badRequest)
+            #expect(answer.content == bytes("query limit: expected Int (invalid value)"))
+            #expect(try await Shop.API.response(to: request, with: Shop.API.holding([])) == nil)
+        }
+
+        @Test(.timeLimit(.minutes(1)))
         func `a call sent through the answer equals the implementation called directly`() async {
             let shop = Shop.API.holding([pen, ink])
             let orders = Interface.Path<Shop.API, Shop.API>.root.appending(Shop.API.Structure.orders.self)

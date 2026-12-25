@@ -43,7 +43,7 @@ extension HTTP.Query.Field: Parsing, Serializing, Coding {
             return value
         }
         guard let raw = query.parameters[index].value, let value = Wrapped(HTTP.Target.decoded(query: raw)) else {
-            throw .mismatch
+            throw .refused(.init(.query(name), expected: "\(Wrapped.self)"))
         }
         var rest = query.parameters.map { ($0.key, $0.value) }
         rest.remove(at: index)

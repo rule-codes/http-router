@@ -29,7 +29,7 @@ extension HTTP.Segments.Address: Parsing, Serializing, Coding {
         guard let (path, query) = input.target.remaining, !path.segments.isEmpty else { throw .mismatch }
         var text = path.segments.joined(separator: "/")
         if let query { text += "?" + query.rawValue }
-        guard let value = Wrapped(text) else { throw .mismatch }
+        guard let value = Wrapped(text) else { throw .refused(.path(of: input, expected: "\(Wrapped.self)")) }
         input.target = try .relative([], isAbsolute: path.isAbsolute, query: nil)
         return value
     }

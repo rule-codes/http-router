@@ -82,7 +82,8 @@
                 var node = try Form::Form.Node(pairs)
                 values = try Value.Values.fields.parse(&node)
             } catch {
-                throw .mismatch
+                guard Message.self == HTTP.Router.Request.self else { throw .mismatch }
+                throw .refused(error.refusal(.header(error.name(within: nil)), expected: "\(Value.self)"))
             }
             for name in taken {
                 input.headers.remove(name)

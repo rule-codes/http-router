@@ -39,6 +39,9 @@
             do throws(HTTP.Router.Error) {
                 parameters = try parts.parse(&input)
             } catch {
+                if case .refused(let refusal) = error, case .path = refusal.place {
+                    throw error
+                }
                 try HTTP.Segment.End().parse(&input)
                 throw error
             }

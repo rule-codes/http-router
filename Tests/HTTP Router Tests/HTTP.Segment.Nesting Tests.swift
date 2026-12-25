@@ -163,9 +163,9 @@ struct `HTTP.Query.Field.Optional Tests` {
     }
 
     @Test
-    func `an unparseable present value is a mismatch`() throws {
+    func `an unparseable present value is refused by its name`() throws {
         var bad = try Self.request("/x?b=seven")
-        #expect(throws: HTTP.Router.Error.mismatch) {
+        #expect(throws: HTTP.Router.Error.refused(.init(.query("b"), expected: "Limit"))) {
             try HTTP.Query.Field<Limit>.Optional("b").parse(&bad)
         }
     }

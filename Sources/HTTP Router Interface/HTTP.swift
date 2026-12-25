@@ -1,4 +1,5 @@
 #if Interface
+    public import Byte
     import Operation
     public import HTTP
     public import HTTP_Router
@@ -11,7 +12,7 @@
             with implementation: Owner
         ) async -> HTTP.Router.Response {
             do throws(HTTP.Router.Error) {
-                return try await Owner.response(to: request, with: implementation) ?? .init(status: .notFound)
+                return try await Owner.responded(to: request, with: implementation) ?? .init(status: .notFound)
             } catch {
                 return HTTP.response(failing: error)
             }
@@ -21,6 +22,16 @@
             switch error {
             case .mismatch:
                 return .init(status: .notFound)
+
+            case .refused(let refusal):
+                var response = HTTP.Router.Response(status: .badRequest)
+                do throws(IETF.RFC.`9110`.Field.Error) {
+                    response.headers.append(HTTP.Field(name: .contentType, value: try HTTP.Field.Value("text/plain; charset=utf-8")))
+                } catch {
+                    return response
+                }
+                response.content = refusal.description.utf8.map(Byte.init(bitPattern:))
+                return response
 
             case .malformed:
                 return .init(status: .badRequest)
@@ -32,7 +43,6 @@
     }
 
     #if Bearer
-        public import Byte
         public import Coder
         import HTTP_Router_Reply
         public import IETF_RFC_6750
@@ -143,6 +153,7 @@
                 Refusal.Buffer == HTTP.Router.Response,
                 Refusal.Failure == HTTP.Router.Error
             {
+                let original = request
                 var request = request
                 let bearer: IETF.RFC.`6750`.Bearer?
                 do throws(HTTP.Router.Error) {
@@ -154,7 +165,7 @@
                 do throws(HTTP.Router.Error) {
                     call = try Owner.router.parse(&request)
                 } catch {
-                    return HTTP.response(failing: error)
+                    return HTTP.response(failing: error.placed(in: original))
                 }
                 let identity: Identity
                 do throws(Refusal.Output) {

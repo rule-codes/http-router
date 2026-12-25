@@ -29,8 +29,12 @@ extension HTTP.Header.Field: Parsing, Serializing, Coding {
     public typealias Body = Never
 
     public borrowing func parse(_ input: inout Input) throws(Failure) -> Wrapped {
-        guard let raw = input.headers[name].first, let value = Wrapped(raw.text) else {
+        guard let raw = input.headers[name].first else {
             throw .mismatch
+        }
+        guard let value = Wrapped(raw.text) else {
+            guard Message.self == HTTP.Router.Request.self else { throw .mismatch }
+            throw .refused(.init(.header(name.description), expected: "\(Wrapped.self)"))
         }
         input.headers.remove(name)
         return value

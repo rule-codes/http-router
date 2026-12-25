@@ -60,10 +60,28 @@
             to request: HTTP.Router.Request,
             in parent: Head.Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            if let response = try await Head.Value.response(to: request, with: Head.value.get(parent)) {
-                return response
+            var first = HTTP.Router.Error.mismatch
+            do throws(HTTP.Router.Error) {
+                if let response = try await Head.Value.responded(to: request, with: Head.value.get(parent)) {
+                    return response
+                }
+            } catch {
+                guard error.isAbsent else {
+                    throw error
+                }
+                first = error
             }
-            return try await Tail.response(to: request, in: parent)
+            do throws(HTTP.Router.Error) {
+                if let response = try await Tail.response(to: request, in: parent) {
+                    return response
+                }
+            } catch {
+                throw error.after(first)
+            }
+            guard first == .mismatch else {
+                throw first
+            }
+            return nil
         }
 
         public static func response(

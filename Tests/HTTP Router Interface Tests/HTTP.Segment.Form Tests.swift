@@ -43,9 +43,9 @@
         }
 
         @Test
-        func `a segment the coder refuses is a mismatch and is not consumed`() throws {
+        func `a segment the coder refuses is refused with what was expected and not consumed`() throws {
             var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/3"))
-            #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Segment.Form(Self.even).parse(&request) }
+            #expect(throws: HTTP.Router.Error.refused(.init(.path(1), expected: "even", reason: "invalid value"))) { try HTTP.Segment.Form(Self.even).parse(&request) }
             #expect(try HTTP.Segment.Value<Int>().parse(&request) == 3)
         }
     }
