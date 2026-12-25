@@ -18,10 +18,13 @@ struct `HTTP.Segments.Reserved Tests` {
 extension `HTTP.Segments.Reserved Tests` {
 
     @Test
-    func `an ordinary segment encodes a slash`() throws {
+    func `an ordinary segment encodes a slash, and reads it back`() throws {
         let request = try Self.sent(HTTP.Segment.Value<String>(), "projects/p")
+        var input = request
+        try HTTP.Segment("v1").parse(&input)
 
         #expect("\(request.target)".contains("projects%2Fp"))
+        #expect(try HTTP.Segment.Value<String>().parse(&input) == "projects/p")
     }
 
     @Test
