@@ -13,8 +13,25 @@
 
             public let coder: Value
 
+            public let contentType: HTTP.MediaType
+
             public init(_ coder: Value) {
+                self.init(coder, as: Self.contentType)
+            }
+
+            public init(_ coder: Value, as contentType: HTTP.MediaType) {
                 self.coder = coder
+                self.contentType = contentType
+            }
+
+            public init(_ coder: Value, type: StaticString, subtype: StaticString) {
+                self.init(
+                    coder,
+                    as: HTTP.MediaType(
+                        type: .init(__unchecked: (), rawValue: "\(type)"),
+                        subtype: .init(__unchecked: (), rawValue: "\(subtype)")
+                    )
+                )
             }
         }
     }
@@ -56,6 +73,14 @@
             _: Value.Type
         ) -> HTTP.Body.Coded<HTTP.Body.JSON<Value.Codec>> {
             .init(.init(Value.coder))
+        }
+
+        public static func json<Value: JSON::JSON.Coded>(
+            _: Value.Type,
+            type: StaticString,
+            subtype: StaticString
+        ) -> HTTP.Body.Coded<HTTP.Body.JSON<Value.Codec>> {
+            .init(.init(Value.coder, type: type, subtype: subtype))
         }
     }
 #endif

@@ -40,5 +40,18 @@
             #expect(request.headers[.contentType].map(\.text) == ["application/json"])
             #expect(try body.parse(&request) == ["x"])
         }
+
+        @Test
+        func `a body of a media type of its own is sent as that type and refuses another`() throws {
+            let body = HTTP.Body.Coded(HTTP.Body.JSON(JSON.String(), type: "application", subtype: "x-amz-json-1.0"))
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
+            try body.serialize("x", into: &request)
+            #expect(request.headers[.contentType].map(\.text) == ["application/x-amz-json-1.0"])
+            var plain = request
+            #expect(try body.parse(&request) == "x")
+            plain.headers.remove(.contentType)
+            plain.headers.append(try HTTP.Field(contentType: .json))
+            #expect(throws: HTTP.Router.Error.mismatch) { try body.parse(&plain) }
+        }
     }
 #endif
