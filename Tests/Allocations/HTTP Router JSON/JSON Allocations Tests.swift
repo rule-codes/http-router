@@ -92,6 +92,15 @@
             Self.record("HTTP.Body.json(_:)", expected: 0) {
                 Benchmark.consume(HTTP.Body.json(Color.self))
             }
+            Self.record("HTTP.Body.json(_:type:subtype:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.json(Color.self, type: "application", subtype: "example+json"))
+            }
+            Self.record("HTTP.Body.json(_:marking:as:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.json(Color.self, marking: "kind", as: true))
+            }
+            Self.record("HTTP.Body.json(_:type:subtype:marking:as:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.json(Color.self, type: "application", subtype: "example+json", marking: "kind", as: true))
+            }
         }
 
         @Test

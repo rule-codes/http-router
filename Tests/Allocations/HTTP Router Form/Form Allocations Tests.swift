@@ -60,6 +60,16 @@
             Self.record("HTTP.Body.form(_:)", expected: 0) {
                 Benchmark.consume(HTTP.Body.form(Word.self))
             }
+            Self.record("HTTP.Body.form(_:in:marks:)", expected: 0) {
+                Benchmark.consume(HTTP.Body.form(Word.self, marks: Fixture.values))
+            }
+            Self.record("HTTP.Body.Marked.serialize(_:into:)", expected: 10) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Body.Marked(Fixture.coder, marks: Fixture.values).serialize(Fixture.values, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
         }
 
         @Test
@@ -90,6 +100,9 @@
 
         @Test
         func `form segments`() {
+            Self.record("HTTP.Segment.form(_:allowing:)", expected: 0) {
+                Benchmark.consume(HTTP.Segment.form(Word.self))
+            }
             Self.record("HTTP.Segment.Form.serialize(_:into:)", expected: 1) {
                 var buffer = HTTP.Router.Request.blank
                 do {

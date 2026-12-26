@@ -414,6 +414,24 @@
         }
 
         @Test
+        func `a printed reply owns its content type and header fields`() {
+            Self.record("HTTP.Reply.Octets.serialize(_:into:)", expected: 2) {
+                var buffer = HTTP.Router.Response.blank
+                do {
+                    try HTTP.Reply.Octets().serialize([], into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Reply.Text.serialize(_:into:)", expected: 2) {
+                var buffer = HTTP.Router.Response.blank
+                do {
+                    try HTTP.Reply.Text().serialize("a", into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
         func `replies`() {
             Self.record("HTTP.Reply.Ignored.init()", expected: 0) {
                 Benchmark.consume(HTTP.Reply.Ignored())
@@ -520,7 +538,7 @@
                     Benchmark.consume(try await Bell.Hush.output(of: Fixture.hush, over: Fixture.sending))
                 } catch {}
             }
-            Self.record("HTTP.Acknowledged.response(to:with:)", expected: 0) { () async in
+            Self.record("HTTP.Acknowledged.response(to:with:)", expected: 1) { () async in
                 do {
                     Benchmark.consume(try await Bell.Hush.response(to: Fixture.hushInput, with: Fixture.bell))
                 } catch {}
@@ -540,7 +558,7 @@
                     Benchmark.consume(try await Bell.Ring.output(of: Fixture.ring, over: Fixture.sending, reading: Fixture.answer))
                 } catch {}
             }
-            Self.record("HTTP.Answered.response(to:with:writing:)", expected: 0) { () async in
+            Self.record("HTTP.Answered.response(to:with:writing:)", expected: 1) { () async in
                 do {
                     Benchmark.consume(try await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell, writing: Fixture.answer))
                 } catch {}

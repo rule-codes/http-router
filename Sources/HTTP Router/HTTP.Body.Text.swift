@@ -35,6 +35,6 @@ extension HTTP.Body.Text: Parsing, Serializing, Coding, HTTP.Body.Coder.`Protoco
     }
 
     public func serialize(_ output: String, into buffer: inout [Byte]) {
-        buffer.append(contentsOf: output.utf8.map(Byte.init(bitPattern:)))
+        buffer.append(contentsOf: output.utf8.lazy.map(Byte.init(bitPattern:)))
     }
 }

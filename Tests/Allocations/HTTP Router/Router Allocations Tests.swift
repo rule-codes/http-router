@@ -60,7 +60,7 @@
     }
 
     private enum Pinged: HTTP.Routable {
-        static var router: Ping { Ping() }
+        static var router: Ping { return Ping() }
     }
 
     private enum Fixture {
@@ -102,6 +102,12 @@
         static let path: IETF.RFC.`3986`.URI.Path = ["a"]
 
         static let numbers = [1, 2, 3]
+
+        static let routes = HTTP.Router.Routes(Coder.Choice.Balanced.Leaf(Printing.count))
+
+        static let media = HTTP.Body.Media([Byte(bitPattern: 0x61)])
+
+        static let coded = HTTP.Body.Media.Coder()
 
         // SAFETY: built once and never mutated; the serialized counted calls only read it.
         nonisolated(unsafe) static let prism = Optic<Int, Int, Int, Int>.Prism(match: { .right($0) }, embed: { $0 })
@@ -523,6 +529,77 @@
                 var buffer = HTTP.Router.Request.blank
                 do {
                     try HTTP.Segments.Value<Int>().serialize(Printing.numbers, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `routes as one tree`() {
+            Self.record("HTTP.Router.Routes.init(_:)", expected: 0) {
+                Benchmark.consume(HTTP.Router.Routes(Coder.Choice.Balanced.Leaf(Printing.count)))
+            }
+            Self.record("HTTP.Router.Routes.parse(_:)", expected: 3) {
+                var input = Fixture.full
+                do {
+                    Benchmark.consume(try Printing.routes.parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Router.Routes.serialize(_:into:)", expected: 1) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try Printing.routes.serialize(1, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `first storage of what is printed`() {
+            Self.record("Coder.Choice.Balanced.Leaf.serialize(_:into:)", expected: 1) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try Coder.Choice.Balanced.Leaf(Printing.count).serialize(1, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Body.Media.Coder.serialize(_:into:)", expected: 2) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try Printing.coded.serialize(Printing.media, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Body.Optional.serialize(_:into:)", expected: 1) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Body.Optional(Printing.count).serialize(1, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Body.Text.serialize(_:into:)", expected: 1) {
+                var buffer: [Byte] = []
+                HTTP.Body.Text().serialize("a", into: &buffer)
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Segments.Address.serialize(_:into:)", expected: 4) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Segments.Address<Int>().serialize(1, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Segments.Reserved.serialize(_:into:)", expected: 2) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Segments.Reserved<Int>().serialize(1, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Target.Origin.serialize(_:into:)", expected: 2) {
+                var buffer = HTTP.Router.Request.blank
+                do {
+                    try HTTP.Target.Origin("a").serialize((), into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
             }
