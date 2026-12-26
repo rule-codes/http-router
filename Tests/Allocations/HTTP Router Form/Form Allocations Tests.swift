@@ -119,7 +119,7 @@
         @Test
         func `a list minimum allocates its check's context and the list of checks`() {
             Self.record("HTTP.Query.Form.atLeast(_:_:count:)", expected: 2) {
-                Benchmark.consume(HTTP.Query.form(Fixture.coder).atLeast(1, "a") { $0.count })
+                Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder).atLeast(1, "a") { $0.count })
             }
         }
 
