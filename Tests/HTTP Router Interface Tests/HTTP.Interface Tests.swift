@@ -474,6 +474,30 @@
         }
 
         @Test
+        func `a reply whose refusal refuses a value is read as a success`() throws {
+            func welcomed(_ page: Shop.Screen) throws(HTTP.Router.Error) -> Shop.Member {
+                guard case .welcome(let email) = page else { throw .mismatch }
+                return Shop.Member(email: email)
+            }
+            func refused(_ page: Shop.Screen) throws(HTTP.Router.Error) -> Shop.Rejected {
+                throw .refused(.init(.query("retry"), expected: "a field"))
+            }
+            let answer = HTTP.Reply.Answer(
+                HTTP.Reply.Redirect(to: Shop.Screens()).map(
+                    to: welcomed,
+                    from: { (member: Shop.Member) throws(HTTP.Router.Error) -> Shop.Screen in .welcome(member.email) }
+                ),
+                or: HTTP.Reply.Redirect(to: Shop.Screens()).map(
+                    to: refused,
+                    from: { (_: Shop.Rejected) throws(HTTP.Router.Error) -> Shop.Screen in throw .unprintable }
+                )
+            )
+            var response = HTTP.Router.Response.blank
+            try answer.serialize(.right(Shop.Member(email: "a@example.org")), into: &response)
+            #expect(try answer.parse(&response) == .right(Shop.Member(email: "a@example.org")))
+        }
+
+        @Test
         func `an acknowledgement is read only from a successful status`() throws {
             var done = HTTP.Router.Response(status: .noContent)
             try HTTP.Reply.Ignored().parse(&done)

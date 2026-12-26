@@ -53,7 +53,7 @@
                 input = attempt
                 return .left(refused)
             } catch {
-                guard error == .mismatch else {
+                guard error.isAbsent else {
                     throw error
                 }
             }
