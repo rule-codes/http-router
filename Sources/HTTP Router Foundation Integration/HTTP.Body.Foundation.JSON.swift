@@ -1,6 +1,5 @@
 #if Foundation
     public import Byte
-    import Coder
     import Foundation
     public import HTTP
     public import HTTP_Router
@@ -32,16 +31,22 @@
         public static var contentType: HTTP.MediaType { .json }
 
         public func parse(_ input: inout [Byte]) throws(Failure) -> Value {
-            var data = Data(input.map(\.bitPattern))
-            let value = try JSON::JSON.Foundation.Coder<Value>().parse(&data)
+            let value: Value
+            do throws(Swift.DecodingError) {
+                value = try JSON::JSON.Foundation.decode(Value.self, from: Data(input.map(\.bitPattern)))
+            } catch {
+                throw .decoding(error)
+            }
             input = []
             return value
         }
 
         public func serialize(_ output: Value, into buffer: inout [Byte]) throws(Failure) {
-            var data = Data()
-            try JSON::JSON.Foundation.Coder<Value>().serialize(output, into: &data)
-            buffer.append(contentsOf: data.map(Byte.init(bitPattern:)))
+            do throws(Swift.EncodingError) {
+                buffer.append(contentsOf: try JSON::JSON.Foundation.encode(output).map(Byte.init(bitPattern:)))
+            } catch {
+                throw .encoding(error)
+            }
         }
     }
 #endif
