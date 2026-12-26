@@ -23,9 +23,12 @@
 
             public let content: Content
 
-            public init(_ headers: Headers, _ content: Content) {
+            public let redirects: Bool
+
+            public init(_ headers: Headers, _ content: Content, redirects: Bool = false) {
                 self.headers = headers
                 self.content = content
+                self.redirects = redirects
             }
         }
     }
@@ -45,7 +48,7 @@
         public typealias Body = Never
 
         public borrowing func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Output {
-            guard input.status.isSuccessful else { throw .malformed }
+            guard admits(input.status) else { throw .malformed }
             let status = input.status
             let headers = try headers.parse(&input)
             let body = try content.parse(&input)
@@ -55,11 +58,15 @@
 
         public borrowing func serialize(_ output: borrowing Output, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
             let reply = copy output
-            guard reply.status.isSuccessful else { throw .unprintable }
+            guard admits(reply.status) else { throw .unprintable }
             buffer.status = reply.status
             try content.serialize(reply.body, into: &buffer)
             try headers.serialize(reply.headers, into: &buffer)
             buffer.status = reply.status
+        }
+
+        private borrowing func admits(_ status: HTTP.Status) -> Bool {
+            redirects ? status.isRedirection : status.isSuccessful
         }
     }
 #endif

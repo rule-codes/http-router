@@ -142,6 +142,19 @@
             #expect(throws: HTTP.Router.Error.malformed) { try cases.parse(&reply) }
         }
 
+        @Test
+        func `the reply of a redirect gives its headers and is written back, and a success is malformed`() throws {
+            let redirect = HTTP.Reply.Parts(HTTP.Header.reply(Headers.self), HTTP.Reply.Nothing(), redirects: true)
+            var reply = response(.found, nil, [("Link", "<2>")])
+            let message = try redirect.parse(&reply)
+            #expect(message == .init(status: .found, headers: Headers(values: .init(link: "<2>")), body: .init()))
+            var written = HTTP.Router.Response.blank
+            try redirect.serialize(message, into: &written)
+            #expect(try redirect.parse(&written) == message)
+            var success = response(.ok)
+            #expect(throws: HTTP.Router.Error.malformed) { try redirect.parse(&success) }
+        }
+
         @Test(arguments: [HTTP.Status.noContent, .resetContent])
         func `an optional body is absent where the status has none`(status: HTTP.Status) throws {
             var reply = response(status)
