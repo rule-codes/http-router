@@ -28,6 +28,7 @@
             var type = "text/event-stream"
             var chunks: [[Byte]] = []
             var isLost = false
+            var headers: [(String, String)] = []
             let log = Log()
 
             func send(_ request: HTTP.Router.Request) async throws(Lost) -> HTTP.Router.Response {
@@ -38,9 +39,10 @@
             func stream(_ request: HTTP.Router.Request) async throws(Lost) -> HTTP.Message.Response<AsyncThrowingStream<[Byte], any Swift.Error>> {
                 await log.add(request)
                 let (chunks, isLost) = (chunks, isLost)
+                let fields = ([("Content-Type", type)] + headers).map { HTTP.Field(name: .init(unchecked: $0.0), value: .init(unchecked: $0.1)) }
                 return .init(
                     status: status,
-                    headers: [HTTP.Field(name: .contentType, value: .init(unchecked: type))],
+                    headers: .init(fields),
                     content: AsyncThrowingStream { continuation in
                         for chunk in chunks { continuation.yield(chunk) }
                         continuation.finish(throwing: isLost ? Lost() : nil)
@@ -192,6 +194,7 @@
         @Test
         func `an answer is written as the client reads it`() async throws {
             let beats = [Radio.Beat(note: "a\nb"), .init(note: "c", done: true)]
+            let station = Radio.Station(values: .init(host: "Ada", type: "text/event-stream; a=b", hertz: 3))
             let radio = Radio.API(
                 playStream: { _ throws(Radio.Failure) in HTTP.Stream(beats) },
                 play: { _ throws(Radio.Failure) in beats[0] },
@@ -199,13 +202,40 @@
                 listen: { _ throws(Radio.Failure) in
                     HTTP.Stream { .init { () async throws(Radio.Failure) -> Radio.Beat? in throw .refused(500, "busy") } }
                 },
-                bars: { _ throws(Radio.Failure) in HTTP.Stream([.init(event: "done", data: beats[0])]) }
+                bars: { _ throws(Radio.Failure) in HTTP.Stream([.init(event: "done", data: beats[0])]) },
+                show: { _ throws(Radio.Failure) in .init(status: .created, headers: station, body: HTTP.Stream(beats)) },
+                signal: { _ throws(Radio.Failure) in throw .refused(404, "gone") }
             )
             let client = Radio.API(sending: { (request: HTTP.Router.Request) async throws(Lost) in await HTTP.answer(request, with: radio) })
             #expect(await Self.read(try await client.playStream(.init(tune: "a"))).parts == beats)
             #expect(await Self.read(try await client.pull(.init(tune: "a"))).parts == beats)
             #expect(await Self.read(try await client.bars()).parts.map(\.event) == ["done"])
             #expect(await Self.read(try await client.listen()).failure == .refused(500, "busy"))
+            let show = try await client.show()
+            #expect(show.status == .created && show.headers == station)
+            #expect(await Self.read(show.body).parts == beats)
+            await #expect(throws: Radio.Failure.refused(404, "gone")) { _ = try await client.signal() }
+        }
+
+        @Test
+        func `the status and the headers are read before the first part, also where no part follows`() async throws {
+            let lost = Wire(status: .accepted, isLost: true, headers: [("x-host", "Ada")])
+            let show = try await Radio.API(over: lost).show()
+            #expect(show.status == .accepted)
+            #expect(show.headers == .init(values: .init(host: "Ada", type: "text/event-stream")))
+            #expect(await Self.read(show.body).failure == .offline)
+
+            let signal = try await Radio.API(over: Wire(status: .created, type: "", chunks: [Self.bytes("{\"note\":\"a\"}\n")])).signal()
+            #expect(signal.status == .created)
+            #expect(await Self.read(signal.body).parts == [.init(note: "a")])
+        }
+
+        @Test
+        func `a header that does not fit its type, and a refusal, throw from the call`() async throws {
+            await #expect(throws: Radio.Failure.garbled) { _ = try await Radio.API(over: Wire(headers: [("X-Hertz", "a")])).show() }
+            await #expect(throws: Radio.Failure.refused(503, "no")) {
+                _ = try await Radio.API(over: Wire(status: .init(503), chunks: [Self.bytes("no")])).show()
+            }
         }
 
         @Test

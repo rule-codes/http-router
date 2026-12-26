@@ -1,10 +1,12 @@
 #if Stream && Interface && JSON && Multipart && Form
     import Byte
     import Coder
+    import Coder_Macros
     import Form
     import Form_Macros
     import HTTP
     import HTTP_Router
+    import HTTP_Router_Form
     import HTTP_Router_Interface
     import HTTP_Router_JSON
     import HTTP_Router_Multipart
@@ -34,6 +36,29 @@
             var data: Beat
         }
 
+        struct Station: HTTP.Header.Record, Hashable {
+
+            @Form(arrays: .repeated)
+            struct Values: Hashable, Sendable {
+                @Named("X-Host")
+                var host: String?
+                @Named("Content-Type")
+                var type: String?
+                @Named("X-Hertz")
+                var hertz: Int?
+            }
+
+            var values: Values
+
+            var prefixed: [String: [String: String]] = [:]
+
+            static var names: [String] { ["X-Host", "Content-Type", "X-Hertz"] }
+
+            static var lists: [String] { [] }
+
+            static var prefixes: [String] { [] }
+        }
+
         enum Failure: Swift.Error, Hashable, Sendable {
             case refused(Int, String)
             case cut
@@ -49,6 +74,8 @@
                 func pull(_ request: Radio.Request) async throws(Radio.Failure) -> HTTP.Stream<Radio.Beat, Radio.Failure>
                 func listen() async throws(Radio.Failure) -> HTTP.Stream<Radio.Beat, Radio.Failure>
                 func bars() async throws(Radio.Failure) -> HTTP.Stream<Radio.Bar, Radio.Failure>
+                func show() async throws(Radio.Failure) -> HTTP.Reply.Message<Radio.Station, HTTP.Stream<Radio.Beat, Radio.Failure>>
+                func signal() async throws(Radio.Failure) -> HTTP.Reply.Message<HTTP.Reply.Nothing, HTTP.Stream<Radio.Beat, Radio.Failure>>
             }
         }
     }
@@ -135,6 +162,32 @@
         }
 
         static var stream: HTTP.Reply.Stream { .init(.named, end: .part("event", ["done"])) }
+    }
+
+    extension Radio.API.Show: HTTP.Headed {
+        typealias Part = Radio.Beat
+
+        static var route: HTTP.Route<Input> {
+            .get
+            "show"
+        }
+
+        static var stream: HTTP.Reply.Stream { .init(.events) }
+
+        static var headers: HTTP.Header.Form<HTTP.Router.Response, Radio.Station> { HTTP.Header.reply(Radio.Station.self) }
+    }
+
+    extension Radio.API.Signal: HTTP.Headed {
+        typealias Part = Radio.Beat
+
+        static var route: HTTP.Route<Input> {
+            .get
+            "signal"
+        }
+
+        static var stream: HTTP.Reply.Stream { .init(.lines) }
+
+        static var headers: HTTP.Reply.Nothing { .init() }
     }
 
     extension Radio.API: HTTP.Interface {}

@@ -58,6 +58,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Time`
 - `Cookie`
 
+## Another host
+
+`HTTP.Target.Origin("https://files.example.com")` at the end of a route sends that operation to a host of its own. `HTTP.Target.Prefix("stream-")` puts text before the host of the client's own origin, whatever that is; a name in braces is a header the request holds, so `HTTP.Target.Prefix("{x-account}.")` puts the account there. A value that is not one label of a host name is refused, and nothing is sent. The request then has the target `//stream-/events`, a reference without a scheme, which `origin` of `http-client` completes.
+
 ## Streamed replies
 
 An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`, or `.named` where the event's name is a member of the part) as lines of JSON (`.lines`), or as the messages of an Amazon event stream (`.messages`, with the trait `AmazonEventStream` beside those of the product), and what ends it: a word, a part with a given property, or the vendor closing the connection.
@@ -79,6 +83,8 @@ for try await beat in try await radio.play(request) { print(beat.note) }
 ```
 
 The call sends the request once, and a refusal throws from the call. While the parts are read, a stream that stops before its end throws `unreachable(HTTP.Reply.Stream.Cut())`, and a part that does not parse throws `unreadable`. An event named `error`, and a part with a member `error`, throws what the failure type makes of it in `interrupted(by:)`: by default its refusal, read as if the reply had status 500. Nothing connects again by itself.
+
+An operation whose streamed reply also says something in its status or its headers conforms to `HTTP.Headed` in place of `HTTP.Streaming`, and states `static var headers`, the coder of those headers (`HTTP.Header.reply(_:)`, or `HTTP.Reply.Nothing()` where the status alone counts). The call gives an `HTTP.Reply.Message`: its `status` and `headers` are there before the first part, and its `body` is the stream.
 
 In an Amazon event stream each message is a part: an object with one member, named for the event. `.messages` takes, by event, a `Layout` that says which member is the payload (`.bytes`, `.text` or `.value`) and which members are headers; an event it does not name is its whole payload. `.part("event", ["End"])` names the last event. An `exception` and an `error` message throw `interrupted(by:)` with a reply of status 500 whose header `x-amzn-errortype` holds the name, and a wrong checksum throws `unreadable`. The parts are read as JSON, or as XML where the operation states `static var parts: HTTP.Reply.Stream.Parts<Part> { .markup(Part.markup) }`, with the trait `XML`.
 
@@ -270,6 +276,12 @@ In an Amazon event stream each message is a part: an object with one member, nam
 - `IETF.RFC.9110.Target.Exact.Failure` (typealias)
 - `IETF.RFC.9110.Target.Exact.Input` (typealias)
 - `IETF.RFC.9110.Target.Exact.Output` (typealias)
+- `IETF.RFC.9110.Target.Prefix` (struct)
+- `IETF.RFC.9110.Target.Prefix.Body` (typealias)
+- `IETF.RFC.9110.Target.Prefix.Buffer` (typealias)
+- `IETF.RFC.9110.Target.Prefix.Failure` (typealias)
+- `IETF.RFC.9110.Target.Prefix.Input` (typealias)
+- `IETF.RFC.9110.Target.Prefix.Output` (typealias)
 - `IETF.RFC.9110.Target.Rest` (struct)
 - `IETF.RFC.9110.Target.Rest.Body` (typealias)
 - `IETF.RFC.9110.Target.Rest.Buffer` (typealias)
@@ -437,6 +449,7 @@ In an Amazon event stream each message is a part: an object with one member, nam
 - `HTTP.Reply.Stream.Parts` (struct)
 - `HTTP.Stream` (struct)
 - `HTTP.Stream.Iterator` (struct)
+- `HTTP.Headed` (protocol)
 - `HTTP.Streaming` (protocol)
 
 ### HTTP_Router_Multipart

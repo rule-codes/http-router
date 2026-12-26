@@ -1,0 +1,73 @@
+#if Stream && Interface && JSON
+    public import Coder
+    public import HTTP
+    public import HTTP_Router
+    public import HTTP_Router_Interface
+    public import HTTP_Router_Reply
+    public import IETF_RFC_9110
+    public import JSON
+    public import Operation
+    import Parser
+    import Serializer
+
+    extension HTTP {
+
+        public protocol Headed: HTTP.Answered where Output == HTTP.Reply.Message<Headers.Output, HTTP.Stream<Part, Failure>> {
+
+            associatedtype Part: Sendable
+
+            associatedtype Headers: Coding
+            where
+                Headers.Input == HTTP.Router.Response,
+                Headers.Buffer == HTTP.Router.Response,
+                Headers.Output: Copyable & Escapable,
+                Headers.Failure == HTTP.Router.Error
+
+            static var stream: HTTP.Reply.Stream { get }
+
+            static var parts: HTTP.Reply.Stream.Parts<Part> { get }
+
+            static var headers: Headers { get }
+        }
+    }
+
+    extension HTTP.Headed where Part: JSON::JSON.Coded {
+
+        public static var parts: HTTP.Reply.Stream.Parts<Part> { .json }
+    }
+
+    extension HTTP.Headed {
+
+        public static func output<Transport: HTTP.Transport>(
+            of request: HTTP.Router.Request,
+            over transport: Transport
+        ) async throws(Failure) -> HTTP.Reply.Message<Headers.Output, HTTP.Stream<Part, Failure>> {
+            var (head, body) = try await opened(by: request, over: transport, as: stream, parts)
+            do throws(HTTP.Router.Error) {
+                return .init(status: head.status, headers: try headers.parse(&head), body: body)
+            } catch {
+                throw .unreadable(error)
+            }
+        }
+
+        public static func response(
+            to input: Input,
+            with owner: Owner
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
+            let output: Output
+            do throws(Failure) {
+                output = try await run(owner, input)
+            } catch {
+                return try refused(error)
+            }
+            guard output.status.isSuccessful else { throw .unprintable }
+            var response = HTTP.Router.Response(status: output.status)
+            try headers.serialize(output.headers, into: &response)
+            let written = try await stream.response(writing: output.body, as: parts)
+            response.status = output.status
+            for field in written.headers where response.headers[field.name].isEmpty { response.headers.append(field) }
+            response.content = written.content
+            return response
+        }
+    }
+#endif
