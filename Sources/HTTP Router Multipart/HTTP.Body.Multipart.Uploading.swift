@@ -79,7 +79,9 @@
                 if let mark { pairs.append(mark) }
                 fields.reserveCapacity(pairs.count)
                 for pair in pairs {
-                    fields.append(try IETF.RFC.`7578`.Form.Data.Field(name: pair.name, value: pair.value))
+                    var type: IETF.RFC.`2045`.ContentType?
+                    if let declared = Value.contentTypes[pair.name] { type = try IETF.RFC.`2045`.ContentType(declared) }
+                    fields.append(try IETF.RFC.`7578`.Form.Data.Field(name: pair.name, value: pair.value, contentType: type))
                 }
                 let parts = output.files.sorted(by: { $0.key < $1.key })
                 for (field, attached) in parts {

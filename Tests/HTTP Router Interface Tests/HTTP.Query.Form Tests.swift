@@ -16,6 +16,42 @@
             var limit: Int
         }
 
+        @Form
+        struct Selection: Hashable, Sendable {
+            var ids: [Int]?
+        }
+
+        @Test
+        func `a list below its minimum is refused with its place before the request is written`() throws {
+            var request = HTTP.Router.Request(method: .delete, target: try HTTP.Target("/list"))
+            let query = HTTP.Query.form(Selection.self).atLeast(1, "ids") { $0.ids?.count }
+
+            #expect(
+                throws: HTTP.Router.Error.refused(.init(.query("ids"), expected: "a list of at least 1", reason: "too few"))
+            ) {
+                try query.serialize(Selection(ids: []), into: &request)
+            }
+            #expect(request.target.reference == "/list")
+
+            try query.serialize(Selection(ids: nil), into: &request)
+            #expect(request.target.reference == "/list")
+
+            try query.serialize(Selection(ids: [3]), into: &request)
+            #expect(request.target.reference != "/list")
+        }
+
+        @Test
+        func `a list in a named query is refused under that name`() throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/list"))
+            let query = HTTP.Query.form("filter", Selection.self).atLeast(2, "ids") { $0.ids?.count }
+
+            #expect(
+                throws: HTTP.Router.Error.refused(.init(.query("filter[ids]"), expected: "a list of at least 2", reason: "too few"))
+            ) {
+                try query.serialize(Selection(ids: [1]), into: &request)
+            }
+        }
+
         @Test
         func `a named record is a query under its name and reads back`() throws {
             var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/list"))

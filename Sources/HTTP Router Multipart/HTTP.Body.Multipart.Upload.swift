@@ -14,6 +14,13 @@
             var files: [String: [HTTP.Body.Multipart.File]] { get }
 
             init?(values: Values, files: [String: [HTTP.Body.Multipart.File]])
+
+            static var contentTypes: [String: String] { get }
         }
+    }
+
+    extension HTTP.Body.Multipart.Upload {
+
+        public static var contentTypes: [String: String] { [:] }
     }
 #endif

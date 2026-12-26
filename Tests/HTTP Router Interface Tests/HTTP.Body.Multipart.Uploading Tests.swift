@@ -74,6 +74,38 @@
             var files: [String: [HTTP.Body.Multipart.File]] { ["attachment": attached] }
         }
 
+        struct Typed: HTTP.Body.Multipart.Upload, Hashable {
+
+            var purpose: String
+
+            init(purpose: String) {
+                self.purpose = purpose
+            }
+
+            init?(values: Values, files: [String: [HTTP.Body.Multipart.File]]) {
+                self.init(purpose: values.purpose)
+            }
+
+            var values: Values { .init(purpose: purpose) }
+
+            var files: [String: [HTTP.Body.Multipart.File]] { [:] }
+
+            static var contentTypes: [String: String] { ["purpose": "application/json"] }
+        }
+
+        @Test
+        func `a field with a stated content type is written with it and read back`() throws {
+            let upload = Typed(purpose: #"{"a":1}"#)
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
+
+            try HTTP.Body.multipart(Typed.self).serialize(upload, into: &request)
+
+            let content = String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+            #expect(content.contains("Content-Type: application/json"))
+            #expect(!content.contains("text/plain"))
+            #expect(try HTTP.Body.multipart(Typed.self).parse(&request) == upload)
+        }
+
         @Test
         func `several files of one field are written as one part each and read back in order`() throws {
             let upload = Uploads(attached: [
