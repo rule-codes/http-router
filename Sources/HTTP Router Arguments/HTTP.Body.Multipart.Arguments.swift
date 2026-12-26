@@ -26,6 +26,10 @@
 
         public var shape: JSON::JSON.Shape { Form::Form.JSON(Value.Values.fields).shape }
 
+        public func shape(in trail: inout JSON::JSON.Shape.Trail) -> JSON::JSON.Shape {
+            Form::Form.JSON(Value.Values.fields).shape(in: &trail)
+        }
+
         public func parse(_ input: inout Input) throws(Failure) -> Value {
             try parse(json: try JSON::JSON.coder.parse(&input))
         }

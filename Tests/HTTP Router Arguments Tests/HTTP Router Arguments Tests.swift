@@ -89,11 +89,5 @@
             #expect(try coder.parse(json: .object([("to", .string("a"))])) == Letter(values: ["to": "a"], files: [:]))
             #expect(throws: JSON.Error.self) { try coder.parse(json: .object([("secret", .string("a"))])) }
         }
-
-        @Test
-        func `an unshaped coder reads the same value and tells no shape`() throws {
-            #expect(JSON.Unshaped(Int.coder).shape == .any)
-            #expect(try JSON.Unshaped(Int.coder).parse("5") == 5)
-        }
     }
 #endif

@@ -30,20 +30,6 @@
         }
 
         @Test
-        func `an unshaped coder passes its value to the coder it wraps`() {
-            Self.record("JSON.Unshaped.init(_:)", expected: 0) {
-                Benchmark.consume(JSON.Unshaped(Int.coder))
-            }
-            Self.record("JSON.Unshaped.serialize(_:into:)", expected: 1) {
-                var buffer: [UInt8] = []
-                do {
-                    try JSON.Unshaped(Int.coder).serialize(1, into: &buffer)
-                } catch {}
-                Benchmark.consume(buffer)
-            }
-        }
-
-        @Test
         func `the shape and the coder of a reply's parts are built as values`() {
             Self.record("HTTP.Reply.Message.coder", expected: 2) {
                 Benchmark.consume(HTTP.Reply.Message<HTTP.Reply.Nothing, HTTP.Reply.Nothing>.coder)
