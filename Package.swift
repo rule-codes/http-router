@@ -41,6 +41,10 @@ let package = Package(
             targets: ["HTTP Router Multipart"]
         ),
         .library(
+            name: "HTTP Router Arguments",
+            targets: ["HTTP Router Arguments"]
+        ),
+        .library(
             name: "HTTP Router Interface",
             targets: ["HTTP Router Interface"]
         ),
@@ -83,6 +87,10 @@ let package = Package(
         .trait(
             name: "AmazonEventStream",
             description: "HTTP Router Stream: with Stream, Interface and JSON, also from the messages of amazon-event-stream, with parts in JSON, or in XML with the trait XML"
+        ),
+        .trait(
+            name: "Arguments",
+            description: "HTTP Router Arguments: with Form and JSON, the headers, the upload and the reply of a call as JSON, for a tool or a command line"
         ),
         .trait(name: "Sitemap", description: "HTTP Router Sitemap: a router's routes as a sitemap of sitemap"),
         .trait(
@@ -132,7 +140,11 @@ let package = Package(
             branch: "main",
             traits: ["Macros", .trait(name: "Foundation", condition: .when(traits: ["Foundation"]))]
         ),
-        .package(url: "https://github.com/rule-codes/form", branch: "main", traits: ["Macros"]),
+        .package(
+            url: "https://github.com/rule-codes/form",
+            branch: "main",
+            traits: ["Macros", .trait(name: "JSON", condition: .when(traits: ["Arguments"]))]
+        ),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
         .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
         .package(url: "https://github.com/rule-codes/xml", branch: "main"),
@@ -192,6 +204,21 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Multipart"])),
                 .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["Multipart"])),
                 .product(name: "Form", package: "form", condition: .when(traits: ["Multipart"])),
+            ]
+        ),
+        .target(
+            name: "HTTP Router Arguments",
+            dependencies: [
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Form"),
+                .target(name: "HTTP Router Multipart"),
+                .target(name: "HTTP Router Reply"),
+                .product(name: "Coder", package: "coder", condition: .when(traits: ["Arguments"])),
+                .product(name: "Form", package: "form", condition: .when(traits: ["Arguments"])),
+                .product(name: "Form JSON", package: "form", condition: .when(traits: ["Arguments"])),
+                .product(name: "HTTP", package: "http", condition: .when(traits: ["Arguments"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Arguments"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["Arguments"])),
             ]
         ),
         .target(
@@ -331,6 +358,20 @@ let package = Package(
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Dependency"])),
                 .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependency"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Dependency"])),
+            ]
+        ),
+        .testTarget(
+            name: "HTTP Router Arguments Tests",
+            dependencies: [
+                .target(name: "HTTP Router Arguments"),
+                .target(name: "HTTP Router Form"),
+                .target(name: "HTTP Router Multipart"),
+                .target(name: "HTTP Router Reply"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Form", package: "form"),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "JSON", package: "json"),
             ]
         ),
         .testTarget(

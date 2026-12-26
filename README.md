@@ -16,6 +16,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "HTTP Router Foundation Integration", package: "http-router")`
 - `.product(name: "HTTP Router Form", package: "http-router")`, which needs `traits: ["Form"]` on the `.package` line
 - `.product(name: "HTTP Router Multipart", package: "http-router")`, which needs `traits: ["Multipart"]` on the `.package` line
+- `.product(name: "HTTP Router Arguments", package: "http-router")`, which needs `traits: ["Arguments", "Form", "JSON"]` on the `.package` line
 - `.product(name: "HTTP Router Interface", package: "http-router")`, which needs `traits: ["Interface"]` on the `.package` line
 - `.product(name: "HTTP Router Stream", package: "http-router")`, which needs `traits: ["Stream", "Interface", "JSON"]` on the `.package` line
 - `.product(name: "HTTP Router Sitemap", package: "http-router")`, which needs `traits: ["Sitemap"]` on the `.package` line
@@ -31,6 +32,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `HTTP Router Foundation Integration` (library)
 - `HTTP Router Form` (library)
 - `HTTP Router Multipart` (library)
+- `HTTP Router Arguments` (library), the headers, the upload and the reply of a call as JSON, for a tool or a command line
 - `HTTP Router Interface` (library)
 - `HTTP Router Stream` (library), a reply read part by part
 - `HTTP Router Sitemap` (library)
@@ -45,6 +47,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Either`
 - `Form`
 - `Multipart`
+- `Arguments`
 - `Interface`
 - `Stream`
 - `AmazonEventStream`
