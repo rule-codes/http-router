@@ -52,6 +52,7 @@ extension HTTP.Segments.Reserved: Parsing, Serializing, Coding {
 
     public func serialize(_ output: Wrapped, into buffer: inout Buffer) throws(Failure) {
         let text = output.description + ending
+        guard !text.isEmpty else { throw .unprintable }
         try buffer.target.append(
             contentsOf: text.split(separator: "/", omittingEmptySubsequences: false).map(Swift.String.init),
             allowing: .pathSegment

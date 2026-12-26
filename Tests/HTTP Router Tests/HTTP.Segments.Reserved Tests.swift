@@ -51,7 +51,7 @@ extension `HTTP.Segments.Reserved Tests` {
         #expect(try coder.parse(&input) == value)
     }
 
-    @Test(arguments: ["..", ".", "heads/../../../other", "a/./b"])
+    @Test(arguments: ["", "..", ".", "heads/../../../other", "a/./b"])
     func `a value that leads out of its place is not printed`(value: String) {
         #expect(throws: HTTP.Router.Error.unprintable) { try Self.sent(HTTP.Segments.Reserved<String>(), value) }
     }
