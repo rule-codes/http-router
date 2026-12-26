@@ -50,4 +50,16 @@ extension `HTTP.Segments.Reserved Tests` {
         #expect(!"\(request.target)".contains("%2F"))
         #expect(try coder.parse(&input) == value)
     }
+
+    @Test(arguments: ["..", ".", "heads/../../../other", "a/./b"])
+    func `a value that leads out of its place is not printed`(value: String) {
+        #expect(throws: HTTP.Router.Error.unprintable) { try Self.sent(HTTP.Segments.Reserved<String>(), value) }
+    }
+
+    @Test
+    func `an empty value or dots alone are not printed as a segment, and dots within a name are`() throws {
+        #expect(throws: HTTP.Router.Error.unprintable) { try Self.sent(HTTP.Segment.Value<String>(), "..") }
+        #expect(throws: HTTP.Router.Error.unprintable) { try Self.sent(HTTP.Segment.Value<String>(), "") }
+        #expect("\(try Self.sent(HTTP.Segment.Value<String>(), "..a").target)".contains("/v1/..a"))
+    }
 }

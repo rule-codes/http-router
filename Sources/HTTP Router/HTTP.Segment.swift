@@ -83,6 +83,8 @@ extension HTTP.Target {
         self = try .relative(path.segments, isAbsolute: path.isAbsolute, query: appended)
     }
 
+    static func isDots(_ segment: Swift.String) -> Bool { segment == "." || segment == ".." }
+
     func segment() throws(HTTP.Router.Error) -> Swift.String {
         guard let segment = remaining?.path.firstSegment else {
             throw .mismatch
@@ -99,6 +101,7 @@ extension HTTP.Target {
         _ segment: Swift.String,
         allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment
     ) throws(HTTP.Router.Error) {
+        guard !Self.isDots(segment) else { throw .unprintable }
         let (path, query) = written
         let encoded = Self.encoded(segment, allowing: allowed)
         self = try .relative(path.segments + [encoded], isAbsolute: true, query: query)
@@ -109,6 +112,7 @@ extension HTTP.Target {
         allowing allowed: IETF.RFC.`3986`.ByteSet = .pathSegment
     ) throws(HTTP.Router.Error) {
         guard !added.isEmpty else { return }
+        guard !added.contains(where: Self.isDots) else { throw .unprintable }
         let (path, query) = written
         for index in added.indices where added[index].utf8.contains(where: { !allowed.contains($0) }) {
             added[index] = Self.encoded(added[index], allowing: allowed)

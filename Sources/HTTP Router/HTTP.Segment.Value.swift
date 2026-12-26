@@ -45,6 +45,8 @@ extension HTTP.Segment.Value: Parsing, Serializing, Coding {
     }
 
     public func serialize(_ output: Wrapped, into buffer: inout Buffer) throws(Failure) {
-        try buffer.target.append(output.description + ending, allowing: allowed)
+        let text = output.description + ending
+        guard !text.isEmpty else { throw .unprintable }
+        try buffer.target.append(text, allowing: allowed)
     }
 }
