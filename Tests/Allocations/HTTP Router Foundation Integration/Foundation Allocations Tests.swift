@@ -16,13 +16,13 @@
             Self.record("HTTP.Body.Foundation.JSON.contentType", expected: 0) {
                 Benchmark.consume(HTTP.Body.Foundation.JSON<Int>.contentType)
             }
-            Self.record("HTTP.Body.Foundation.JSON.parse(_:)", expected: 10) {
+            Self.record("HTTP.Body.Foundation.JSON.parse(_:)", expected: 5) {
                 var input: [Byte] = [Byte(bitPattern: 0x37)]
                 do {
                     Benchmark.consume(try HTTP.Body.Foundation.JSON<Int>().parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Body.Foundation.JSON.serialize(_:into:)", expected: 9) {
+            Self.record("HTTP.Body.Foundation.JSON.serialize(_:into:)", expected: 8) {
                 var buffer: [Byte] = []
                 do {
                     Benchmark.consume(try HTTP.Body.Foundation.JSON<Int>().serialize(7, into: &buffer))

@@ -22,13 +22,21 @@
         nonisolated(unsafe) static let body = HTTP.Body.XML(Fixture.coder, as: Fixture.tag)
 
         static let reply = HTTP.Reply.XML(Fixture.coder, as: Fixture.tag)
+
+        static let element: [Byte] = [0x3C, 0x61, 0x2F, 0x3E].map { Byte(bitPattern: $0) }
+
+        static let answered: HTTP.Router.Response = {
+            var response = HTTP.Router.Response(status: .ok)
+            response.content = Fixture.element
+            return response
+        }()
     }
 
     extension Allocations {
         @Test
         func `xml owns the tree it reads or writes and the text it copies out`() {
             Self.record("HTTP.Body.XML.parse(_:)", expected: 2) {
-                var input = [Byte(bitPattern: 0x61)]
+                var input = Fixture.element
                 do {
                     Benchmark.consume(try Fixture.body.parse(&input))
                 } catch {}
@@ -53,6 +61,16 @@
                     try Fixture.reply.serialize(1, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `an xml reply reads its document`() {
+            Self.record("HTTP.Reply.XML.parse(_:)", expected: 2) {
+                var input = Fixture.answered
+                do {
+                    Benchmark.consume(try Fixture.reply.parse(&input))
+                } catch {}
             }
         }
     }

@@ -34,6 +34,12 @@
     private enum Fixture {
         static let empty = HTTP.Router.Response(status: .ok)
 
+        static let redirected: HTTP.Router.Response = {
+            var response = HTTP.Router.Response(status: .seeOther)
+            response.headers.append(HTTP.Field(name: .location, value: .init(unchecked: "/?n=1")))
+            return response
+        }()
+
         static let ok: HTTP.Router.Response = {
             var response = HTTP.Router.Response(status: .ok)
             response.content = [Byte(bitPattern: 0x61)]
@@ -271,6 +277,16 @@
                     try Stating.redirect.serialize(1, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `a redirect reads the page it points to`() {
+            Self.record("HTTP.Reply.Redirect.parse(_:)", expected: 6) {
+                var input = Fixture.redirected
+                do {
+                    Benchmark.consume(try Stating.redirect.parse(&input))
+                } catch {}
             }
         }
     }

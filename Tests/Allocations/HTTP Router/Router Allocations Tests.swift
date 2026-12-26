@@ -68,6 +68,10 @@
 
         static let empty = HTTP.Router.Request.blank
 
+        static let exact = HTTP.Router.Request(method: .get, target: Fixture.target)
+
+        static let absolute = HTTP.Router.Request(method: .get, target: .resource(Fixture.uri))
+
         static let full: HTTP.Router.Request = {
             var request = HTTP.Router.Request(method: .post, target: made { try HTTP.Target("/a/7/b?name=x&n=3&k=v") })
             request.headers.append(HTTP.Field(name: .authorization, value: .init(unchecked: "Bearer abc")))
@@ -139,35 +143,35 @@
 
         @Test
         func `routes of a domain`() {
-            Self.record("HTTP.request(_:for:)", expected: 3) {
+            Self.record("HTTP.request(_:for:)", expected: 1) {
                 do {
                     Benchmark.consume(try HTTP.request(Pinged.self, for: ()))
                 } catch {}
             }
-            Self.record("HTTP.route(_:_:)", expected: 2) {
+            Self.record("HTTP.route(_:_:)", expected: 0) {
                 do {
                     Benchmark.consume(try HTTP.route(Pinged.self, Fixture.ping))
                 } catch {}
             }
-            Self.record("HTTP.target(_:for:)", expected: 3) {
+            Self.record("HTTP.target(_:for:)", expected: 1) {
                 do {
                     Benchmark.consume(try HTTP.target(Pinged.self, for: ()))
                 } catch {}
             }
-            Self.record("HTTP.moved(_:_:to:)", expected: 3) {
+            Self.record("HTTP.moved(_:_:to:)", expected: 1) {
                 Benchmark.consume(HTTP.moved(Pinged.self, Fixture.full, to: ()))
             }
-            Self.record("Coding.request(for:)", expected: 3) {
+            Self.record("Coding.request(for:)", expected: 1) {
                 do {
                     Benchmark.consume(try Ping().request(for: ()))
                 } catch {}
             }
-            Self.record("Coding.call(for:)", expected: 2) {
+            Self.record("Coding.call(for:)", expected: 0) {
                 do {
                     Benchmark.consume(try Ping().call(for: Fixture.ping))
                 } catch {}
             }
-            Self.record("Coding.target(for:)", expected: 3) {
+            Self.record("Coding.target(for:)", expected: 1) {
                 do {
                     Benchmark.consume(try Ping().target(for: ()))
                 } catch {}
@@ -201,8 +205,8 @@
             Self.record("HTTP.Target.Exact.init(_:)", expected: 0) {
                 Benchmark.consume(HTTP.Target.Exact(Fixture.target))
             }
-            Self.record("HTTP.Target.Exact.parse(_:)", expected: 0) {
-                var input = Fixture.ping
+            Self.record("HTTP.Target.Exact.parse(_:)", expected: 1) {
+                var input = Fixture.exact
                 do {
                     Benchmark.consume(try HTTP.Target.Exact(Fixture.target).parse(&input))
                 } catch {}
@@ -227,8 +231,8 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Target.Value.parse(_:)", expected: 0) {
-                var input = Fixture.full
+            Self.record("HTTP.Target.Value.parse(_:)", expected: 1) {
+                var input = Fixture.absolute
                 do {
                     Benchmark.consume(try HTTP.Target.Value().parse(&input))
                 } catch {}
@@ -334,7 +338,7 @@
 
         @Test
         func `query and segment coders`() {
-            Self.record("HTTP.Query.Field.parse(_:)", expected: 14) {
+            Self.record("HTTP.Query.Field.parse(_:)", expected: 3) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Query.Field<Swift.String>("name").parse(&input))
@@ -347,7 +351,7 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Query.Field.Optional.parse(_:)", expected: 16) {
+            Self.record("HTTP.Query.Field.Optional.parse(_:)", expected: 3) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Query.Field<Swift.String>.Optional("name").parse(&input))
@@ -360,7 +364,7 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Query.Pair.parse(_:)", expected: 18) {
+            Self.record("HTTP.Query.Pair.parse(_:)", expected: 3) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Query.Pair("k", "v").parse(&input))
@@ -386,39 +390,39 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Segment.parse(_:)", expected: 3) {
+            Self.record("HTTP.Segment.parse(_:)", expected: 1) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Segment("a").parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Segment.serialize(_:into:)", expected: 3) {
+            Self.record("HTTP.Segment.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
                     Benchmark.consume(try HTTP.Segment("a").serialize((), into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Segments.parse(_:)", expected: 7) {
+            Self.record("HTTP.Segments.parse(_:)", expected: 3) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Segments("/a/7").parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Segments.serialize(_:into:)", expected: 7) {
+            Self.record("HTTP.Segments.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
                     Benchmark.consume(try HTTP.Segments("/a/7").serialize((), into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Segment.Value.parse(_:)", expected: 3) {
+            Self.record("HTTP.Segment.Value.parse(_:)", expected: 1) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Segment.Value<Swift.String>().parse(&input))
                 } catch {}
             }
-            Self.record("HTTP.Segment.Value.serialize(_:into:)", expected: 3) {
+            Self.record("HTTP.Segment.Value.serialize(_:into:)", expected: 1) {
                 var buffer = Fixture.empty
                 do {
                     Benchmark.consume(try HTTP.Segment.Value<Swift.String>().serialize("a", into: &buffer))
@@ -473,7 +477,7 @@
                 Benchmark.consume(Text().encode("a", into: &buffer))
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Body.Coded.parse(_:)", expected: 7) {
+            Self.record("HTTP.Body.Coded.parse(_:)", expected: 2) {
                 var input = Fixture.full
                 do {
                     Benchmark.consume(try HTTP.Body.Coded(Text()).parse(&input))
@@ -614,6 +618,64 @@
                 Benchmark.consume(
                     Optic<Int, Int, Int, Int>.Case.Coder<HTTP.Router.Request, HTTP.Query.Field<Int>>(Printing.prism, content: { Printing.count })
                 )
+            }
+        }
+
+        @Test
+        func `parsers read a request that they accept`() {
+            Self.record("HTTP.Router.Heads.parse(_:)", expected: 3) {
+                var input = Fixture.full
+                do {
+                    Benchmark.consume(try Printing.heads.parse(&input))
+                } catch {}
+            }
+            Self.record("Coder.Choice.Balanced.Leaf.parse(_:refused:)", expected: 3) {
+                var input = Fixture.full
+                var refused: HTTP.Router.Refusal?
+                do {
+                    Benchmark.consume(try Coder.Choice.Balanced.Leaf(Printing.count).parse(&input, refused: &refused))
+                } catch {}
+            }
+            Self.record("HTTP.Segments.Address.parse(_:)", expected: 1) {
+                var input = Fixture.full
+                do {
+                    Benchmark.consume(try HTTP.Segments.Address<Swift.String>().parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Segments.Path.parse(_:)", expected: 0) {
+                var input = Fixture.full
+                do {
+                    Benchmark.consume(try HTTP.Segments.Path().parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Segments.Reserved.parse(_:)", expected: 0) {
+                var input = Fixture.full
+                do {
+                    Benchmark.consume(try HTTP.Segments.Reserved<Swift.String>().parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Segments.Value.parse(_:)", expected: 1) {
+                var input = Fixture.full
+                do {
+                    Benchmark.consume(try HTTP.Segments.Value<Swift.String>().parse(&input))
+                } catch {}
+            }
+            Self.record("HTTP.Body.Text.parse(_:)", expected: 1) {
+                var input: [Byte] = [Byte(bitPattern: 0x61)]
+                do {
+                    Benchmark.consume(try HTTP.Body.Text().parse(&input))
+                } catch {}
+            }
+        }
+
+        @Test
+        func `a host prefix is written from its header`() {
+            Self.record("HTTP.Target.Prefix.serialize(_:into:)", expected: 7) {
+                var buffer = Fixture.full
+                do {
+                    try HTTP.Target.Prefix("{X-Tag-One}.").serialize((), into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
             }
         }
     }

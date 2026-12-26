@@ -32,39 +32,67 @@
         }()
     }
 
+    private enum Printed {
+        static let body: (bytes: [Byte], type: HTTP.MediaType) = {
+            var bytes: [Byte] = []
+            do throws(HTTP.Body.Multipart.Error) {
+                let type = try HTTP.Body.Multipart().encode(Fixture.parts, into: &bytes)
+                return (bytes, type)
+            } catch {
+                fatalError("\(error)")
+            }
+        }()
+    }
+
     extension Allocations {
         @Test
-        func `a multipart body owns each part and boundary it builds`() {
+        func `a multipart body is printed into one buffer, a form first making its pairs and fields`() {
             Self.record("HTTP.Body.multipart(_: Value.Type) where Value: Form::Form.Coded", expected: 0) {
                 Benchmark.consume(HTTP.Body.multipart(Note.self))
             }
-            Self.record("HTTP.Body.Multipart.serialize(_:into:)", expected: 10) {
+            Self.record("HTTP.Body.Multipart.serialize(_:into:)", expected: 1) {
                 var buffer: [Byte] = []
                 do {
                     try HTTP.Body.Multipart().serialize(Fixture.parts, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Body.Multipart.encode(_:into:)", expected: 10) {
+            Self.record("HTTP.Body.Multipart.encode(_:into:)", expected: 1) {
                 var buffer: [Byte] = []
                 do {
                     Benchmark.consume(try HTTP.Body.Multipart().encode(Fixture.parts, into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Body.Multipart.Form.serialize(_:into:)", expected: 13) {
+            Self.record("HTTP.Body.Multipart.Form.serialize(_:into:)", expected: 4) {
                 var buffer: [Byte] = []
                 do {
                     try Fixture.form.serialize(Fixture.values, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Body.Multipart.Form.encode(_:into:)", expected: 13) {
+            Self.record("HTTP.Body.Multipart.Form.encode(_:into:)", expected: 4) {
                 var buffer: [Byte] = []
                 do {
                     Benchmark.consume(try Fixture.form.encode(Fixture.values, into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `a printed multipart body is read back, in a count one lower on some runs`() {
+            Self.record("HTTP.Body.Multipart.decode(_:as:)", expected: 33) {
+                var input = Printed.body.bytes
+                do {
+                    Benchmark.consume(try HTTP.Body.Multipart().decode(&input, as: Printed.body.type))
+                } catch {}
+            }
+            Self.record("HTTP.Body.Multipart.Form.decode(_:as:)", expected: 36) {
+                var input = Printed.body.bytes
+                do {
+                    Benchmark.consume(try Fixture.form.decode(&input, as: Printed.body.type))
+                } catch {}
             }
         }
     }

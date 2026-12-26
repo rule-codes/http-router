@@ -65,17 +65,9 @@
         }
 
         public func encode(_ output: Output, into buffer: inout [Byte]) throws(Failure) -> HTTP.MediaType {
-            for boundary in Self.boundaries {
+            for (boundary, mediaType) in Self.boundaries {
                 do throws(IETF.RFC.`2046`.Multipart.Error) {
-                    let multipart = try IETF.RFC.`7578`.Form.Data.multipart(output.fields, files: output.files, boundary: boundary)
-                    buffer.append(contentsOf: [Byte](multipart))
-                    var mediaType = HTTP.MediaType.formData
-                    mediaType.parameters.append(
-                        HTTP.MediaType.Parameter(
-                            name: .boundary,
-                            value: multipart.boundary.description
-                        )
-                    )
+                    try IETF.RFC.`7578`.Form.Data.write(output.fields, files: output.files, boundary: boundary, into: &buffer)
                     return mediaType
                 } catch {
                     continue
@@ -87,7 +79,13 @@
 
     extension HTTP.Body.Multipart {
 
-        static let boundaries: [String] = ["form-data-boundary"] + (1...16).map { "form-data-boundary-\($0)" }
+        static let boundaries: [(IETF.RFC.`2046`.Boundary, HTTP.MediaType)] = (0...16).compactMap { index in
+            let text = index == 0 ? "form-data-boundary" : "form-data-boundary-\(index)"
+            guard let boundary = IETF.RFC.`2046`.Boundary(rawValue: text) else { return nil }
+            var mediaType = HTTP.MediaType.formData
+            mediaType.parameters.append(HTTP.MediaType.Parameter(name: .boundary, value: text))
+            return (boundary, mediaType)
+        }
     }
 
     extension HTTP.Body {

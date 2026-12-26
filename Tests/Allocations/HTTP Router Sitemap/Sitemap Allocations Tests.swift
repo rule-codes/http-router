@@ -22,17 +22,17 @@
             Self.record("HTTP.Sitemap.Entry.init(_:modified:alternates:default:)", expected: 0) {
                 Benchmark.consume(HTTP.Sitemap.Entry("a"))
             }
-            Self.record("Sitemap::Sitemap.Location.init(_:router:base:)", expected: 29) {
+            Self.record("Sitemap::Sitemap.Location.init(_:router:base:)", expected: 8) {
                 do {
                     Benchmark.consume(try Sitemap::Sitemap.Location("a", router: Fixture.router, base: Fixture.base))
                 } catch {}
             }
-            Self.record("Sitemap::Sitemap.URL.init(_:router:base:)", expected: 29) {
+            Self.record("Sitemap::Sitemap.URL.init(_:router:base:)", expected: 8) {
                 do {
                     Benchmark.consume(try Sitemap::Sitemap.URL(Fixture.entry, router: Fixture.router, base: Fixture.base))
                 } catch {}
             }
-            Self.record("Sitemap::Sitemap.URLSet.init(_:router:base:)", expected: 41) {
+            Self.record("Sitemap::Sitemap.URLSet.init(_:router:base:)", expected: 20) {
                 do {
                     Benchmark.consume(try Sitemap::Sitemap.URLSet([Fixture.entry], router: Fixture.router, base: Fixture.base))
                 } catch {}

@@ -152,5 +152,22 @@
                 Benchmark.consume(buffer)
             }
         }
+
+        @Test
+        func `a stated refusal reads its body`() {
+            Self.record("HTTP.Reply.Stated.parse(_:)", expected: 1) {
+                var input = HTTP.Router.Response(status: .badRequest)
+                input.content = [0x22, 0x61, 0x22].map { Byte(bitPattern: $0) }
+                do {
+                    Benchmark.consume(
+                        try HTTP.Reply.Stated(
+                            JSON.String(),
+                            reading: { _, _ in Smudge.smudged },
+                            writing: { _ throws(HTTP.Router.Error) in (.badRequest, "a") }
+                        ).parse(&input)
+                    )
+                } catch {}
+            }
+        }
     }
 #endif

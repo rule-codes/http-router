@@ -6,7 +6,7 @@ extension HTTP.Router {
 
         case mismatch
 
-        case refused(HTTP.Router.Refusal)
+        indirect case refused(HTTP.Router.Refusal)
 
         case malformed
 
