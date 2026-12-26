@@ -66,7 +66,7 @@
         }
 
         private borrowing func admits(_ status: HTTP.Status) -> Bool {
-            redirects ? status.isRedirection : status.isSuccessful
+            status.isRedirection ? redirects : status.isSuccessful
         }
     }
 #endif

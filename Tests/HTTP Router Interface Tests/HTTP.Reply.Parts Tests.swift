@@ -143,7 +143,7 @@
         }
 
         @Test
-        func `the reply of a redirect gives its headers and is written back, and a success is malformed`() throws {
+        func `the reply of a redirect gives its headers and is written back`() throws {
             let redirect = HTTP.Reply.Parts(HTTP.Header.reply(Headers.self), HTTP.Reply.Nothing(), redirects: true)
             var reply = response(.found, nil, [("Link", "<2>")])
             let message = try redirect.parse(&reply)
@@ -151,8 +151,21 @@
             var written = HTTP.Router.Response.blank
             try redirect.serialize(message, into: &written)
             #expect(try redirect.parse(&written) == message)
-            var success = response(.ok)
-            #expect(throws: HTTP.Router.Error.malformed) { try redirect.parse(&success) }
+        }
+
+        @Test
+        func `a redirect a client has followed gives the body it led to, and a refusal is malformed`() throws {
+            let redirect = HTTP.Reply.Parts(HTTP.Header.reply(Headers.self), HTTP.Reply.Followed(HTTP.Reply.Text()), redirects: true)
+            var moved = response(.found, nil, [("Link", "<2>")])
+            #expect(try redirect.parse(&moved) == .init(status: .found, headers: Headers(values: .init(link: "<2>")), body: nil))
+            var followed = response(.ok, "line 1")
+            let message = try redirect.parse(&followed)
+            #expect(message == .init(status: .ok, headers: Headers(values: .init(link: nil)), body: "line 1"))
+            var written = HTTP.Router.Response.blank
+            try redirect.serialize(message, into: &written)
+            #expect(try redirect.parse(&written) == message)
+            var refused = response(.notFound)
+            #expect(throws: HTTP.Router.Error.malformed) { try redirect.parse(&refused) }
         }
 
         @Test(arguments: [HTTP.Status.noContent, .resetContent])
