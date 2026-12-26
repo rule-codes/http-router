@@ -62,6 +62,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 `HTTP.Target.Origin("https://files.example.com")` at the end of a route sends that operation to a host of its own. `HTTP.Target.Prefix("stream-")` puts text before the host of the client's own origin, whatever that is; a name in braces is a header the request holds, so `HTTP.Target.Prefix("{x-account}.")` puts the account there. A value that is not one label of a host name is refused, and nothing is sent. The request then has the target `//stream-/events`, a reference without a scheme, which `origin` of `http-client` completes.
 
+Where an operation belongs to another host, `HTTP.Target.Host("{x-route}.other.{region}.example.com", from: "api.{region}.example.com")` names it: `origin` of `http-client` reads the names the two share, here the region, from the client's own host, and puts the call there; a header of the request fills the others, under the same rule.
+
 ## Streamed replies
 
 An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`, or `.named` where the event's name is a member of the part) as lines of JSON (`.lines`), or as the messages of an Amazon event stream (`.messages`, with the trait `AmazonEventStream` beside those of the product), and what ends it: a word, a part with a given property, or the vendor closing the connection.
@@ -276,6 +278,12 @@ In an Amazon event stream each message is a part: an object with one member, nam
 - `IETF.RFC.9110.Target.Exact.Failure` (typealias)
 - `IETF.RFC.9110.Target.Exact.Input` (typealias)
 - `IETF.RFC.9110.Target.Exact.Output` (typealias)
+- `IETF.RFC.9110.Target.Host` (struct)
+- `IETF.RFC.9110.Target.Host.Body` (typealias)
+- `IETF.RFC.9110.Target.Host.Buffer` (typealias)
+- `IETF.RFC.9110.Target.Host.Failure` (typealias)
+- `IETF.RFC.9110.Target.Host.Input` (typealias)
+- `IETF.RFC.9110.Target.Host.Output` (typealias)
 - `IETF.RFC.9110.Target.Prefix` (struct)
 - `IETF.RFC.9110.Target.Prefix.Body` (typealias)
 - `IETF.RFC.9110.Target.Prefix.Buffer` (typealias)
