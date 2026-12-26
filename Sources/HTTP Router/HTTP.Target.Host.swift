@@ -20,13 +20,6 @@ extension HTTP.Target {
     }
 }
 
-extension HTTP.Target.Host {
-
-    private var taken: [Swift.String] {
-        origin.split(separator: "{").dropFirst().map { Swift.String($0.prefix { $0 != "}" }) }
-    }
-}
-
 extension HTTP.Target.Host: Parsing, Serializing, Coding {
 
     public typealias Input = HTTP.Router.Request
@@ -44,12 +37,21 @@ extension HTTP.Target.Host: Parsing, Serializing, Coding {
     public func serialize(_ output: Void, into buffer: inout Buffer) throws(Failure) {
         let (path, query) = buffer.target.written
         guard let reference = HTTP.Target.origin(path: path, query: query).reference else { throw .unprintable }
-        let from = origin.replacing("{", with: "%7B").replacing("}", with: "%7D")
-        let host = try HTTP.Target.Prefix.text(template, for: buffer.headers, keeping: taken)
+        var text = "//"
+        text.reserveCapacity(origin.utf8.count + template.utf8.count + reference.utf8.count + 4)
+        var rest = Substring(origin)
+        while let brace = rest.firstIndex(where: { $0 == "{" || $0 == "}" }) {
+            text += rest[..<brace]
+            text += rest[brace] == "{" ? "%7B" : "%7D"
+            rest = rest[rest.index(after: brace)...]
+        }
+        text += rest
+        text += "@"
+        try HTTP.Target.Prefix.write(template, for: buffer.headers, keeping: origin, into: &text)
+        if !reference.hasPrefix("/") { text += "/" }
+        text += reference
         do throws(IETF.RFC.`3986`.Error) {
-            buffer.target = .resource(
-                try IETF.RFC.`3986`.URI("//" + from + "@" + host + (reference.hasPrefix("/") ? "" : "/") + reference)
-            )
+            buffer.target = .resource(try IETF.RFC.`3986`.URI(text))
         } catch {
             throw .unprintable
         }

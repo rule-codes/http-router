@@ -678,5 +678,16 @@
                 Benchmark.consume(buffer)
             }
         }
+
+        @Test
+        func `a host target allocates its URI value`() {
+            Self.record("HTTP.Target.Host.serialize(_:into:)", expected: 1) {
+                var buffer = Fixture.empty
+                do {
+                    try HTTP.Target.Host("a", from: "a").serialize((), into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
     }
 #endif

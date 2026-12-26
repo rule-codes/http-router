@@ -20,6 +20,14 @@ struct `HTTP.Target.Host Tests` {
         #expect(try Self.written("/jobs?a=b", route: ["abc-1"]).target == .resource(try IETF.RFC.`3986`.URI(printed)))
     }
 
+    @Test
+    func `a shared name that begins the host it is taken from stays open`() throws {
+        var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/jobs"))
+        try HTTP.Target.Host("jobs.{region}.example.com", from: "{region}.example.com").serialize((), into: &request)
+        let printed = "//%7Bregion%7D.example.com@jobs.%7Bregion%7D.example.com/jobs"
+        #expect(request.target == .resource(try IETF.RFC.`3986`.URI(printed)))
+    }
+
     @Test(arguments: [[], [""], ["evil.example/"], ["a.b"], ["a@b"], ["%7Bregion%7D"], ["a", "b"]])
     func `a value that is no single label of a host is refused`(route: [String]) {
         #expect(throws: HTTP.Router.Error.unprintable) { try Self.written("/jobs", route: route) }
