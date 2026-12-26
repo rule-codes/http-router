@@ -117,9 +117,21 @@
         }
 
         @Test
-        func `a list minimum allocates its check's context and the list of checks`() {
-            Self.record("HTTP.Query.Form.atLeast(_:_:count:)", expected: 2) {
+        func `probe`() {
+            Self.record("probe1", expected: 100) {
                 Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder).atLeast(1, "a") { $0.count })
+            }
+            Self.record("probe2", expected: 100) {
+                Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder).atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count })
+            }
+            Self.record("probe10", expected: 100) {
+                Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder).atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count })
+            }
+            Self.record("probe16", expected: 100) {
+                Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder).atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count })
+            }
+            Self.record("probe17", expected: 100) {
+                Benchmark.consume(HTTP.Query.Form(nil, Fixture.coder).atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count }.atLeast(1, "message_identifier") { $0.count })
             }
         }
 
