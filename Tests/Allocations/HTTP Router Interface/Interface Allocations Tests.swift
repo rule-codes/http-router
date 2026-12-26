@@ -573,10 +573,10 @@
                     Benchmark.consume(try await Bell.Ring.response(to: Fixture.ringInput, with: Fixture.bell, writing: Fixture.answer))
                 } catch {}
             }
-            Self.record("HTTP.Law.answers(_:_:as:)", expected: 16) { () async in
+            Self.record("HTTP.Law.answers(_:_:as:)", expected: 17) { () async in
                 Benchmark.consume(await HTTP.Law.answers(Bell.Ring.self, Fixture.ringInput, as: Fixture.bell))
             }
-            Self.record("HTTP.Law.answers(_:_:at:as:)", expected: 16) { () async in
+            Self.record("HTTP.Law.answers(_:_:at:as:)", expected: 17) { () async in
                 Benchmark.consume(await HTTP.Law.answers(Bell.Ring.self, Fixture.ringInput, at: .root, as: Fixture.bell))
             }
         }
