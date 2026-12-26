@@ -12,6 +12,7 @@
     import HTTP_Router_Multipart
     import HTTP_Router_Reply
     import HTTP_Router_Stream
+    import IETF_RFC_3986
     import IETF_RFC_9110
     import Interface
     import JSON
@@ -207,4 +208,60 @@
 
         var files: [String: [HTTP.Body.Multipart.File]] { [:] }
     }
+
+    enum Relay {
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct API: API.Interface, Sendable {
+            protocol Interface {
+                func fetch(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> Radio.Beat
+                func tail(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> HTTP.Stream<Radio.Bar, Radio.Failure>
+                func words(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> HTTP.Stream<Relay.Word, Radio.Failure>
+            }
+        }
+
+        @Coded(keys: .snake, nulls: .omitted)
+        struct Word: Hashable, Sendable {
+            var event: String
+            var data: String
+        }
+    }
+
+    extension Relay.API.Fetch: HTTP.Operation {
+        static var isAddressed: Bool { true }
+
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Target.Address()
+        }
+
+    }
+
+    extension Relay.API.Tail: HTTP.Streaming {
+        typealias Part = Radio.Bar
+
+        static var isAddressed: Bool { true }
+
+        static var route: HTTP.Route<Input> {
+            .get
+            HTTP.Target.Address()
+        }
+
+        static var stream: HTTP.Reply.Stream { .init(.named, end: .part("event", ["done"])) }
+    }
+
+    extension Relay.API.Words: HTTP.Streaming {
+        typealias Part = Relay.Word
+
+        static var isAddressed: Bool { true }
+
+        static var route: HTTP.Route<Input> {
+            .post
+            HTTP.Target.Address()
+        }
+
+        static var stream: HTTP.Reply.Stream { .init(.text, end: .part("event", ["done"])) }
+    }
+
+    extension Relay.API: HTTP.Interface {}
 #endif

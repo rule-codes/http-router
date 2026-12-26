@@ -71,16 +71,21 @@
         private mutating func part(_ text: Swift.String, named name: Swift.String?) throws(Failure) -> Part {
             let isError = stream.framing.isEvents && name == "error"
             let data: JSON::JSON
-            do throws(JSON::JSON.Error) {
-                data = try .parse(text)
-            } catch {
-                if isError { throw .interrupted(by: Self.bytes(text)) }
-                if isDrained { throw Self.cut }
-                guard stream.framing == .named else { throw .unreadable(.malformed) }
+            if stream.framing == .text {
                 data = .string(text)
+            } else {
+                do throws(JSON::JSON.Error) {
+                    data = try .parse(text)
+                } catch {
+                    if isError { throw .interrupted(by: Self.bytes(text)) }
+                    if isDrained { throw Self.cut }
+                    guard stream.framing == .named else { throw .unreadable(.malformed) }
+                    data = .string(text)
+                }
             }
-            if isError || !data["error"].isNull { throw .interrupted(by: Self.bytes(text)) }
-            let json = stream.framing == .named ? JSON::JSON.object([("event", .string(name ?? "message")), ("data", data)]) : data
+            if isError || (stream.framing != .text && !data["error"].isNull) { throw .interrupted(by: Self.bytes(text)) }
+            let isNamed = stream.framing == .named || stream.framing == .text
+            let json = isNamed ? JSON::JSON.object([("event", .string(name ?? "message")), ("data", data)]) : data
             if case .part(let property, let values) = stream.end, values.contains(json[property]) { isEnded = true }
             guard case .json(let read, _) = parts.form else { throw .unreadable(.malformed) }
             do throws(JSON::JSON.Error) {

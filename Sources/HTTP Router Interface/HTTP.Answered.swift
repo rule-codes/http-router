@@ -12,6 +12,9 @@
     extension HTTP {
 
         public protocol Answered: HTTP.Routed, Interface::Interface.Operation.Asynchronous where Failure: HTTP.Failure {
+
+            static var isAddressed: Bool { get }
+
             static func output<Transport: HTTP.Transport>(
                 of request: HTTP.Router.Request,
                 over transport: Transport
@@ -19,6 +22,11 @@
 
             static func response(to input: Self.Input, with owner: Self.Owner) async throws(HTTP.Router.Error) -> HTTP.Router.Response
         }
+    }
+
+    extension HTTP.Answered {
+
+        public static var isAddressed: Bool { false }
     }
 
     extension HTTP.Answered {
@@ -31,7 +39,7 @@
                 } catch {
                     throw .unreadable(error)
                 }
-                return try await output(of: request, over: transport)
+                return try await output(of: request, over: isAddressed ? transport.addressed(request) : transport)
             }
         }
     }

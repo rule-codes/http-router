@@ -64,9 +64,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 Where an operation belongs to another host, `HTTP.Target.Host("{x-route}.other.{region}.example.com", from: "api.{region}.example.com")` names it: `origin` of `http-client` reads the names the two share, here the region, from the client's own host, and puts the call there; a header of the request fills the others, under the same rule.
 
+An operation whose whole address an earlier reply gave, on a host nobody knows before, states `HTTP.Target.Address()` in its route: the address, an ``IETF.RFC.`3986`.URI`` with the scheme `http` or `https` and a host, is an argument of the call, and the request goes there, whatever the client's origin is. Such an operation also states `static var isAddressed: Bool { true }`, with which the call asks its transport for `addressed(_:)`, what may be sent to that address. `HTTP.Client` of `http-client` sends its own key only to its own origin. Any other transport gives itself by default, so a transport that adds a key of its own overrides it.
+
 ## Streamed replies
 
-An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`, or `.named` where the event's name is a member of the part) as lines of JSON (`.lines`), or as the messages of an Amazon event stream (`.messages`, with the trait `AmazonEventStream` beside those of the product), and what ends it: a word, a part with a given property, or the vendor closing the connection.
+An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`; `.named` where the event's name is a member of the part, beside its data as JSON; or `.text`, the same with the data as the text it is) as lines of JSON (`.lines`), or as the messages of an Amazon event stream (`.messages`, with the trait `AmazonEventStream` beside those of the product), and what ends it: a word, a part with a given property, or the vendor closing the connection.
 
 ```swift
 extension Radio.API.Play: HTTP.Streaming {

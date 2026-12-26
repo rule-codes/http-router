@@ -74,14 +74,16 @@
             } catch {
                 throw .unprintable
             }
-            guard framing == .named else { return try frame(json.serialize(), named: nil) }
+            guard framing == .named || framing == .text else { return try frame(json.serialize(), named: nil) }
             let name: Swift.String
+            let data: Swift.String
             do throws(JSON::JSON.Error) {
                 name = try Swift.String.coder.parse(json: json["event"])
+                data = framing == .text ? try Swift.String.coder.parse(json: json["data"]) : json["data"].serialize()
             } catch {
                 throw .unprintable
             }
-            return try frame(json["data"].serialize(), named: name)
+            return try frame(data, named: name)
         }
 
         private func written<Failure: HTTP.Failure>(_ failure: Failure) throws(HTTP.Router.Error) -> [UInt8] {

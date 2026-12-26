@@ -28,7 +28,7 @@
         init(_ framing: HTTP.Reply.Stream.Framing) {
             self =
                 switch framing {
-                case .events, .named: .events(.init())
+                case .events, .named, .text: .events(.init())
                 case .lines: .lines(.init { line in Self.text(line) }, rest: [])
 
                 #if AmazonEventStream

@@ -14,6 +14,8 @@
 
             case named
 
+            case text
+
             case lines
 
             #if AmazonEventStream
@@ -24,11 +26,11 @@
 
     extension HTTP.Reply.Stream.Framing {
 
-        var isEvents: Bool { self == .events || self == .named }
+        var isEvents: Bool { self == .events || self == .named || self == .text }
 
         var media: Swift.String {
             switch self {
-            case .events, .named: "text/event-stream"
+            case .events, .named, .text: "text/event-stream"
             case .lines: "application/x-ndjson"
 
             #if AmazonEventStream
