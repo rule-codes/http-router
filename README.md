@@ -338,6 +338,8 @@ In an Amazon event stream each message is a part: an object with one member, nam
 - `HTTP.Segment.Form.Failure` (typealias)
 - `HTTP.Segment.Form.Input` (typealias)
 - `HTTP.Segment.Form.Output` (typealias)
+- `HTTP.Segments.Template` (struct)
+- `HTTP.Segments.Template.Part` (enum)
 
 ### HTTP_Router_Foundation_Integration
 

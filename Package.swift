@@ -180,6 +180,7 @@ let package = Package(
             dependencies: [
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP Router Interface", condition: .when(traits: ["Interface"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["JSON"])),
                 .product(name: "Operation", package: "operation", condition: .when(traits: ["Form"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Form"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Form"])),

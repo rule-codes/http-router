@@ -9,20 +9,41 @@
 
     extension HTTP {
 
-        public protocol Queried: HTTP.Routed
-        where
-            Input: Operation::Operation.Unary,
-            Input.Field: Form::Form.Coded,
-            Input.Parameters == (Void, Input.Field)
-        {
+        public protocol Queried: HTTP.Routed {
 
             static var allowed: IETF.RFC.`3986`.ByteSet { get }
+
+            static var paths: [HTTP.Segments.Template] { get }
+
+            static var names: [Swift.String: Swift.String] { get }
         }
     }
 
     extension HTTP.Queried {
 
         public static var allowed: IETF.RFC.`3986`.ByteSet { .queryComponent }
+
+        public static var paths: [HTTP.Segments.Template] { [.init(segments)] }
+
+        public static var names: [Swift.String: Swift.String] { [:] }
+
+        public static func addressed(_ request: HTTP.Router.Request) -> Swift.Bool {
+            var attempt = request
+            do throws(HTTP.Router.Error) {
+                _ = try route.parse(&attempt)
+                return true
+            } catch {
+                return false
+            }
+        }
+    }
+
+    extension HTTP.Queried
+    where
+        Input: Operation::Operation.Unary,
+        Input.Field: Form::Form.Coded,
+        Input.Parameters == (Void, Input.Field)
+    {
 
         @HTTP.Route<Input>.Builder
         public static var route: HTTP.Route<Input> {
@@ -36,16 +57,6 @@
                 return try route.request(for: Input(parameters: ((), field))).target.reference ?? address
             } catch {
                 return address
-            }
-        }
-
-        public static func addressed(_ request: HTTP.Router.Request) -> Swift.Bool {
-            var attempt = request
-            do throws(HTTP.Router.Error) {
-                _ = try route.parse(&attempt)
-                return true
-            } catch {
-                return false
             }
         }
     }
