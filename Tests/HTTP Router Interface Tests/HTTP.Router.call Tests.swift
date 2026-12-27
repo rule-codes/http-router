@@ -134,6 +134,13 @@
             #expect(try await Children.response(to: Maze.request(["right": .open]), in: Maze.api)?.headers[.receiptNumber].first?.text == "right")
             #expect(try await Children.response(to: .right(.turn()), in: Maze.api)?.headers[.receiptNumber].first?.text == "right")
             #expect(try await Children.response(to: .enter(), in: Maze.api) == nil)
+            #expect(try await Children.response(to: Maze.request([:]), in: Maze.api) == nil)
+            await #expect(throws: Maze.Door(name: "left").refusal) {
+                try await Children.response(to: Maze.request(["left": .refused, "right": .refused]), in: Maze.api)
+            }
+            await #expect(throws: HTTP.Router.Error.malformed) {
+                try await Children.response(to: Maze.request(["left": .refused, "right": .malformed]), in: Maze.api)
+            }
         }
     }
 
