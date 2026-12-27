@@ -8,7 +8,7 @@
   },
   {
     "place": "Sources/HTTP Router Stream/HTTP.Answered.opened.swift opened unseen",
-    "digest": "e44c1515f993eff1-335101a51b0356b3",
+    "digest": "e44c1515f993eff1-97001278712d0c83",
     "claim": "safe",
     "reason": "makeAsyncIterator is the requirement of AsyncSequence that takes no argument and states no precondition. The line calls it on chunks, the content that the guard of opened has unwrapped, once for each iteration of the stream.",
     "writer": 9933
