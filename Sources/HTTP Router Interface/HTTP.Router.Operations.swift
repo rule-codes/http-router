@@ -85,4 +85,35 @@
             return true
         }
     }
+
+    extension Interface::Interface.Join: HTTP.Router.Operations
+    where Left: HTTP.Router.Operations, Right: HTTP.Router.Operations, Right.Owner == Left.Owner {
+
+        public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Left.Owner.Call {
+            let first: HTTP.Router.Error
+            do throws(HTTP.Router.Error) {
+                return try Left.call(strictly: &request)
+            } catch {
+                guard error.isAbsent else {
+                    throw error
+                }
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                return try Right.call(strictly: &request)
+            } catch {
+                throw error.after(first)
+            }
+        }
+
+        public static func request(
+            for call: Left.Owner.Call,
+            into buffer: inout HTTP.Router.Request
+        ) throws(HTTP.Router.Error) -> Bool {
+            if try Left.request(for: call, into: &buffer) {
+                return true
+            }
+            return try Right.request(for: call, into: &buffer)
+        }
+    }
 #endif

@@ -94,4 +94,52 @@
             return try await Head.Value.response(to: child, with: Head.value.get(parent))
         }
     }
+
+    extension Interface::Interface.Join: HTTP.Members
+    where Left: HTTP.Members, Right: HTTP.Members, Right.Parent == Left.Parent {
+
+        public static func children<Transport: HTTP.Transport>(
+            over transport: Transport
+        ) -> Interface::Interface.Values<Left.Children, Right.Children> {
+            .init(Left.children(over: transport), Right.children(over: transport))
+        }
+
+        public static func response(
+            to request: HTTP.Router.Request,
+            in parent: Left.Parent
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            var first = HTTP.Router.Error.mismatch
+            do throws(HTTP.Router.Error) {
+                if let response = try await Left.response(to: request, in: parent) {
+                    return response
+                }
+            } catch {
+                guard error.isAbsent else {
+                    throw error
+                }
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                if let response = try await Right.response(to: request, in: parent) {
+                    return response
+                }
+            } catch {
+                throw error.after(first)
+            }
+            guard first == .mismatch else {
+                throw first
+            }
+            return nil
+        }
+
+        public static func response(
+            to call: Left.Parent.Call,
+            in parent: Left.Parent
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            if let response = try await Left.response(to: call, in: parent) {
+                return response
+            }
+            return try await Right.response(to: call, in: parent)
+        }
+    }
 #endif

@@ -99,4 +99,52 @@
             return try await Head.response(to: input, with: owner)
         }
     }
+
+    extension Interface::Interface.Join: HTTP.Operations
+    where Left: HTTP.Operations, Right: HTTP.Operations, Right.Owner == Left.Owner {
+
+        public static func functions<Transport: HTTP.Transport>(
+            over transport: Transport
+        ) -> Interface::Interface.Values<Left.Functions, Right.Functions> {
+            .init(Left.functions(over: transport), Right.functions(over: transport))
+        }
+
+        public static func response(
+            to request: HTTP.Router.Request,
+            with owner: Left.Owner
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            var first = HTTP.Router.Error.mismatch
+            do throws(HTTP.Router.Error) {
+                if let response = try await Left.response(to: request, with: owner) {
+                    return response
+                }
+            } catch {
+                guard error.isAbsent else {
+                    throw error
+                }
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                if let response = try await Right.response(to: request, with: owner) {
+                    return response
+                }
+            } catch {
+                throw error.after(first)
+            }
+            guard first == .mismatch else {
+                throw first
+            }
+            return nil
+        }
+
+        public static func response(
+            to call: Left.Owner.Call,
+            with owner: Left.Owner
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            if let response = try await Left.response(to: call, with: owner) {
+                return response
+            }
+            return try await Right.response(to: call, with: owner)
+        }
+    }
 #endif
