@@ -79,12 +79,7 @@ extension HTTP.Target {
             text += "="
             text += Self.encoded(query: pair.value, allowing: allowed)
         }
-        let appended: IETF.RFC.`3986`.URI.Query
-        do throws(IETF.RFC.`3986`.URI.Query.Error) {
-            appended = try IETF.RFC.`3986`.URI.Query(text)
-        } catch {
-            throw .unprintable
-        }
+        let appended = try Self.printed { () throws(IETF.RFC.`3986`.URI.Query.Error) in try .init(text) }
         self = try .relative(path.segments, isAbsolute: path.isAbsolute, query: appended)
     }
 

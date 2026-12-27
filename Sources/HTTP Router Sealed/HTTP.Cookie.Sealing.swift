@@ -66,15 +66,14 @@
                     continue
                 }
                 var bytes: [Byte] = []
-                do throws(HTTP.Body.Sealed<HTTP.Body.Octets>.Error) {
+                do {
                     _ = try sealed.encode(cookie.pair.value.utf8.map(Byte.init(bitPattern:)), into: &bytes)
+                    let value = Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
+                    cookie.pair = try IETF.RFC.`6265`.Cookie.Pair(name: name, value: value)
+                    fields.append(HTTP.Field(name: .setCookie, value: try HTTP.Field.Value(cookie.headerValue)))
                 } catch {
                     throw .unprintable
                 }
-                guard let pair = pair(Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)) else { throw .unprintable }
-                cookie.pair = pair
-                guard let value = Self.value(cookie.headerValue) else { throw .unprintable }
-                fields.append(HTTP.Field(name: .setCookie, value: value))
             }
             var response = response
             response.headers = HTTP.Message.Headers(fields)

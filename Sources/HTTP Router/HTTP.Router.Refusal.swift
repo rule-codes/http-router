@@ -40,7 +40,7 @@ extension HTTP.Router.Refusal {
         expected: Swift.String,
         reason: Swift.String? = nil
     ) -> Self {
-        var refusal = Self(.path(request.target.remaining?.path.segments.count ?? 0), expected: expected, reason: reason)
+        var refusal = Self(.path(request.target.written.path.segments.count), expected: expected, reason: reason)
         refusal.isPlaced = false
         return refusal
     }

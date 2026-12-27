@@ -71,8 +71,14 @@ extension HTTP.Target {
 
     static func query(_ parameters: [(Swift.String, Swift.String?)]) throws(HTTP.Router.Error) -> IETF.RFC.`3986`.URI.Query? {
         guard !parameters.isEmpty else { return nil }
+        return try printed { () throws(IETF.RFC.`3986`.URI.Query.Error) in try .init(parameters) }
+    }
+
+    static func printed(
+        _ query: () throws(IETF.RFC.`3986`.URI.Query.Error) -> IETF.RFC.`3986`.URI.Query
+    ) throws(HTTP.Router.Error) -> IETF.RFC.`3986`.URI.Query {
         do throws(IETF.RFC.`3986`.URI.Query.Error) {
-            return try IETF.RFC.`3986`.URI.Query(parameters)
+            return try query()
         } catch {
             throw .unprintable
         }

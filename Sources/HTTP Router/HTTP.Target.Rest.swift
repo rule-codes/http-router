@@ -47,11 +47,8 @@ extension HTTP.Target.Rest: Parsing, Serializing, Coding {
         let segments = head.split(separator: "/", omittingEmptySubsequences: false).map(Swift.String.init)
         var query: IETF.RFC.`3986`.URI.Query? = nil
         if let mark {
-            do throws(IETF.RFC.`3986`.URI.Query.Error) {
-                query = try IETF.RFC.`3986`.URI.Query(text[text.index(after: mark)...])
-            } catch {
-                throw .unprintable
-            }
+            let rest = text[text.index(after: mark)...]
+            query = try HTTP.Target.printed { () throws(IETF.RFC.`3986`.URI.Query.Error) in try .init(rest) }
         }
         let (path, before) = buffer.target.written
         guard before == nil, !segments.isEmpty else {

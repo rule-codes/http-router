@@ -46,12 +46,7 @@ extension HTTP.Segments.Address: Parsing, Serializing, Coding {
         let (path, earlier) = buffer.target.written
         var added = Self.escaped(text[text.utf8.index(after: mark)...], allowing: .query)
         if let earlier { added = earlier.rawValue + "&" + added }
-        let query: IETF.RFC.`3986`.URI.Query
-        do throws(IETF.RFC.`3986`.URI.Query.Error) {
-            query = try IETF.RFC.`3986`.URI.Query(added)
-        } catch {
-            throw .unprintable
-        }
+        let query = try HTTP.Target.printed { () throws(IETF.RFC.`3986`.URI.Query.Error) in try .init(added) }
         buffer.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: query)
     }
 
