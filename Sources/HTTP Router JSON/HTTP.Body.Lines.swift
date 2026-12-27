@@ -1,0 +1,75 @@
+#if JSON
+    public import Byte
+    public import Coder
+    public import HTTP
+    public import HTTP_Router
+    import IANA_Media_Types
+    public import IETF_RFC_9110
+    public import JSON
+
+    extension HTTP.Body {
+
+        public struct Lines<Value: JSON::JSON.Coding> {
+
+            public let coder: Value
+
+            public init(_ coder: Value) {
+                self.coder = coder
+            }
+        }
+    }
+
+    extension HTTP.Body.Lines: Sendable where Value: Sendable {}
+
+    extension HTTP.Body.Lines: HTTP.Body.Coder.`Protocol` {
+
+        public typealias Input = [Byte]
+
+        public typealias Output = [Value.Output]
+
+        public typealias Buffer = [Byte]
+
+        public typealias Failure = JSON::JSON.Error
+
+        public typealias Body = Never
+
+        public static var contentType: HTTP.MediaType {
+            .init(
+                type: .init(__unchecked: (), rawValue: "application"),
+                subtype: .init(__unchecked: (), rawValue: "x-ndjson")
+            )
+        }
+
+        public func parse(_ input: inout [Byte]) throws(Failure) -> [Value.Output] {
+            var values: [Value.Output] = []
+            for line in input.split(separator: Byte(bitPattern: UInt8(ascii: "\n"))) {
+                var text = [Byte](line)
+                if text.last == Byte(bitPattern: UInt8(ascii: "\r")) { text.removeLast() }
+                if text.isEmpty { continue }
+                values.append(try coder.parse(text.span))
+            }
+            input = []
+            return values
+        }
+
+        public func serialize(_ output: [Value.Output], into buffer: inout [Byte]) throws(Failure) {
+            var written: [Byte] = []
+            for value in output {
+                var text: [UInt8] = []
+                try coder.serialize(value, into: &text)
+                written.append(contentsOf: text.map(Byte.init(bitPattern:)))
+                written.append(Byte(bitPattern: UInt8(ascii: "\n")))
+            }
+            buffer.append(contentsOf: written)
+        }
+    }
+
+    extension HTTP.Body {
+
+        public static func lines<Value: JSON::JSON.Coded>(
+            _: Value.Type
+        ) -> HTTP.Body.Coded<HTTP.Body.Lines<Value.Codec>> {
+            .init(.init(Value.coder))
+        }
+    }
+#endif
