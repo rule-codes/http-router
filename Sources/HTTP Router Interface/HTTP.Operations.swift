@@ -70,12 +70,13 @@
                     }
                 )
             } catch {
-                guard error.isAbsent else {
-                    throw error
+                let absent = try error.absent().placed(in: request)
+                do throws(HTTP.Router.Error) {
+                    if let response = try await Tail.response(to: request, with: owner) { return response }
+                } catch {
+                    throw error.after(absent)
                 }
-                return try await HTTP.Router.response(after: error.placed(in: request)) { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
-                    try await Tail.response(to: request, with: owner)
-                }
+                return try absent.unanswered()
             }
             return try await Head.response(to: input, with: owner)
         }
@@ -104,14 +105,18 @@
             to request: HTTP.Router.Request,
             with owner: Left.Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            try await HTTP.Router.response(
-                { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
-                    try await Left.response(to: request, with: owner)
-                },
-                otherwise: { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
-                    try await Right.response(to: request, with: owner)
-                }
-            )
+            var absent = HTTP.Router.Error.mismatch
+            do throws(HTTP.Router.Error) {
+                if let response = try await Left.response(to: request, with: owner) { return response }
+            } catch {
+                absent = try error.absent()
+            }
+            do throws(HTTP.Router.Error) {
+                if let response = try await Right.response(to: request, with: owner) { return response }
+            } catch {
+                throw error.after(absent)
+            }
+            return try absent.unanswered()
         }
 
         public static func response(

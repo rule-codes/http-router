@@ -142,8 +142,10 @@
                 }
                 return response
             }
-            return await HTTP.answer { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
-                try await Owner.response(to: call, with: implementation(identity))
+            do throws(HTTP.Router.Error) {
+                return HTTP.response(answering: try await Owner.response(to: call, with: implementation(identity)))
+            } catch {
+                return HTTP.response(failing: error)
             }
         }
     }

@@ -56,14 +56,18 @@
             to request: HTTP.Router.Request,
             with implementation: Self
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            try await HTTP.Router.response(
-                { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
-                    try await Structure.Operations.response(to: request, with: implementation)
-                },
-                otherwise: { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
-                    try await Structure.Members.response(to: request, in: implementation)
-                }
-            )
+            var absent = HTTP.Router.Error.mismatch
+            do throws(HTTP.Router.Error) {
+                if let response = try await Structure.Operations.response(to: request, with: implementation) { return response }
+            } catch {
+                absent = try error.absent()
+            }
+            do throws(HTTP.Router.Error) {
+                if let response = try await Structure.Members.response(to: request, in: implementation) { return response }
+            } catch {
+                throw error.after(absent)
+            }
+            return try absent.unanswered()
         }
 
         public static func response(
