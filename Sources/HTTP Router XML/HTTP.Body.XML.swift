@@ -23,12 +23,19 @@
                 self.contentType = Self.contentType
             }
 
-            public init(_ coder: XML::XML.Coder<Value>, as root: XML::XML.Tag, type: StaticString, subtype: StaticString) {
+            public init(
+                _ coder: XML::XML.Coder<Value>,
+                as root: XML::XML.Tag,
+                type: StaticString,
+                subtype: StaticString,
+                parameters: [(name: StaticString, value: String)] = []
+            ) {
                 self.coder = coder
                 self.root = root
                 self.contentType = HTTP.MediaType(
                     type: .init(__unchecked: (), rawValue: "\(type)"),
-                    subtype: .init(__unchecked: (), rawValue: "\(subtype)")
+                    subtype: .init(__unchecked: (), rawValue: "\(subtype)"),
+                    parameters: parameters.map { .init(name: .init(__unchecked: (), rawValue: "\($0.name)"), value: $0.value) }
                 )
             }
         }

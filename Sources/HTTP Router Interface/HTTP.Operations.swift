@@ -70,13 +70,21 @@
                     }
                 )
             } catch {
-                let absent = try error.absent().placed(in: request)
-                do throws(HTTP.Router.Error) {
-                    if let response = try await Tail.response(to: request, with: owner) { return response }
-                } catch {
-                    throw error.after(absent)
+                guard error.isAbsent else {
+                    throw error
                 }
-                return try absent.unanswered()
+                let first = error.placed(in: request)
+                do throws(HTTP.Router.Error) {
+                    if let response = try await Tail.response(to: request, with: owner) {
+                        return response
+                    }
+                } catch {
+                    throw error.after(first)
+                }
+                guard first == .mismatch else {
+                    throw first
+                }
+                return nil
             }
             return try await Head.response(to: input, with: owner)
         }
@@ -105,18 +113,28 @@
             to request: HTTP.Router.Request,
             with owner: Left.Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            var absent = HTTP.Router.Error.mismatch
+            var first = HTTP.Router.Error.mismatch
             do throws(HTTP.Router.Error) {
-                if let response = try await Left.response(to: request, with: owner) { return response }
+                if let response = try await Left.response(to: request, with: owner) {
+                    return response
+                }
             } catch {
-                absent = try error.absent()
+                guard error.isAbsent else {
+                    throw error
+                }
+                first = error
             }
             do throws(HTTP.Router.Error) {
-                if let response = try await Right.response(to: request, with: owner) { return response }
+                if let response = try await Right.response(to: request, with: owner) {
+                    return response
+                }
             } catch {
-                throw error.after(absent)
+                throw error.after(first)
             }
-            return try absent.unanswered()
+            guard first == .mismatch else {
+                throw first
+            }
+            return nil
         }
 
         public static func response(

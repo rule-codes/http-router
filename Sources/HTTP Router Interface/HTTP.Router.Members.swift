@@ -36,18 +36,23 @@
     {
 
         public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
-            try HTTP.Router.call(
-                strictly: &request,
-                { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call in
-                    var attempt = request
-                    let call = try HTTP.Router.Calls<Head.Value>.parse(strictly: &attempt)
-                    request = attempt
-                    return Head.calls.embed(call)
-                },
-                otherwise: { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call in
-                    try Tail.call(strictly: &request)
+            var attempt = request
+            let first: HTTP.Router.Error
+            do throws(HTTP.Router.Error) {
+                let call = try HTTP.Router.Calls<Head.Value>.parse(strictly: &attempt)
+                request = attempt
+                return Head.calls.embed(call)
+            } catch {
+                guard error.isAbsent else {
+                    throw error
                 }
-            )
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                return try Tail.call(strictly: &request)
+            } catch {
+                throw error.after(first)
+            }
         }
 
         public static func request(
@@ -66,15 +71,20 @@
     where Left: HTTP.Router.Members, Right: HTTP.Router.Members, Right.Parent == Left.Parent {
 
         public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Left.Parent.Call {
-            try HTTP.Router.call(
-                strictly: &request,
-                { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Left.Parent.Call in
-                    try Left.call(strictly: &request)
-                },
-                otherwise: { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Left.Parent.Call in
-                    try Right.call(strictly: &request)
+            let first: HTTP.Router.Error
+            do throws(HTTP.Router.Error) {
+                return try Left.call(strictly: &request)
+            } catch {
+                guard error.isAbsent else {
+                    throw error
                 }
-            )
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                return try Right.call(strictly: &request)
+            } catch {
+                throw error.after(first)
+            }
         }
 
         public static func request(

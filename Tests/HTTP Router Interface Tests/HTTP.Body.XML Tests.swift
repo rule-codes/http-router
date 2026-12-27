@@ -49,5 +49,22 @@
             #expect(request.headers[.contentType].map(\.text) == ["application/soap+xml"])
             #expect(try soap.parse(&request) == ["a"])
         }
+
+        @Test
+        func `A stated media type keeps its parameters`() throws {
+            let body = HTTP.Body.XML(
+                .list("Tag", String.markup),
+                as: XML.Tag("Tagging"),
+                type: "application",
+                subtype: "soap+xml",
+                parameters: [("action", "urn:shop/Tag")]
+            )
+            var request = HTTP.Router.Request.blank
+
+            try HTTP.Body.Coded(body).serialize(["a"], into: &request)
+
+            #expect(request.headers[.contentType].map(\.text) == ["application/soap+xml; action=\"urn:shop/Tag\""])
+            #expect(try HTTP.Body.Coded(body).parse(&request) == ["a"])
+        }
     }
 #endif

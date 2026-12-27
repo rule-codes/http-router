@@ -77,7 +77,7 @@
             case .long(let number): .number(number)
             case .bytes(let bytes): .string(IETF.RFC.`4648`.Base64.Bytes(bytes: bytes).text)
             case .text(let text): .string(text)
-            case .timestamp(let milliseconds): .init(floatLiteral: Double(milliseconds) / 1000)
+            case .timestamp(let milliseconds): .number(Double(milliseconds) / 1000) ?? .number(milliseconds / 1000)
             case .uuid(let uuid): .string("\(uuid)")
             }
         }

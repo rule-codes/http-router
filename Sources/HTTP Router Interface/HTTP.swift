@@ -12,14 +12,10 @@
             with implementation: Owner
         ) async -> HTTP.Router.Response {
             do throws(HTTP.Router.Error) {
-                return HTTP.response(answering: try await Owner.responded(to: request, with: implementation))
+                return try await Owner.responded(to: request, with: implementation) ?? .init(status: .notFound)
             } catch {
                 return HTTP.response(failing: error)
             }
-        }
-
-        static func response(answering response: HTTP.Router.Response?) -> HTTP.Router.Response {
-            response ?? .init(status: .notFound)
         }
 
         static func response(failing error: HTTP.Router.Error) -> HTTP.Router.Response {
@@ -28,11 +24,14 @@
                 return .init(status: .notFound)
 
             case .refused(let refusal):
-                return .init(
-                    status: .badRequest,
-                    headers: [HTTP.Field(name: .contentType, value: .init(unchecked: "text/plain; charset=utf-8"))],
-                    content: refusal.description.utf8.map(Byte.init(bitPattern:))
-                )
+                var response = HTTP.Router.Response(status: .badRequest)
+                do throws(IETF.RFC.`9110`.Field.Error) {
+                    response.headers.append(HTTP.Field(name: .contentType, value: try HTTP.Field.Value("text/plain; charset=utf-8")))
+                } catch {
+                    return response
+                }
+                response.content = refusal.description.utf8.map(Byte.init(bitPattern:))
+                return response
 
             case .malformed:
                 return .init(status: .badRequest)

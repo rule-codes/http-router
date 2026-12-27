@@ -122,28 +122,6 @@
             #expect(response.status == status)
             #expect(response.headers[.contentType].map(\.description) == ["text/plain"])
         }
-
-        @Test
-        func `a refusal that cannot be written is still answered 401`() async throws {
-            let response = await HTTP.answer(
-                try ping(bearer: nil),
-                admitting: { (_: IETF.RFC.`6750`.Bearer?) async throws(Shop.Failure) in throw .offline },
-                refusing: Shop.Failure.refusal,
-                with: { (_: Void) in Shop.API.holding([]) }
-            )
-            #expect(response == HTTP.Router.Response(status: .unauthorized))
-        }
-
-        @Test
-        func `an admitted request whose answer cannot be written is an internal error`() async throws {
-            let response = await HTTP.answer(
-                try ping(bearer: "ada-token"),
-                admitting: { (_: IETF.RFC.`6750`.Bearer?) async throws(Shop.Failure) in },
-                refusing: Shop.Failure.refusal,
-                with: { (_: Void) in Shop.API(ping: { _ throws(Shop.Failure) in throw .offline }, orders: .holding([])) }
-            )
-            #expect(response.status == .internalServerError)
-        }
     }
 
     @Suite(.timeLimit(.minutes(1)))

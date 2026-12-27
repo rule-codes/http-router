@@ -39,26 +39,31 @@
     where Head: HTTP.Routed, Tail: HTTP.Router.Operations, Tail.Owner == Head.Owner {
 
         public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call {
-            try HTTP.Router.call(
-                strictly: &request,
-                { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call in
-                    var attempt = request
-                    // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
-                    let input = try unsafe Pool.Unbounded.unchecked(
-                        Head.self,
-                        { Head.route },
-                        to: {
-                            (route: borrowing HTTP.Route<Head.Input>) throws(HTTP.Router.Error) -> Head.Input in
-                            try route.parse(&attempt)
-                        }
-                    )
-                    request = attempt
-                    return Head.call(input)
-                },
-                otherwise: { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Head.Owner.Call in
-                    try Tail.call(strictly: &request)
+            var attempt = request
+            let first: HTTP.Router.Error
+            do throws(HTTP.Router.Error) {
+                // SAFETY: a route, and what it reads or prints, keeps no reference to the router that read or printed it.
+                let input = try unsafe Pool.Unbounded.unchecked(
+                    Head.self,
+                    { Head.route },
+                    to: {
+                        (route: borrowing HTTP.Route<Head.Input>) throws(HTTP.Router.Error) -> Head.Input in
+                        try route.parse(&attempt)
+                    }
+                )
+                request = attempt
+                return Head.call(input)
+            } catch {
+                guard error.isAbsent else {
+                    throw error
                 }
-            )
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                return try Tail.call(strictly: &request)
+            } catch {
+                throw error.after(first)
+            }
         }
 
         public static func request(
@@ -85,15 +90,20 @@
     where Left: HTTP.Router.Operations, Right: HTTP.Router.Operations, Right.Owner == Left.Owner {
 
         public static func call(strictly request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Left.Owner.Call {
-            try HTTP.Router.call(
-                strictly: &request,
-                { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Left.Owner.Call in
-                    try Left.call(strictly: &request)
-                },
-                otherwise: { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Left.Owner.Call in
-                    try Right.call(strictly: &request)
+            let first: HTTP.Router.Error
+            do throws(HTTP.Router.Error) {
+                return try Left.call(strictly: &request)
+            } catch {
+                guard error.isAbsent else {
+                    throw error
                 }
-            )
+                first = error
+            }
+            do throws(HTTP.Router.Error) {
+                return try Right.call(strictly: &request)
+            } catch {
+                throw error.after(first)
+            }
         }
 
         public static func request(

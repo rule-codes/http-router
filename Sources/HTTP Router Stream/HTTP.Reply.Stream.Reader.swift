@@ -46,8 +46,8 @@
                     case .broken: throw isDrained ? Self.cut : .unreadable(.malformed)
 
                     #if AmazonEventStream
-                        case .message(let event, let layouts):
-                            guard let part = try part(event, layouts) else { continue }
+                        case .message(let event):
+                            guard let part = try part(event) else { continue }
                             return part
                     #endif
                     }
@@ -84,12 +84,8 @@
                 }
             }
             if isError || (stream.framing != .text && !data["error"].isNull) { throw .interrupted(by: Self.bytes(text)) }
-            let json =
-                if let name, stream.framing == .named || stream.framing == .text {
-                    JSON::JSON.object([("event", .string(name)), ("data", data)])
-                } else {
-                    data
-                }
+            let isNamed = stream.framing == .named || stream.framing == .text
+            let json = isNamed ? JSON::JSON.object([("event", .string(name ?? "message")), ("data", data)]) : data
             if case .part(let property, let values) = stream.end, values.contains(json[property]) { isEnded = true }
             guard case .json(let read, _) = parts.form else { throw .unreadable(.malformed) }
             do throws(JSON::JSON.Error) {
@@ -100,10 +96,8 @@
         }
 
         #if AmazonEventStream
-            private mutating func part(
-                _ event: Amazon.EventStream.Event,
-                _ layouts: [Swift.String: HTTP.Reply.Stream.Layout]
-            ) throws(Failure) -> Part? {
+            private mutating func part(_ event: Amazon.EventStream.Event) throws(Failure) -> Part? {
+                guard case .messages(let layouts) = stream.framing else { throw .unreadable(.malformed) }
                 switch event {
                 case .event(Amazon.EventStream.Event.initialResponse, _): return nil
 

@@ -12,7 +12,7 @@
             case text(Swift.String, named: Swift.String?)
 
             #if AmazonEventStream
-                case message(Amazon.EventStream.Event, [Swift.String: Layout])
+                case message(Amazon.EventStream.Event)
             #endif
 
             case broken
