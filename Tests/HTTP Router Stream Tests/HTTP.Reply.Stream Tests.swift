@@ -85,6 +85,22 @@
     extension `HTTP.Reply.Stream Tests` {
 
         @Test
+        func `a refusal before the first part is the answer`() async throws {
+            let api = Tape.API(
+                json: { _ throws(Tape.Failure) in throw .refused("slow", "wait") },
+                markup: { _ throws(Tape.Failure) in throw .unreachable },
+                number: { _ throws(Tape.Failure) in throw .unreachable },
+                headed: { _ throws(Tape.Failure) in throw .refused(nil, "gone") }
+            )
+
+            let json = try await Tape.answer(.json(), as: .init(.events), with: api)
+            #expect(json.status == .internalServerError)
+            #expect(json.headers[Tape.Failure.Refusal.type].map(\.text) == ["slow"])
+            #expect(Streaming.text(json.content) == "wait")
+            #expect(Streaming.text(try await Tape.answer(.headed(), as: .init(.events), with: api).content) == "gone")
+        }
+
+        @Test
         func `a headed answer has its own status and the type of its stream`() async throws {
             let response = try await Tape.answer(.headed(), as: .init(.lines), with: Tape.api(json: [1], status: .accepted))
 

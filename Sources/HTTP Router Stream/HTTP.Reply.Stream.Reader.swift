@@ -84,8 +84,12 @@
                 }
             }
             if isError || (stream.framing != .text && !data["error"].isNull) { throw .interrupted(by: Self.bytes(text)) }
-            let isNamed = stream.framing == .named || stream.framing == .text
-            let json = isNamed ? JSON::JSON.object([("event", .string(name ?? "message")), ("data", data)]) : data
+            let json =
+                if let name, stream.framing == .named || stream.framing == .text {
+                    JSON::JSON.object([("event", .string(name)), ("data", data)])
+                } else {
+                    data
+                }
             if case .part(let property, let values) = stream.end, values.contains(json[property]) { isEnded = true }
             guard case .json(let read, _) = parts.form else { throw .unreadable(.malformed) }
             do throws(JSON::JSON.Error) {

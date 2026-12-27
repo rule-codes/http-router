@@ -24,6 +24,7 @@
             }
         }
 
+        @inline(always)
         static func response(
             _ first: () async throws(HTTP.Router.Error) -> HTTP.Router.Response?,
             otherwise second: () async throws(HTTP.Router.Error) -> HTTP.Router.Response?
@@ -39,6 +40,7 @@
             return try await response(after: absent, second)
         }
 
+        @inline(always)
         static func response(
             after absent: HTTP.Router.Error,
             _ next: () async throws(HTTP.Router.Error) -> HTTP.Router.Response?
