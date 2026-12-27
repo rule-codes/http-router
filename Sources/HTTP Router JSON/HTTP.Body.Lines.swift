@@ -69,14 +69,12 @@
         }
 
         public func serialize(_ output: [Value.Output], into buffer: inout [Byte]) throws(Failure) {
-            var written: [Byte] = []
+            var text: [UInt8] = []
             for value in output {
-                var text: [UInt8] = []
                 try coder.serialize(value, into: &text)
-                written.append(contentsOf: text.map(Byte.init(bitPattern:)))
-                written.append(Byte(bitPattern: UInt8(ascii: "\n")))
+                text.append(UInt8(ascii: "\n"))
             }
-            buffer.append(contentsOf: written)
+            buffer.append(contentsOf: text.map(Byte.init(bitPattern:)))
         }
     }
 

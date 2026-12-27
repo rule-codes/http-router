@@ -113,5 +113,56 @@
                 written.headers.map { $0.name.description } == ["Upstash-Cron", "Upstash-Callback-Method", "Upstash-Callback-Timeout"]
             )
         }
+
+        struct Loose: HTTP.Header.Record, Hashable {
+
+            var values: [String: String]
+
+            var prefixed: [String: [String: String]] = [:]
+
+            static var names: [String] { [] }
+
+            static var lists: [String] { [] }
+
+            static var prefixes: [String] { [] }
+        }
+
+        @Test
+        func `a field sent twice that holds no list is one value, joined with a comma`() throws {
+            var request = try request([("Upstash-Cron", "@daily"), ("Upstash-Callback", "a"), ("Upstash-Callback", "b")])
+            #expect(try HTTP.Header.record(Publish.self).parse(&request).values.callback == "a, b")
+        }
+
+        @Test
+        func `a reply without a required field is another reply`() throws {
+            var reply = HTTP.Router.Response(status: .ok)
+            #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Header.reply(Publish.self).parse(&reply) }
+        }
+
+        @Test
+        func `a record takes the place of the fields of its names that stand there`() throws {
+            var request = try request([("upstash-cron", "@hourly"), ("Content-Type", "text/plain")])
+            try HTTP.Header.record(Publish.self).serialize(Publish(values: .init(cron: "@daily")), into: &request)
+            #expect(
+                request.headers.map { "\($0.name): \($0.value.text)" } == ["Content-Type: text/plain", "Upstash-Cron: @daily"]
+            )
+        }
+
+        @Test
+        func `a value that would begin another header line is not written, and no field is`() throws {
+            var request = try request()
+            let record = Publish(values: .init(cron: "@daily", callback: "a\r\nHost: b"))
+            #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Header.record(Publish.self).serialize(record, into: &request) }
+            #expect(request.headers.isEmpty)
+        }
+
+        @Test
+        func `a record whose values the form refuses is not written`() throws {
+            var request = try request()
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Header.record(Loose.self).serialize(Loose(values: ["": "a"]), into: &request)
+            }
+            #expect(request.headers.isEmpty)
+        }
     }
 #endif

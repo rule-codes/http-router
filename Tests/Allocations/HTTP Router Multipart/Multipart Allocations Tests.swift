@@ -6,6 +6,7 @@
     import HTTP
     import HTTP_Router
     import HTTP_Router_Multipart
+    import IANA_Media_Types
     import Testing
 
     private struct Note: LosslessStringConvertible, Form.Coded {
@@ -23,6 +24,10 @@
 
         static let values = ["a": "1"]
 
+        static let related = HTTP.Body.Multipart.Related(
+            root: .init(type: .json, content: [0x7B, 0x7D].map { Byte(bitPattern: $0) }),
+            media: .init(type: .octetStream, content: [0x61].map { Byte(bitPattern: $0) })
+        )
         static let parts: HTTP.Body.Multipart.Output = {
             do throws(any Swift.Error) {
                 return .init(fields: [try IETF.RFC.`7578`.Form.Data.Field(name: "a", value: "1")], files: [])
@@ -93,6 +98,24 @@
                 do {
                     Benchmark.consume(try Fixture.form.decode(&input, as: Printed.body.type))
                 } catch {}
+            }
+        }
+
+        @Test
+        func `the types of two related parts are read from their text, so that none can begin another header line`() {
+            Self.record("HTTP.Body.Multipart.Relating.encode(_:into:)", expected: 0) {
+                var buffer: [Byte] = []
+                do {
+                    Benchmark.consume(try HTTP.Body.Multipart.Relating().encode(Fixture.related, into: &buffer))
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+            Self.record("HTTP.Body.Multipart.Relating.serialize(_:into:)", expected: 0) {
+                var buffer: [Byte] = []
+                do {
+                    try HTTP.Body.Multipart.Relating().serialize(Fixture.related, into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
             }
         }
     }

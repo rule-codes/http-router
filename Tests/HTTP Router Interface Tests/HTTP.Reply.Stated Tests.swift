@@ -57,5 +57,13 @@
             #expect(bare.status == .notFound)
             #expect(bare.content == nil)
         }
+
+        @Test
+        func `a refusal without a body leaves no content type of an earlier one`() throws {
+            var written = response(.ok, "old")
+            written.headers.append(try HTTP.Field(name: "Content-Type", value: "text/plain"))
+            try stated.serialize(Gone(text: nil, status: .notFound), into: &written)
+            #expect(written.headers.isEmpty)
+        }
     }
 #endif

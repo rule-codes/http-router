@@ -47,5 +47,29 @@
             #expect(String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self) == "Action=Ring&name=a")
             #expect(try body.parse(&request) == Call(name: "a"))
         }
+
+        @Test
+        func `a body whose names contradict each other is a mismatch`() {
+            var request = HTTP.Router.Request.blank
+            request.content = "Action=AssumeRole&Action.Name=a".utf8.map(Byte.init(bitPattern:))
+            #expect(throws: HTTP.Router.Error.mismatch) { try body("AssumeRole").parse(&request) }
+        }
+
+        @Test
+        func `a body with the marks and without a field is malformed and stays`() {
+            var request = HTTP.Router.Request.blank
+            request.content = "Action=AssumeRole&Version=2011-06-15".utf8.map(Byte.init(bitPattern:))
+            #expect(throws: HTTP.Router.Error.malformed) { try body("AssumeRole").parse(&request) }
+            #expect(request.content?.isEmpty == false)
+        }
+
+        @Test
+        func `a value the form refuses is not written`() {
+            var request = HTTP.Router.Request.blank
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Body.form([String: String].self, marks: ["Action": "Ring"]).serialize(["": "a"], into: &request)
+            }
+            #expect(request.content == nil)
+        }
     }
 #endif

@@ -42,5 +42,34 @@
             #expect(text == "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListResponse><ListResult><Tag>a</Tag></ListResult></ListResponse>")
             #expect(try coder.parse(&response) == ["a"])
         }
+
+        @Test
+        func `A reply takes the place of the content that stood there`() throws {
+            var response = reply("old")
+            response.headers.append(try HTTP.Field(name: "Content-Type", value: "text/plain"))
+            try HTTP.Reply.XML(Self.tags, as: "TagSet").serialize(["a"], into: &response)
+            #expect(response.headers.map(\.description) == ["Content-Type: application/xml"])
+        }
+
+        @Test
+        func `An error status, or no content, is no reply`() {
+            let coder = HTTP.Reply.XML(Self.tags, as: "TagSet")
+            var failed = reply("<TagSet><Tag>a</Tag></TagSet>")
+            failed.status = .badRequest
+            #expect(throws: HTTP.Router.Error.malformed) { try coder.parse(&failed) }
+            var empty = HTTP.Router.Response(status: .ok)
+            #expect(throws: HTTP.Router.Error.malformed) { try coder.parse(&empty) }
+        }
+
+        @Test
+        func `A value its coder refuses is not written`() {
+            let refusing = XML.Coder<String>(
+                text: { (text: String) throws(XML.Error) in text },
+                write: { (text: String) throws(XML.Error) in throw .typeMismatch(expected: "a tag", got: text) }
+            )
+            var response = reply("old")
+            #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Reply.XML(refusing, as: "Tag").serialize("a", into: &response) }
+            #expect(response.content == reply("old").content)
+        }
     }
 #endif

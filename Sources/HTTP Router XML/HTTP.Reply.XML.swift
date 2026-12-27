@@ -63,12 +63,8 @@
         public borrowing func serialize(_ output: borrowing Value, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
             var content: [Byte] = []
             let field: HTTP.Field
-            do throws(XML::XML.Error) {
+            do {
                 try HTTP.Body.XML(coder, as: root).serialize(copy output, into: &content)
-            } catch {
-                throw .unprintable
-            }
-            do throws(HTTP.Field.Error) {
                 field = try HTTP.Field(contentType: HTTP.Body.XML<Value>.contentType)
             } catch {
                 throw .unprintable

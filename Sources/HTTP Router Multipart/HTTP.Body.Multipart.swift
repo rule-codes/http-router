@@ -80,11 +80,11 @@
     extension HTTP.Body.Multipart {
 
         static let boundaries: [(IETF.RFC.`2046`.Boundary, HTTP.MediaType)] = (0...16).compactMap { index in
-            let text = index == 0 ? "form-data-boundary" : "form-data-boundary-\(index)"
-            guard let boundary = IETF.RFC.`2046`.Boundary(rawValue: text) else { return nil }
-            var mediaType = HTTP.MediaType.formData
-            mediaType.parameters.append(HTTP.MediaType.Parameter(name: .boundary, value: text))
-            return (boundary, mediaType)
+            IETF.RFC.`2046`.Boundary(rawValue: index == 0 ? "form-data-boundary" : "form-data-boundary-\(index)").map { boundary in
+                var mediaType = HTTP.MediaType.formData
+                mediaType.parameters.append(HTTP.MediaType.Parameter(name: .boundary, value: boundary.description))
+                return (boundary, mediaType)
+            }
         }
     }
 

@@ -23,6 +23,7 @@
             protocol Interface {
                 func search(_ form: Lookup.Asking) async throws(Board.Refused) -> Board.Note
                 func leave(_ form: Lookup.Asking) async throws(Board.Refused) -> Board.Note
+                func find(_ form: [String: String]) async throws(Board.Refused) -> Board.Note
             }
         }
     }
@@ -39,6 +40,10 @@
         static var allowed: IETF.RFC.`3986`.ByteSet { .unreserved }
     }
 
+    extension Lookup.Catalogue.Find: HTTP.Operation, HTTP.Queried {
+
+        static var segments: HTTP.Segments { .init([]) }
+    }
     @Suite
     struct `HTTP.Queried Tests` {
 
@@ -73,6 +78,13 @@
 
             #expect(Lookup.Catalogue.Leave.addressed(leaving))
             #expect(!Lookup.Catalogue.Leave.addressed(searching))
+        }
+
+        @Test
+        func `its address is its path alone where the input adds nothing to it or cannot be written`() {
+            #expect(Lookup.Catalogue.Find.address(["a": "b"]) == "/?a=b")
+            #expect(Lookup.Catalogue.Find.address([:]) == "/")
+            #expect(Lookup.Catalogue.Find.address(["": "b"]) == "/")
         }
     }
 #endif

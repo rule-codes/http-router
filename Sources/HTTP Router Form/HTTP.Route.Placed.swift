@@ -19,6 +19,8 @@
 
             let payload: Payload
 
+            let fields: Set<Swift.String>
+
             let names: [(field: Swift.String, query: Swift.String)]
 
             let allowed: IETF.RFC.`3986`.ByteSet
@@ -41,6 +43,7 @@
                 let placed = Set(paths.flatMap(\.fields))
                 let fields = Self.fields(of: payload.shape)
                 precondition(placed.isSubset(of: fields) && names.keys.allSatisfy(fields.contains), "a path or a query names a field the input does not have")
+                self.fields = Set(fields)
                 self.names = fields.filter { !placed.contains($0) }.map { ($0, names[$0] ?? $0) }
             }
         }
@@ -103,7 +106,6 @@
                     input = attempt
                     return value
                 } catch {
-                    guard error.isAbsent else { throw error }
                     first = error.after(first)
                 }
             }
@@ -120,7 +122,10 @@
             }
             let written = Dictionary(grouping: pairs) { Swift.String($0.name.prefix { $0 != "[" }) }
             let given = Set(paths.flatMap(\.fields)).intersection(written.keys)
-            guard let path = paths.first(where: { Set($0.fields) == given }) else { throw .unprintable }
+            guard
+                let path = paths.first(where: { Set($0.fields) == given }),
+                written.keys.allSatisfy(fields.contains)
+            else { throw .unprintable }
             for part in path.parts { try part.write(pairs, into: &buffer) }
             if buffer.target == .asterisk { try HTTP.Segment.End().serialize((), into: &buffer) }
             for (field, query) in names {

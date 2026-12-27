@@ -64,5 +64,23 @@
             #expect(stated.headers[.contentType].map(\.text) == ["application/jsonl"])
             #expect(try jsonl.parse(&stated) == ["y"])
         }
+
+        @Test
+        func `lines are written after what stands there, and none when one value is refused`() throws {
+            var written = Self.bytes("[]\n")
+            try Self.body.serialize(["a", "b"], into: &written)
+            #expect(written == Self.bytes("[]\n\"a\"\n\"b\"\n"))
+
+            let short = JSON.String().map(
+                to: { $0 },
+                from: { (text: String) throws(JSON.Error) -> String in
+                    guard text.count < 2 else { throw .unknown }
+                    return text
+                }
+            )
+            var kept = Self.bytes("[]\n")
+            #expect(throws: JSON.Error.unknown) { try HTTP.Body.Lines(short).serialize(["a", "long"], into: &kept) }
+            #expect(kept == Self.bytes("[]\n"))
+        }
     }
 #endif

@@ -76,5 +76,39 @@
 
             #expect(throws: HTTP.Router.Error.malformed) { try HTTP.Body.multipart.parse(&request) }
         }
+
+        @Test(arguments: ["multipart/form-data", "multipart/form-data; boundary=\"a \""])
+        func `a media type without a boundary that can be one is refused as such`(type: String) throws {
+            var content: [Byte] = [Byte](utf8: "--a--\r\n")
+            let type = try HTTP.MediaType(type)
+            #expect(throws: HTTP.Body.Multipart.Error.boundary) { try HTTP.Body.Multipart().decode(&content, as: type) }
+        }
+
+        @Test(arguments: ["--b7\r\nContent-Disposition: form-data; name=\"id\"\r\n\r\nlogo\r\n", "--b7\r\n\r\nlogo\r\n--b7--\r\n"])
+        func `a body that never closes, or a part without a name, is malformed and stays`(text: String) throws {
+            var content = [Byte](utf8: text)
+            let type = try HTTP.MediaType("multipart/form-data; boundary=b7")
+            #expect(throws: HTTP.Body.Multipart.Error.malformed) { try HTTP.Body.Multipart().decode(&content, as: type) }
+            #expect(content == [Byte](utf8: text))
+        }
+
+        @Test
+        func `a value that holds the boundary is written between others, and one that holds them all is not`() throws {
+            let holding = IETF.RFC.`7578`.Form.Data.Decoded(
+                fields: [try .init(name: "note", value: "a\r\n--form-data-boundary\r\nb")],
+                files: []
+            )
+            var content: [Byte] = []
+            let type = try HTTP.Body.Multipart().encode(holding, into: &content)
+            #expect(type.description == "multipart/form-data; boundary=form-data-boundary-1")
+            #expect(try HTTP.Body.Multipart().decode(&content, as: type) == holding)
+
+            let all = (["--form-data-boundary"] + (1...16).map { "--form-data-boundary-\($0)" }).joined(separator: "\r\n")
+            var none: [Byte] = []
+            #expect(throws: HTTP.Body.Multipart.Error.unprintable) {
+                try HTTP.Body.Multipart().encode(.init(fields: [try .init(name: "note", value: all)], files: []), into: &none)
+            }
+            #expect(none.isEmpty)
+        }
     }
 #endif

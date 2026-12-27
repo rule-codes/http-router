@@ -57,13 +57,9 @@
             into buffer: inout HTTP.Router.Response
         ) throws(HTTP.Router.Error) {
             var text: [UInt8] = []
-            do throws(JSON::JSON.Error) {
-                try coder.serialize(output, into: &text)
-            } catch {
-                throw .unprintable
-            }
             let field: HTTP.Field
-            do throws(HTTP.Field.Error) {
+            do {
+                try coder.serialize(output, into: &text)
                 field = try HTTP.Field(contentType: .json)
             } catch {
                 throw .unprintable

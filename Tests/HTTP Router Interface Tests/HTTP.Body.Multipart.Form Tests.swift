@@ -54,5 +54,23 @@
             #expect(!content.isEmpty)
             #expect(throws: HTTP.Body.Multipart.Error.boundary) { try HTTP.Body.Multipart.Form(Self.message).parse(&content) }
         }
+
+        @Test
+        func `form data without a field the form needs is malformed`() throws {
+            var content = [Byte](utf8: "--b7\r\nContent-Disposition: form-data; name=\"other\"\r\n\r\na\r\n--b7--\r\n")
+            let type = try HTTP.MediaType("multipart/form-data; boundary=b7")
+            #expect(throws: HTTP.Body.Multipart.Error.malformed) {
+                try HTTP.Body.Multipart.Form(Note.fields).decode(&content, as: type)
+            }
+        }
+
+        @Test
+        func `a value the form refuses is not written`() {
+            var content: [Byte] = []
+            #expect(throws: HTTP.Body.Multipart.Error.unprintable) {
+                try HTTP.Body.Multipart.Form([String: String].fields).encode(["": "a"], into: &content)
+            }
+            #expect(content.isEmpty)
+        }
     }
 #endif

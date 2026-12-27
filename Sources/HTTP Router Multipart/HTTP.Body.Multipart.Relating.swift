@@ -64,19 +64,18 @@
         }
 
         public func encode(_ output: Output, into buffer: inout [Byte]) throws(Failure) -> HTTP.MediaType {
-            let parts = [output.root, output.media]
-            for (boundary, mediaType) in Self.boundaries {
-                let delimiter = [Byte](utf8: "--" + boundary.description)
-                if parts.contains(where: { $0.content.contains(delimiter) }) { continue }
-                for part in parts {
-                    var headers = IETF.RFC.`2046`.BodyPart.Headers()
-                    do {
-                        headers.contentType = try IETF.RFC.`2045`.ContentType(part.type.description)
-                    } catch {
-                        throw .unprintable
-                    }
-                    IETF.RFC.`2046`.Multipart.write(headers, content: part.content, boundary: boundary, into: &buffer)
-                }
+            let root: IETF.RFC.`2046`.BodyPart.Headers
+            let media: IETF.RFC.`2046`.BodyPart.Headers
+            do throws(IETF.RFC.`2045`.ContentType.Error) {
+                root = .init(contentType: try IETF.RFC.`2045`.ContentType(output.root.type.description))
+                media = .init(contentType: try IETF.RFC.`2045`.ContentType(output.media.type.description))
+            } catch {
+                throw .unprintable
+            }
+            for (boundary, delimiter, mediaType) in Self.boundaries
+            where !output.root.content.contains(delimiter) && !output.media.content.contains(delimiter) {
+                IETF.RFC.`2046`.Multipart.write(root, content: output.root.content, boundary: boundary, into: &buffer)
+                IETF.RFC.`2046`.Multipart.write(media, content: output.media.content, boundary: boundary, into: &buffer)
                 IETF.RFC.`2046`.Multipart.close(boundary, into: &buffer)
                 return mediaType
             }
@@ -88,12 +87,12 @@
             return .init(type: type, content: [Byte](part.content))
         }
 
-        private static let boundaries: [(IETF.RFC.`2046`.Boundary, HTTP.MediaType)] = (0...16).compactMap { index in
-            let text = index == 0 ? "related-boundary" : "related-boundary-\(index)"
-            guard let boundary = IETF.RFC.`2046`.Boundary(rawValue: text) else { return nil }
-            var mediaType = contentType
-            mediaType.parameters.append(HTTP.MediaType.Parameter(name: .boundary, value: text))
-            return (boundary, mediaType)
+        private static let boundaries: [(IETF.RFC.`2046`.Boundary, [Byte], HTTP.MediaType)] = (0...16).compactMap { index in
+            IETF.RFC.`2046`.Boundary(rawValue: index == 0 ? "related-boundary" : "related-boundary-\(index)").map { boundary in
+                var mediaType = contentType
+                mediaType.parameters.append(HTTP.MediaType.Parameter(name: .boundary, value: boundary.description))
+                return (boundary, [Byte](utf8: "--" + boundary.description), mediaType)
+            }
         }
     }
 

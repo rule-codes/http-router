@@ -74,5 +74,40 @@
             }
             #expect(refusal.place == .query("page[limit]"))
         }
+
+        @Test(arguments: [
+            ("/list", "limit", "Window", "missing"),
+            ("/list?limit=x", "limit", "Int", "invalid value"),
+            ("/list?limit=1&limit=2", "limit", "Window", "repeated"),
+            ("/list?limit%5Bleast%5D=1", "limit", "a value", "wrong shape"),
+        ])
+        func `a refused query says which name, what was expected there and why`(
+            address: String,
+            name: String,
+            expected: String,
+            reason: String
+        ) throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target(address))
+            #expect(throws: HTTP.Router.Error.refused(.init(.query(name), expected: expected, reason: reason))) {
+                try HTTP.Query.form(Window.self).parse(&request)
+            }
+        }
+
+        @Test
+        func `a query that is one value without a name is refused without a name`() throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/list"))
+            #expect(throws: HTTP.Router.Error.refused(.init(.query(""), expected: "Int", reason: "missing"))) {
+                try HTTP.Query.form(Int.self).parse(&request)
+            }
+        }
+
+        @Test
+        func `a value the form refuses is not written`() throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/list"))
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Query.form([String: String].self).serialize(["": "a"], into: &request)
+            }
+            #expect(request.target.reference == "/list")
+        }
     }
 #endif

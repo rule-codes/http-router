@@ -48,5 +48,14 @@
             #expect(throws: HTTP.Router.Error.refused(.init(.path(1), expected: "even", reason: "invalid value"))) { try HTTP.Segment.Form(Self.even).parse(&request) }
             #expect(try HTTP.Segment.Value<Int>().parse(&request) == 3)
         }
+
+        @Test
+        func `a value that is no single text, or that the coder refuses, is not written`() throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/numbers"))
+            let members = HTTP.Segment.form([String: String].self)
+            #expect(throws: HTTP.Router.Error.unprintable) { try members.serialize(["a": "b"], into: &request) }
+            #expect(throws: HTTP.Router.Error.unprintable) { try members.serialize(["": "b"], into: &request) }
+            #expect(request.target.reference == "/numbers")
+        }
     }
 #endif

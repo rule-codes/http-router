@@ -70,13 +70,9 @@
         ) throws(HTTP.Router.Error) {
             let value = copy output
             var text: [UInt8] = []
-            do throws(JSON::JSON.Error) {
-                try Value.coder.serialize(value, into: &text)
-            } catch {
-                throw .unprintable
-            }
             let field: HTTP.Field
-            do throws(HTTP.Field.Error) {
+            do {
+                try Value.coder.serialize(value, into: &text)
                 field = try HTTP.Field(contentType: .json)
             } catch {
                 throw .unprintable

@@ -32,6 +32,18 @@
         }
     }
 
+    private struct Bare: HTTP.Header.Record {
+
+        var values: String
+
+        var prefixed: [String: [String: String]]
+
+        static let names: [String] = []
+
+        static let lists: [String] = []
+
+        static let prefixes: [String] = []
+    }
     private struct Tags: HTTP.Header.Record {
         @Form
         struct Values: Hashable, Sendable {
@@ -137,6 +149,49 @@
         func `no reply headers are an empty object`() throws {
             #expect(HTTP.Reply.Nothing.coder.shape == .object([]))
             _ = try HTTP.Reply.Nothing.coder.parse("{}")
+        }
+
+        @Test
+        func `an upload that holds a file is not written as arguments`() throws {
+            let letter = try #require(Letter(values: ["to": "a"], files: ["key": [.init(name: "a.txt", content: [])]]))
+            var written: [UInt8] = []
+            #expect(throws: JSON.Error.typeMismatch(expected: "a value without files", got: "Letter")) {
+                try HTTP.Body.Multipart.Arguments<Letter>().serialize(letter, into: &written)
+            }
+            #expect(written.isEmpty)
+        }
+
+        @Test
+        func `the arguments of header fields read their fields and each prefix, and are one object`() throws {
+            let coder = HTTP.Header.Arguments<Labels>()
+            let read = try coder.parse(#"{"Idempotency-Key":"k","X-Label-":{"a":"1"}}"#)
+            #expect(read == Labels(values: ["Idempotency-Key": "k"], prefixed: ["X-Label-": ["a": "1"]]))
+            #expect(try coder.parse(#"{"Idempotency-Key":"k"}"#) == Labels(values: ["Idempotency-Key": "k"], prefixed: [:]))
+            #expect(throws: JSON.Error.self) { try coder.parse("[1]") }
+            #expect(coder.shape == .any)
+        }
+
+        @Test
+        func `a prefix without fields is not written`() throws {
+            var written: [UInt8] = []
+            try HTTP.Header.Arguments<Labels>().serialize(Labels(values: [:], prefixed: ["X-Label-": [:]]), into: &written)
+            #expect(String(decoding: written, as: UTF8.self) == "{}")
+        }
+
+        @Test(arguments: ["5", "{}", #"{"other":1}"#, #"{"ok":1,"empty":null}"#])
+        func `a value that is not one object under the name of one case is refused`(text: String) {
+            #expect(throws: JSON.Error.typeMismatch(expected: "Answer under the name of its case", got: text)) {
+                try Answer.coder.parse(text)
+            }
+        }
+
+        @Test
+        func `header fields that are one text and no object are not written`() {
+            var written: [UInt8] = []
+            #expect(throws: JSON.Error.typeMismatch(expected: "an object", got: #""a""#)) {
+                try HTTP.Header.Arguments<Bare>().serialize(Bare(values: "a", prefixed: [:]), into: &written)
+            }
+            #expect(written.isEmpty)
         }
     }
 #endif

@@ -116,6 +116,16 @@
         }
 
         @Test
+        func `lines are gathered as text, turned into bytes and appended`() {
+            Self.record("HTTP.Body.Lines.serialize(_:into:)", expected: 3) {
+                var buffer: [Byte] = []
+                do {
+                    try HTTP.Body.Lines(JSON.String()).serialize(["a"], into: &buffer)
+                } catch {}
+                Benchmark.consume(buffer)
+            }
+        }
+        @Test
         func `JSON replies`() {
             Self.record("HTTP.Operation.reply", expected: 0) {
                 Benchmark.consume(Easel.Paint.reply)

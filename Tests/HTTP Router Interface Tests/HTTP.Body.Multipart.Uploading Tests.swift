@@ -7,6 +7,7 @@
     import HTTP_Router
     import HTTP_Router_Multipart
     import IANA_Media_Types
+    import IETF_RFC_7578
     import IETF_RFC_9110
     import Testing
 
@@ -166,6 +167,70 @@
             let front = try #require(content.range(of: #"filename="f.txt""#))
             #expect(back.lowerBound < front.lowerBound)
             #expect(throws: HTTP.Body.Multipart.Error.boundary) { try coder.parse(&buffer) }
+        }
+
+        @Test
+        func `a marked upload carries its mark, and is read with it or without it but not with another`() throws {
+            let body = HTTP.Body.multipart(Typed.self, marking: "kind", as: "note")
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
+            try body.serialize(Typed(purpose: "a"), into: &request)
+            let type = try #require(request.headers[.contentType].first?.text)
+            let content = try #require(request.content)
+            var read = content
+            let written = try HTTP.Body.Multipart().decode(&read, as: try HTTP.MediaType(type))
+            #expect(written.fields.map(\.name) == ["purpose", "kind"])
+            #expect(written["kind"] == "note")
+            #expect(try body.parse(&request) == Typed(purpose: "a"))
+
+            var unmarked = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
+            try HTTP.Body.multipart(Typed.self).serialize(Typed(purpose: "a"), into: &unmarked)
+            #expect(try body.parse(&unmarked) == Typed(purpose: "a"))
+
+            request.content = content
+            #expect(throws: HTTP.Router.Error.malformed) {
+                try HTTP.Body.multipart(Typed.self, marking: "kind", as: "bill").parse(&request)
+            }
+        }
+
+        @Test
+        func `a mark is taken out before the fields are read`() throws {
+            let coder = HTTP.Body.Multipart.Uploading<Loose>(marking: .init("kind", "note"))
+            var content: [Byte] = []
+            let type = try coder.encode(Loose(values: ["a": "b"]), into: &content)
+            #expect(try coder.decode(&content, as: type) == Loose(values: ["a": "b"]))
+        }
+
+        struct Loose: HTTP.Body.Multipart.Upload, Hashable {
+
+            var values: [String: String]
+
+            var files: [String: [HTTP.Body.Multipart.File]] { [:] }
+
+            init(values: [String: String]) {
+                self.values = values
+            }
+
+            init?(values: [String: String], files: [String: [HTTP.Body.Multipart.File]]) {
+                self.init(values: values)
+            }
+        }
+
+        @Test
+        func `an upload without a field its form needs is malformed`() throws {
+            var content = Self.bytes("--b7\r\nContent-Disposition: form-data; name=\"other\"\r\n\r\na\r\n--b7--\r\n")
+            let type = try HTTP.MediaType("multipart/form-data; boundary=b7")
+            #expect(throws: HTTP.Body.Multipart.Error.malformed) {
+                try HTTP.Body.Multipart.Uploading<Typed>().decode(&content, as: type)
+            }
+        }
+
+        @Test
+        func `a file without a name is not written`() {
+            var content: [Byte] = []
+            #expect(throws: HTTP.Body.Multipart.Error.unprintable) {
+                try HTTP.Body.Multipart.Uploading<Uploads>().encode(Uploads(attached: [.init(name: "", content: [])]), into: &content)
+            }
+            #expect(content.isEmpty)
         }
     }
 #endif

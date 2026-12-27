@@ -44,7 +44,9 @@
 
         public func serialize(_ output: borrowing Value, into buffer: inout Buffer) throws(Failure) {
             let output = copy output
-            var members = (try Form::Form.JSON(Value.Values.fields).json(output.values).object ?? []).map { ($0.key, $0.value) }
+            let values = try Form::Form.JSON(Value.Values.fields).json(output.values)
+            guard let fields = values.object else { throw .typeMismatch(expected: "an object", got: values.serialize()) }
+            var members = fields.map { ($0.key, $0.value) }
             for (prefix, rest) in output.prefixed.sorted(by: { $0.key < $1.key }) where !rest.isEmpty {
                 members.append((prefix, try [String: String].coder.json(rest)))
             }

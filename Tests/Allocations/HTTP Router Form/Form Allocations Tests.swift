@@ -152,5 +152,13 @@
                 } catch {}
             }
         }
+
+        @Test
+        func `a template of plain segments is one list of its parts`() {
+            let segments = HTTP.Segments("orders")
+            Self.record("HTTP.Segments.Template.init(_: HTTP.Segments)", expected: 1) {
+                Benchmark.consume(HTTP.Segments.Template(segments))
+            }
+        }
     }
 #endif

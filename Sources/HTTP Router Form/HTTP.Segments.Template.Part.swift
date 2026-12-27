@@ -51,9 +51,10 @@
             case .field(let name, let segments, let ending):
                 let texts = (pairs.first { $0.name == name }?.value ?? "").split(separator: "/", omittingEmptySubsequences: false)
                 guard texts.count == segments, texts.allSatisfy({ !$0.isEmpty }) else { throw .unprintable }
-                for text in texts.dropLast() { try HTTP.Segment.Value<Swift.String>().serialize(Swift.String(text), into: &request) }
-                guard let last = texts.last else { return }
-                try HTTP.Segment.Value<Swift.String>(ending: ending).serialize(Swift.String(last), into: &request)
+                for (place, text) in texts.enumerated() {
+                    let last = place + 1 == segments
+                    try HTTP.Segment.Value<Swift.String>(ending: last ? ending : "").serialize(Swift.String(text), into: &request)
+                }
             }
         }
     }
