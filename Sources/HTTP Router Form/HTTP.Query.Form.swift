@@ -1,4 +1,5 @@
 #if Form
+    public import Cardinal
     public import Coder
     public import Form
     public import HTTP
@@ -18,7 +19,7 @@
 
             public let allowed: IETF.RFC.`3986`.ByteSet
 
-            private var minimums: [(least: Swift.Int, list: Swift.String, count: @Sendable (Value.Output) -> Swift.Int?)] = []
+            private var minimums: [(least: Cardinal, list: Swift.String, count: @Sendable (Value.Output) -> Swift.Int?)] = []
 
             public init(_ name: Swift.String? = nil, _ coder: Value, allowing allowed: IETF.RFC.`3986`.ByteSet = .queryComponent) {
                 self.name = name
@@ -57,7 +58,7 @@
 
         public func serialize(_ output: Value.Output, into buffer: inout Buffer) throws(Failure) {
             for minimum in minimums {
-                if let count = minimum.count(output), count < minimum.least {
+                if let count = minimum.count(output), count < Int(clamping: minimum.least) {
                     let place = HTTP.Router.Refusal.Place.query(name.map { "\($0)[\(minimum.list)]" } ?? minimum.list)
                     throw .refused(.init(place, expected: "a list of at least \(minimum.least)", reason: "too few"))
                 }
@@ -79,8 +80,8 @@
 
     extension HTTP.Query.Form {
 
-        public consuming func atLeast(
-            _ least: Swift.Int,
+        public consuming func minimum(
+            _ least: Cardinal,
             _ list: Swift.String,
             count: @escaping @Sendable (Value.Output) -> Swift.Int?
         ) -> Self {

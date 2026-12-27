@@ -24,7 +24,7 @@
         @Test
         func `a list below its minimum is refused with its place before the request is written`() throws {
             var request = HTTP.Router.Request(method: .delete, target: try HTTP.Target("/list"))
-            let query = HTTP.Query.form(Selection.self).atLeast(1, "ids") { $0.ids?.count }
+            let query = HTTP.Query.form(Selection.self).minimum(1, "ids") { $0.ids?.count }
 
             #expect(
                 throws: HTTP.Router.Error.refused(.init(.query("ids"), expected: "a list of at least 1", reason: "too few"))
@@ -43,7 +43,7 @@
         @Test
         func `a list in a named query is refused under that name`() throws {
             var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/list"))
-            let query = HTTP.Query.form("filter", Selection.self).atLeast(2, "ids") { $0.ids?.count }
+            let query = HTTP.Query.form("filter", Selection.self).minimum(2, "ids") { $0.ids?.count }
 
             #expect(
                 throws: HTTP.Router.Error.refused(.init(.query("filter[ids]"), expected: "a list of at least 2", reason: "too few"))
