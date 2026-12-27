@@ -383,6 +383,20 @@
             #expect(await HTTP.answer(request, with: Shop.API.holding([])).status == .notFound)
         }
 
+        @Test
+        func `an interface is addressed by the requests of its operations, and of its members', and no other`() throws {
+            func addressed(_ method: HTTP.Method, _ target: String, _ content: String? = nil) throws -> Bool {
+                Shop.API.addressed(.init(method: method, target: try HTTP.Target(target), content: content.map(bytes)))
+            }
+
+            #expect(try Shop.API.addressed(Shop.API.router.request(for: .ping())))
+            #expect(try Shop.API.addressed(Shop.API.router.request(for: .orders(.retrieve(id: "o1", expand: [])))))
+            #expect(try addressed(.get, "/orders?limit=many"))
+            #expect(try addressed(.put, "/orders/o1", "not json"))
+            #expect(try !addressed(.get, "/nothing"))
+            #expect(try !addressed(.post, "/ping"))
+        }
+
         @Test(.timeLimit(.minutes(1)))
         func `the answer to a value that does not fit says where, and a response leaves it to another`() async throws {
             let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/orders?limit=many"))
