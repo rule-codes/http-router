@@ -40,23 +40,18 @@
         }
 
         package static func parse(strictly input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call {
-            var attempt = input
-            let first: HTTP.Router.Error
-            do throws(HTTP.Router.Error) {
-                let call = try Owner.Structure.Operations.call(strictly: &attempt)
-                input = attempt
-                return call
-            } catch {
-                guard error.isAbsent else {
-                    throw error
+            try HTTP.Router.call(
+                strictly: &input,
+                { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call in
+                    var attempt = request
+                    let call = try Owner.Structure.Operations.call(strictly: &attempt)
+                    request = attempt
+                    return call
+                },
+                otherwise: { (request: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Owner.Call in
+                    try Owner.Structure.Members.call(strictly: &request)
                 }
-                first = error
-            }
-            do throws(HTTP.Router.Error) {
-                return try Owner.Structure.Members.call(strictly: &input)
-            } catch {
-                throw error.after(first)
-            }
+            )
         }
 
         public borrowing func serialize(

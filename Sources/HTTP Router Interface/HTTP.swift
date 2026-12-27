@@ -24,14 +24,11 @@
                 return .init(status: .notFound)
 
             case .refused(let refusal):
-                var response = HTTP.Router.Response(status: .badRequest)
-                do throws(IETF.RFC.`9110`.Field.Error) {
-                    response.headers.append(HTTP.Field(name: .contentType, value: try HTTP.Field.Value("text/plain; charset=utf-8")))
-                } catch {
-                    return response
-                }
-                response.content = refusal.description.utf8.map(Byte.init(bitPattern:))
-                return response
+                return .init(
+                    status: .badRequest,
+                    headers: [HTTP.Field(name: .contentType, value: .init(unchecked: "text/plain; charset=utf-8"))],
+                    content: refusal.description.utf8.map(Byte.init(bitPattern:))
+                )
 
             case .malformed:
                 return .init(status: .badRequest)

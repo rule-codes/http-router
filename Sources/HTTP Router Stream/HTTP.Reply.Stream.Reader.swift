@@ -46,8 +46,8 @@
                     case .broken: throw isDrained ? Self.cut : .unreadable(.malformed)
 
                     #if AmazonEventStream
-                        case .message(let event):
-                            guard let part = try part(event) else { continue }
+                        case .message(let event, let layouts):
+                            guard let part = try part(event, layouts) else { continue }
                             return part
                     #endif
                     }
@@ -96,8 +96,10 @@
         }
 
         #if AmazonEventStream
-            private mutating func part(_ event: Amazon.EventStream.Event) throws(Failure) -> Part? {
-                guard case .messages(let layouts) = stream.framing else { throw .unreadable(.malformed) }
+            private mutating func part(
+                _ event: Amazon.EventStream.Event,
+                _ layouts: [Swift.String: HTTP.Reply.Stream.Layout]
+            ) throws(Failure) -> Part? {
                 switch event {
                 case .event(Amazon.EventStream.Event.initialResponse, _): return nil
 

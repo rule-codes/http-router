@@ -73,18 +73,9 @@
                 guard error.isAbsent else {
                     throw error
                 }
-                let first = error.placed(in: request)
-                do throws(HTTP.Router.Error) {
-                    if let response = try await Tail.response(to: request, with: owner) {
-                        return response
-                    }
-                } catch {
-                    throw error.after(first)
+                return try await HTTP.Router.response(after: error.placed(in: request)) { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                    try await Tail.response(to: request, with: owner)
                 }
-                guard first == .mismatch else {
-                    throw first
-                }
-                return nil
             }
             return try await Head.response(to: input, with: owner)
         }
@@ -113,28 +104,14 @@
             to request: HTTP.Router.Request,
             with owner: Left.Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            var first = HTTP.Router.Error.mismatch
-            do throws(HTTP.Router.Error) {
-                if let response = try await Left.response(to: request, with: owner) {
-                    return response
+            try await HTTP.Router.response(
+                { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                    try await Left.response(to: request, with: owner)
+                },
+                otherwise: { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                    try await Right.response(to: request, with: owner)
                 }
-            } catch {
-                guard error.isAbsent else {
-                    throw error
-                }
-                first = error
-            }
-            do throws(HTTP.Router.Error) {
-                if let response = try await Right.response(to: request, with: owner) {
-                    return response
-                }
-            } catch {
-                throw error.after(first)
-            }
-            guard first == .mismatch else {
-                throw first
-            }
-            return nil
+            )
         }
 
         public static func response(

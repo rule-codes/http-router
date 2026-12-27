@@ -60,28 +60,14 @@
             to request: HTTP.Router.Request,
             in parent: Head.Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            var first = HTTP.Router.Error.mismatch
-            do throws(HTTP.Router.Error) {
-                if let response = try await Head.Value.responded(to: request, with: Head.value.get(parent)) {
-                    return response
+            try await HTTP.Router.response(
+                { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                    try await Head.Value.responded(to: request, with: Head.value.get(parent))
+                },
+                otherwise: { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                    try await Tail.response(to: request, in: parent)
                 }
-            } catch {
-                guard error.isAbsent else {
-                    throw error
-                }
-                first = error
-            }
-            do throws(HTTP.Router.Error) {
-                if let response = try await Tail.response(to: request, in: parent) {
-                    return response
-                }
-            } catch {
-                throw error.after(first)
-            }
-            guard first == .mismatch else {
-                throw first
-            }
-            return nil
+            )
         }
 
         public static func response(
@@ -108,28 +94,14 @@
             to request: HTTP.Router.Request,
             in parent: Left.Parent
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            var first = HTTP.Router.Error.mismatch
-            do throws(HTTP.Router.Error) {
-                if let response = try await Left.response(to: request, in: parent) {
-                    return response
+            try await HTTP.Router.response(
+                { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                    try await Left.response(to: request, in: parent)
+                },
+                otherwise: { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                    try await Right.response(to: request, in: parent)
                 }
-            } catch {
-                guard error.isAbsent else {
-                    throw error
-                }
-                first = error
-            }
-            do throws(HTTP.Router.Error) {
-                if let response = try await Right.response(to: request, in: parent) {
-                    return response
-                }
-            } catch {
-                throw error.after(first)
-            }
-            guard first == .mismatch else {
-                throw first
-            }
-            return nil
+            )
         }
 
         public static func response(
