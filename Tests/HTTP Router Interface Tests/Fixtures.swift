@@ -169,6 +169,14 @@
         }
 
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct Office: Office.Interface, Sendable {
+            protocol Interface {
+                var orders: Shop.Orders { get }
+                var desk: Shop.Desk { get }
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
                 var orders: Shop.Orders { get }
@@ -419,6 +427,23 @@
     extension Shop.Uploads: HTTP.Interface {}
 
     extension Shop.API: HTTP.Interface {}
+
+    extension Shop.Office: HTTP.Interface {}
+
+    extension Shop.Office {
+
+        static func holding(_ orders: [Shop.Order]) -> Self {
+            Self(
+                orders: .holding(orders),
+                desk: Shop.Desk(
+                    revise: { input in Shop.Order(id: input.id.description, item: "pen", count: 1, giftNote: input.note.giftNote) },
+                    open: { input in
+                        Shop.Order(id: "d1", item: input.draft.item, count: input.draft.count, giftNote: input.draft.giftNote)
+                    }
+                )
+            )
+        }
+    }
 
     extension Shop.Orders {
 

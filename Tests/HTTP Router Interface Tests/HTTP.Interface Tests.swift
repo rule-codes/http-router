@@ -249,6 +249,33 @@
             #expect(try await Interface.Empty<Shop.API>.response(to: .ping(), in: shop) == nil)
         }
 
+        @Test(.timeLimit(.minutes(1)))
+        func `each of two child interfaces answers its own calls through the parent`() async throws {
+            let office = Shop.Office.holding([pen])
+            let client = Shop.Office(sending: { (request: HTTP.Router.Request) async throws(Never) -> HTTP.Router.Response in
+                await HTTP.answer(request, with: office)
+            })
+            let draft = Shop.Draft(item: "ink", count: 2, giftNote: nil)
+
+            #expect(try await client.orders.retrieve(id: "o1", expand: []) == pen)
+            #expect(try await client.desk.open(draft).id == "d1")
+            #expect(try await Shop.Office.response(to: .orders(.retrieve(id: "o1", expand: [])), with: office)?.status == .ok)
+            #expect(try await Shop.Office.response(to: .desk(.open(draft)), with: office)?.status == .ok)
+        }
+
+        @Test
+        func `the router of two child interfaces reads back the call it wrote`() throws {
+            let router = Shop.Office.router
+            let retrieve = Shop.Office.Call.orders(.retrieve(id: "o1", expand: []))
+            let open = Shop.Office.Call.desk(.open(Shop.Draft(item: "ink", count: 2, giftNote: nil)))
+
+            #expect(try router.call(for: router.request(for: retrieve)) == retrieve)
+            #expect(try router.call(for: router.request(for: open)) == open)
+            #expect(throws: HTTP.Router.Error.mismatch) {
+                try router.call(for: HTTP.Router.Request(method: .get, target: try HTTP.Target("/nothing")))
+            }
+        }
+
         @Test
         func `a request no operation reads is a mismatch`() throws {
             let request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/nothing"))
