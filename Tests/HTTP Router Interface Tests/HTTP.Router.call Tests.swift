@@ -8,7 +8,7 @@
     import Testing
 
     @Suite(.timeLimit(.minutes(1)))
-    struct `HTTP.Router.walk Tests` {
+    struct `HTTP.Router.call Tests` {
         typealias Signs = [String: Maze.Sign]
 
         static let answered: [(signs: Signs, name: String, call: Maze.API.Call)] = [
@@ -41,7 +41,7 @@
         ]
     }
 
-    extension `HTTP.Router.walk Tests` {
+    extension `HTTP.Router.call Tests` {
 
         @Test(arguments: answered)
         func `the first operation that reads a request answers it`(signs: Signs, name: String, call: Maze.API.Call) async throws {
@@ -95,7 +95,7 @@
         }
     }
 
-    extension `HTTP.Router.walk Tests` {
+    extension `HTTP.Router.call Tests` {
         typealias List = Interface.Cons<Maze.API.Enter, Interface.Cons<Maze.API.Leave, Interface.Empty<Maze.API>>>
 
         @Test
@@ -122,7 +122,7 @@
         }
     }
 
-    extension `HTTP.Router.walk Tests` {
+    extension `HTTP.Router.call Tests` {
         typealias Children = Interface.Cons<Maze.API.Structure.left, Interface.Cons<Maze.API.Structure.right, Interface.Empty<Maze.API>>>
 
         @Test
@@ -156,7 +156,7 @@
         init(functions: Void, children: Void) {}
     }
 
-    extension `HTTP.Router.walk Tests` {
+    extension `HTTP.Router.call Tests` {
 
         @Test
         func `a call of an operation that its interface does not list is not written`() {
