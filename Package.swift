@@ -373,11 +373,23 @@ let package = Package(
                 .target(name: "HTTP Router Multipart"),
                 .target(name: "HTTP Router Reply"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "Form", package: "form"),
-                .product(name: "Form Macros", package: "form"),
+                .product(
+                    name: "Form",
+                    package: "form",
+                    condition: .when(traits: ["Arguments", "Form", "JSON", "Multipart"])
+                ),
+                .product(
+                    name: "Form Macros",
+                    package: "form",
+                    condition: .when(traits: ["Arguments", "Form", "JSON", "Multipart"])
+                ),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "JSON", package: "json"),
+                .product(
+                    name: "JSON",
+                    package: "json",
+                    condition: .when(traits: ["Arguments", "Form", "JSON", "Multipart"])
+                ),
             ]
         ),
         .testTarget(
@@ -408,7 +420,7 @@ let package = Package(
                 .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["Foundation"])),
                 .target(name: "HTTP Router JSON", condition: .when(traits: ["JSON"])),
                 .target(name: "HTTP Router Interface"),
-                .product(name: "JSON", package: "json"),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["JSON"])),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Coder", package: "coder"),
@@ -420,7 +432,11 @@ let package = Package(
                 .product(name: "Optic Case Macro", package: "optic"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 6265", package: "ietf-rfc-6265"),
-                .product(name: "IETF RFC 6750", package: "ietf-rfc-6750"),
+                .product(
+                    name: "IETF RFC 6750",
+                    package: "ietf-rfc-6750",
+                    condition: .when(traits: ["Bearer"])
+                ),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "Serializer", package: "serializer"),
@@ -444,19 +460,51 @@ let package = Package(
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Coder Macros", package: "coder"),
                 .product(name: "Either", package: "either"),
-                .product(name: "Form", package: "form"),
-                .product(name: "Form Macros", package: "form"),
+                .product(
+                    name: "Form",
+                    package: "form",
+                    condition: .when(traits: ["Form", "Interface", "JSON", "Multipart"])
+                ),
+                .product(
+                    name: "Form Macros",
+                    package: "form",
+                    condition: .when(traits: ["Form", "Interface", "JSON", "Multipart"])
+                ),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Interface Test Support", package: "interface"),
-                .product(name: "Secret", package: "secret"),
+                .product(
+                    name: "Secret",
+                    package: "secret",
+                    condition: .when(traits: ["Bearer", "Form", "Interface", "JSON"])
+                ),
                 .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "IETF RFC 6750", package: "ietf-rfc-6750"),
-                .product(name: "IETF RFC 7578", package: "ietf-rfc-7578"),
+                .product(
+                    name: "IETF RFC 6750",
+                    package: "ietf-rfc-6750",
+                    condition: .when(traits: ["Bearer", "Form", "Interface", "JSON"])
+                ),
+                .product(
+                    name: "IETF RFC 7578",
+                    package: "ietf-rfc-7578",
+                    condition: .when(traits: ["Multipart"])
+                ),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "JSON", package: "json"),
-                .product(name: "Compiler Test Support", package: "compiler"),
-                .product(name: "JSON Macros", package: "json"),
+                .product(
+                    name: "JSON",
+                    package: "json",
+                    condition: .when(traits: ["Form", "Interface", "JSON"])
+                ),
+                .product(
+                    name: "Compiler Test Support",
+                    package: "compiler",
+                    condition: .when(traits: ["Interface"])
+                ),
+                .product(
+                    name: "JSON Macros",
+                    package: "json",
+                    condition: .when(traits: ["Form", "Interface", "JSON"])
+                ),
                 .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
