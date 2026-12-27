@@ -77,5 +77,21 @@
             }
             #expect(refusal.place == .header("Dropbox-API-Arg"))
         }
+
+        struct Mute: JSON.Coded, Hashable {
+
+            static var coder: some JSON.Coding<Self> {
+                JSON.String().map(to: { _ in Mute() }, from: { (_: Mute) throws(JSON.Error) -> String in throw .unknown })
+            }
+        }
+
+        @Test
+        func `a value its coder refuses is not written`() {
+            var node = Form.Node.empty
+            #expect(throws: Form.Error.invalid(path: [], value: "Mute", expected: "a value that JSON can state")) {
+                try HTTP.Header.JSON<Mute>.fields.serialize(.init(Mute()), into: &node)
+            }
+            #expect(node == .empty)
+        }
     }
 #endif

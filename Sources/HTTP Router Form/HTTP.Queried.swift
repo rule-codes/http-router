@@ -57,11 +57,13 @@
         }
 
         public static func address(_ field: Input.Field) -> Swift.String {
+            let target: HTTP.Target
             do throws(HTTP.Router.Error) {
-                return try route.request(for: Input(parameters: ((), field))).target.reference ?? address
+                target = try route.target(for: Input(parameters: ((), field)))
             } catch {
-                return address
+                target = .asterisk
             }
+            return target.reference ?? address
         }
     }
 #endif

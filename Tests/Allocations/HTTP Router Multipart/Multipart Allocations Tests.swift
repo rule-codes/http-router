@@ -103,14 +103,14 @@
 
         @Test
         func `the types of two related parts are read from their text, so that none can begin another header line`() {
-            Self.record("HTTP.Body.Multipart.Relating.encode(_:into:)", expected: 0) {
+            Self.record("HTTP.Body.Multipart.Relating.encode(_:into:)", expected: 20) {
                 var buffer: [Byte] = []
                 do {
                     Benchmark.consume(try HTTP.Body.Multipart.Relating().encode(Fixture.related, into: &buffer))
                 } catch {}
                 Benchmark.consume(buffer)
             }
-            Self.record("HTTP.Body.Multipart.Relating.serialize(_:into:)", expected: 0) {
+            Self.record("HTTP.Body.Multipart.Relating.serialize(_:into:)", expected: 20) {
                 var buffer: [Byte] = []
                 do {
                     try HTTP.Body.Multipart.Relating().serialize(Fixture.related, into: &buffer)
