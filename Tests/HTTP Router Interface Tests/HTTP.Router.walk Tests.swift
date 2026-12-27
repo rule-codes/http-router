@@ -112,6 +112,29 @@
             #expect(try await List.response(to: .leave(), with: Maze.api)?.headers[.receiptNumber].first?.text == "leave")
             #expect(try await List.response(to: .left(.turn()), with: Maze.api) == nil)
         }
+
+        @Test
+        func `a list of operations hands the calls after its first on, read and written`() throws {
+            var request = HTTP.Router.Request(method: .post, target: .asterisk)
+            #expect(try List.request(for: .leave(), into: &request))
+            #expect(try List.call(strictly: &request) == .leave())
+            #expect(try !List.request(for: .left(.turn()), into: &request))
+        }
+    }
+
+    extension `HTTP.Router.walk Tests` {
+        typealias Children = Interface.Cons<Maze.API.Structure.left, Interface.Cons<Maze.API.Structure.right, Interface.Empty<Maze.API>>>
+
+        @Test
+        func `a list of children hands the calls after its first on, read, written and answered`() async throws {
+            var request = HTTP.Router.Request(method: .post, target: .asterisk)
+            #expect(try Children.request(for: .right(.turn()), into: &request))
+            #expect(try Children.call(strictly: &request) == .right(.turn()))
+            #expect(try !Children.request(for: .enter(), into: &request))
+            #expect(try await Children.response(to: Maze.request(["right": .open]), in: Maze.api)?.headers[.receiptNumber].first?.text == "right")
+            #expect(try await Children.response(to: .right(.turn()), in: Maze.api)?.headers[.receiptNumber].first?.text == "right")
+            #expect(try await Children.response(to: .enter(), in: Maze.api) == nil)
+        }
     }
 
     private struct Unlisted: Interface.Structured {
