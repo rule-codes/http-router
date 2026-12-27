@@ -18,7 +18,7 @@
             case lines(Stream::Stream.Lines<Swift.String, Never>, rest: ArraySlice<Byte>)
 
             #if AmazonEventStream
-                case messages(Amazon.EventStream.Parser)
+                case messages(Amazon.EventStream.Parser, [Swift.String: Layout])
             #endif
         }
     }
@@ -32,7 +32,7 @@
                 case .lines: .lines(.init { line in Self.text(line) }, rest: [])
 
                 #if AmazonEventStream
-                    case .messages: .messages(.init())
+                    case .messages(let layouts): .messages(.init(), layouts)
                 #endif
                 }
         }
@@ -61,15 +61,15 @@
                 return frames
 
             #if AmazonEventStream
-                case .messages(var parser):
+                case .messages(var parser, let layouts):
                     parser.append(bytes)
                     var frames: [HTTP.Reply.Stream.Frame] = []
                     do throws(Amazon.EventStream.Error) {
-                        while let message = try parser.next() { frames.append(.message(try .init(message))) }
+                        while let message = try parser.next() { frames.append(.message(try .init(message), layouts)) }
                     } catch {
                         frames.append(.broken)
                     }
-                    self = .messages(parser)
+                    self = .messages(parser, layouts)
                     return frames
             #endif
             }
@@ -84,7 +84,7 @@
                 return [.text(text, named: nil)]
 
             #if AmazonEventStream
-                case .messages(let parser):
+                case .messages(let parser, _):
                     do throws(Amazon.EventStream.Error) {
                         try parser.finish()
                         return []

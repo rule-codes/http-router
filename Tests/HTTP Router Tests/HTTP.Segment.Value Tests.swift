@@ -44,6 +44,21 @@ struct `HTTP.Segment.Value Tests` {
 extension `HTTP.Segment.Value Tests` {
 
     @Test
+    func `a segment value after a literal prints both and reads only the pair`() throws {
+        var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/v1"))
+        let segment = HTTP.Segment.Value<Int>(after: "waves", ending: ":read")
+        try segment.serialize(3, into: &request)
+        #expect(request.target.reference == "/v1/waves/3:read")
+
+        try HTTP.Segment("v1").parse(&request)
+        #expect(try segment.parse(&request) == 3)
+
+        var other = HTTP.Router.Request(method: .get, target: try HTTP.Target("/tides/3:read"))
+        #expect(throws: HTTP.Router.Error.mismatch) { try segment.parse(&other) }
+        #expect(other.target.reference == "/tides/3:read")
+    }
+
+    @Test
     func `a value is not printed with a character that ends a part, though the caller allows it`() throws {
         var request = asking(try HTTP.Target("/a"))
         let segment = HTTP.Segment.Value<String>(allowing: .pathSegment.union(.init(ascii: "/")))
