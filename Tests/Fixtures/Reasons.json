@@ -1,0 +1,16 @@
+[
+  {
+    "place": "Sources/HTTP Router Foundation Integration/HTTP.Body.Foundation.JSON.swift parse unseen",
+    "digest": "0b0f6b5cd6efe094-2326bea70bc5aea8",
+    "claim": "safe",
+    "reason": "Data.init takes any sequence of bytes, an empty one included, and states no precondition. The line hands it input.map(\\.bitPattern), the bytes of the body as an array, one for each byte.",
+    "writer": 9933
+  },
+  {
+    "place": "Sources/HTTP Router Stream/HTTP.Answered.opened.swift opened unseen",
+    "digest": "e44c1515f993eff1-335101a51b0356b3",
+    "claim": "safe",
+    "reason": "makeAsyncIterator is the requirement of AsyncSequence that takes no argument and states no precondition. The line calls it on chunks, the content that the guard of opened has unwrapped, once for each iteration of the stream.",
+    "writer": 9933
+  }
+]

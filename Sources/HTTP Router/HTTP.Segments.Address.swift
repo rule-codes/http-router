@@ -51,7 +51,7 @@ extension HTTP.Segments.Address: Parsing, Serializing, Coding {
     }
 
     private static func escaped(_ text: Substring, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
-        var rest = Array(text.utf8)[...]
+        var rest = ArraySlice(text.utf8)
         var escaped: [UInt8] = []
         escaped.reserveCapacity(rest.count)
         while let byte = rest.popFirst() {

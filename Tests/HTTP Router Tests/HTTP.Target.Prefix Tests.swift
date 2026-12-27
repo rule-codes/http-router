@@ -56,6 +56,24 @@ extension `HTTP.Target.Prefix Tests` {
     }
 
     @Test
+    func `a path without a root is written under the root of the host`() throws {
+        let path = try IETF.RFC.`3986`.URI.Path("a/b")
+        var prefixed = asking(.origin(path: path, query: nil))
+        try HTTP.Target.Prefix("example.com").serialize((), into: &prefixed)
+        #expect(prefixed.target.reference == "//example.com/a/b")
+        var hosted = asking(.origin(path: path, query: nil))
+        try HTTP.Target.Host("a.example.com", from: "example.com").serialize((), into: &hosted)
+        #expect(hosted.target.reference == "//example.com@a.example.com/a/b")
+    }
+
+    @Test
+    func `a template whose brace is not closed is not printed`() throws {
+        var request = asking(try HTTP.Target("/a"))
+        #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Target.Prefix("{x.example.com").serialize((), into: &request) }
+        #expect(request.target.reference == "/a")
+    }
+
+    @Test
     func `a host that is no host is not printed`() throws {
         var request = asking(try HTTP.Target("/a?b=c"))
         #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Target.Prefix("a b").serialize((), into: &request) }

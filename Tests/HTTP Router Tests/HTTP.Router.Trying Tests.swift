@@ -19,6 +19,17 @@ enum Rejects: Equatable, Sendable {
 
 extension Rejects: HTTP.Routable {
 
+    @HTTP.Router.Builder<Rejects> static var two: some HTTP.Router.`Protocol`<Rejects> {
+        Optic.Case.Coder(Rejects.cases.first) {
+            HTTP.Segment("first")
+            HTTP.Body.Coded(Rejecting())
+        }
+        Optic.Case.Coder(Rejects.cases.second) {
+            HTTP.Segment("second")
+            HTTP.Body.Coded(Rejecting())
+        }
+    }
+
     static var router: some HTTP.Router.`Protocol`<Rejects> {
         Optic.Case.Coder(Rejects.cases.first) {
             HTTP.Segment("first")
@@ -86,6 +97,13 @@ struct `HTTP.Router.Trying Tests` {
         var request = try posting("/\(name)")
         #expect(throws: HTTP.Router.Error.mismatch) { try Rejects.router.parse(&request) }
         #expect(request.target.reference == "/\(name)")
+    }
+
+    @Test
+    func `a pair of routes leaves a request that neither matches as it was`() throws {
+        var request = try posting("/second")
+        #expect(throws: HTTP.Router.Error.mismatch) { try Rejects.two.parse(&request) }
+        #expect(request.target.reference == "/second")
     }
 
     @Test
