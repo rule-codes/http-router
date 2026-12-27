@@ -9,9 +9,9 @@ extension HTTP.Segments {
 
     public struct Except: Sendable, Hashable {
 
-        public let paths: [Swift.String]
+        public let paths: [Pattern]
 
-        public init(_ paths: Swift.String...) {
+        public init(_ paths: Pattern...) {
             self.paths = paths
         }
     }
@@ -31,23 +31,10 @@ extension HTTP.Segments.Except: Parsing, Serializing, Coding {
 
     public borrowing func parse(_ input: inout Input) throws(Failure) {
         guard let segments = input.target.remaining?.path.segments else { return }
-        for path in paths where Self.reads(path, segments) {
+        for path in paths where path.reads(segments) {
             throw .mismatch
         }
     }
 
     public func serialize(_ output: Void, into buffer: inout Buffer) throws(Failure) {}
-
-    private static func reads(_ path: Swift.String, _ segments: [Swift.String]) -> Swift.Bool {
-        var rest: Substring? = path[...]
-        for segment in segments {
-            guard let text = rest else { return false }
-            let cut = text.firstIndex(of: "/")
-            let part = cut.map { text[..<$0] } ?? text
-            rest = cut.map { text[text.index(after: $0)...] }
-            let segment = HTTP.Target.decoded(segment)
-            guard part.hasPrefix("{}") ? segment.hasSuffix(part.dropFirst(2)) : segment == part else { return false }
-        }
-        return rest == nil
-    }
 }
