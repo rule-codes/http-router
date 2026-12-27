@@ -325,7 +325,6 @@ In an Amazon event stream each message is a part: an object with one member, nam
 - `HTTP.Header.Form.Failure` (typealias)
 - `HTTP.Header.Form.Input` (typealias)
 - `HTTP.Header.Form.Output` (typealias)
-- `HTTP.Header.JSON` (struct)
 - `HTTP.Header.Record` (protocol)
 - `HTTP.Query.Form` (struct)
 - `HTTP.Query.Form.Body` (typealias)

@@ -146,7 +146,7 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/form",
             branch: "main",
-            traits: ["Macros", .trait(name: "JSON", condition: .when(traits: ["Arguments"]))]
+            traits: ["Macros", .trait(name: "JSON", condition: .when(traits: ["Arguments", "JSON"]))]
         ),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
         .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
@@ -466,6 +466,11 @@ let package = Package(
                     name: "Form",
                     package: "form",
                     condition: .when(traits: ["Form", "Interface", "JSON", "Multipart"])
+                ),
+                .product(
+                    name: "Form JSON",
+                    package: "form",
+                    condition: .when(traits: ["Form", "Interface", "JSON"])
                 ),
                 .product(
                     name: "Form Macros",

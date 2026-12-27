@@ -2,6 +2,7 @@
     import Byte
     import Coder_Macros
     import Form
+    import Form_JSON
     import Form_Macros
     import HTTP
     import HTTP_Router
@@ -14,14 +15,14 @@
     import Testing
 
     @Suite
-    struct `HTTP.Header.JSON Tests` {
+    struct `HTTP.Header.Record JSON Text Tests` {
 
         struct Headers: HTTP.Header.Record, Hashable {
 
             @Form
             struct Values: Hashable, Sendable {
                 @Named("Dropbox-API-Arg")
-                var argument: HTTP.Header.JSON<[String: String]>
+                var argument: JSON.Text<[String: String]>
                 @Named("X-Request-Id")
                 var id: String?
             }
@@ -76,22 +77,6 @@
                 return
             }
             #expect(refusal.place == .header("Dropbox-API-Arg"))
-        }
-
-        struct Mute: JSON.Coded, Hashable {
-
-            static var coder: some JSON.Coding<Self> {
-                JSON.String().map(to: { _ in Mute() }, from: { (_: Mute) throws(JSON.Error) -> String in throw .unknown })
-            }
-        }
-
-        @Test
-        func `a value its coder refuses is not written`() {
-            var node = Form.Node.empty
-            #expect(throws: Form.Error.invalid(path: [], value: "Mute", expected: "a value that JSON can state")) {
-                try HTTP.Header.JSON<Mute>.fields.serialize(.init(Mute()), into: &node)
-            }
-            #expect(node == .empty)
         }
     }
 #endif
