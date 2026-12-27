@@ -34,5 +34,14 @@
             #expect(throws: HTTP.Router.Error.malformed) { try HTTP.Reply.Text().parse(&response) }
             #expect(throws: HTTP.Router.Error.malformed) { try HTTP.Reply.Octets().parse(&response) }
         }
+
+        @Test
+        func `octets of a stated media type are written with it`() throws {
+            var response = HTTP.Router.Response.blank
+
+            try HTTP.Reply.Octets(type: "audio", subtype: "mpeg").serialize([1].map { Byte(bitPattern: $0) }, into: &response)
+
+            #expect(response.headers[.contentType].map(\.text) == ["audio/mpeg"])
+        }
     }
 #endif

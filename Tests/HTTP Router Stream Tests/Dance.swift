@@ -94,4 +94,51 @@
     }
 
     extension Dance.API: HTTP.Interface {}
+
+    enum Echo {
+
+        struct Part: Hashable, Sendable, XML.Coded {
+            var xml: XML
+
+            static var markup: XML.Coder<Self> {
+                .init(
+                    read: { (xml: XML) throws(XML.Error) in
+                        guard let event = xml.children().first else { throw .empty }
+                        return .init(xml: event)
+                    },
+                    write: { (part: Self, xml: inout XML) throws(XML.Error) in xml = .element("part", children: [part.xml]) }
+                )
+            }
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct API: API.Interface, Sendable {
+            protocol Interface {
+                func heard() async throws(Radio.Failure) -> HTTP.Stream<Echo.Part, Radio.Failure>
+            }
+        }
+    }
+
+    extension Echo.API.Heard: HTTP.Streaming {
+        typealias Part = Echo.Part
+
+        static var route: HTTP.Route<Input> {
+            .get
+            "heard"
+        }
+
+        static var stream: HTTP.Reply.Stream {
+            .init(
+                .messages([
+                    "Said": .init(payload: .text("words"), headers: ["speaker"]),
+                    "Whole": .init(headers: ["speaker"]),
+                    "Empty": .init(payload: .value("details")),
+                ])
+            )
+        }
+
+        static var parts: HTTP.Reply.Stream.Parts<Part> { .markup(Echo.Part.markup) }
+    }
+
+    extension Echo.API: HTTP.Interface {}
 #endif

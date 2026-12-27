@@ -94,5 +94,24 @@
             var request = try request()
             #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Header.record(Publish.self).serialize(record, into: &request) }
         }
+
+        @Test
+        func `a prefixed field sent twice is joined, and the fields of one prefix are written in order`() throws {
+            var sent = try request([
+                ("Upstash-Cron", "@daily"), ("Upstash-Callback-Method", "PUT"), ("Upstash-Callback-Method", "POST"),
+            ])
+            let part = HTTP.Header.record(Publish.self)
+
+            #expect(try part.parse(&sent).prefixed == ["Upstash-Callback-": ["Method": "PUT, POST"]])
+
+            var written = try request()
+            try part.serialize(
+                Publish(values: .init(cron: "@daily"), prefixed: ["Upstash-Callback-": ["Timeout": "1", "Method": "PUT"]]),
+                into: &written
+            )
+            #expect(
+                written.headers.map { $0.name.description } == ["Upstash-Cron", "Upstash-Callback-Method", "Upstash-Callback-Timeout"]
+            )
+        }
     }
 #endif

@@ -62,5 +62,17 @@
             #expect(request.target.reference == "/list?page%5Blimit%5D=2")
             #expect(try query.parse(&request) == Window(limit: 2))
         }
+
+        @Test
+        func `an invalid field of a named query is refused by its path`() throws {
+            var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/list?page%5Blimit%5D=x"))
+
+            let thrown = #expect(throws: HTTP.Router.Error.self) { try HTTP.Query.form("page", Window.self).parse(&request) }
+            guard case .refused(let refusal) = try #require(thrown) else {
+                Issue.record("not refused")
+                return
+            }
+            #expect(refusal.place == .query("page[limit]"))
+        }
     }
 #endif

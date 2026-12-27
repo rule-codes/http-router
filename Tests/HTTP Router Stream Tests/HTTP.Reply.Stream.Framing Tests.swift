@@ -8,6 +8,7 @@
     import HTTP_Router_Stream
     import IETF_RFC_9110
     import Testing
+    import XML
 
     @Suite struct `HTTP.Reply.Stream.Framing Tests` {
         typealias Streaming = `HTTP.Streaming Tests`
@@ -133,6 +134,22 @@
             await #expect(throws: Radio.Failure.self) {
                 _ = try await Self.client(writing: Self.photo(taken: taken)).steps()
             }
+        }
+
+        @Test
+        func `parts in XML are written as their layouts say and read back`() async throws {
+            let parts: [Echo.Part] = [
+                .init(xml: .element("Said", children: [.element("speaker", text: "a"), .element("words", text: "hello")])),
+                .init(xml: .element("Whole", children: [.element("speaker", text: "b"), .element("note", text: "c")])),
+                .init(xml: .element("Empty", children: [])),
+            ]
+            let echo = Echo.API(heard: { _ throws(Radio.Failure) in HTTP.Stream(parts) })
+            let client = Echo.API(sending: { (request: HTTP.Router.Request) async throws(Streaming.Lost) in await HTTP.answer(request, with: echo) })
+
+            let read = await Streaming.read(try await client.heard())
+
+            #expect(read.failure == nil)
+            #expect(read.parts.map { $0.xml.serialize() } == parts.map { $0.xml.serialize() })
         }
     }
 #endif

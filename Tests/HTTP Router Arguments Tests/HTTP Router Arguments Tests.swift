@@ -1,6 +1,7 @@
 #if Arguments && Form && JSON && Multipart
     import Byte
     import Form
+    import Form_Macros
     import HTTP
     import HTTP_Router_Arguments
     import HTTP_Router_Form
@@ -29,6 +30,20 @@
             self.values = values.filter { Self.names.contains($0.key) }
             self.prefixed = prefixed
         }
+    }
+
+    private struct Tags: HTTP.Header.Record {
+        @Form
+        struct Values: Hashable, Sendable {
+            var key: String?
+        }
+
+        var values: Values
+        var prefixed: [String: [String: String]]
+
+        static let names = ["key"]
+        static let lists: [String] = []
+        static let prefixes = ["X-Tag-"]
     }
 
     private struct Letter: HTTP.Body.Multipart.Upload, Equatable {
@@ -88,6 +103,40 @@
             let coder = HTTP.Body.Multipart.Arguments<Letter>()
             #expect(try coder.parse(json: .object([("to", .string("a"))])) == Letter(values: ["to": "a"], files: [:]))
             #expect(throws: JSON.Error.self) { try coder.parse(json: .object([("secret", .string("a"))])) }
+        }
+
+        @Test
+        func `the arguments of an upload are its fields, written without files`() throws {
+            let coder = HTTP.Body.Multipart.Arguments<Letter>()
+            var trail = JSON.Shape.Trail()
+
+            #expect(coder.shape(in: &trail) == coder.shape)
+            #expect(try coder.parse(#"{"to":"a"}"#) == Letter(values: ["to": "a"], files: [:]))
+            var written: [UInt8] = []
+            try coder.serialize(try #require(Letter(values: ["to": "a"], files: [:])), into: &written)
+            #expect(String(decoding: written, as: UTF8.self) == #"{"to":"a"}"#)
+        }
+
+        @Test
+        func `the arguments of header fields name each prefix, in order`() throws {
+            let coder = HTTP.Header.Arguments<Labels>()
+            let labels = Labels(values: [:], prefixed: ["X-Label-": ["a": "1"], "X-Extra-": ["b": "2"]])
+            var written: [UInt8] = []
+
+            try coder.serialize(labels, into: &written)
+
+            #expect(String(decoding: written, as: UTF8.self) == #"{"X-Extra-":{"b":"2"},"X-Label-":{"a":"1"}}"#)
+            guard case .object(let members) = HTTP.Header.Arguments<Tags>().shape.unnamed else {
+                Issue.record("not an object")
+                return
+            }
+            #expect(members.map(\.key) == ["key", "X-Tag-"])
+        }
+
+        @Test
+        func `no reply headers are an empty object`() throws {
+            #expect(HTTP.Reply.Nothing.coder.shape == .object([]))
+            _ = try HTTP.Reply.Nothing.coder.parse("{}")
         }
     }
 #endif

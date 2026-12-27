@@ -1,6 +1,7 @@
 #if Multipart && Form
     import Byte
     import Form
+    import Foundation
     import Form_Macros
     import HTTP
     import HTTP_Router
@@ -126,6 +127,45 @@
             request.content = Self.bytes("--b7\r\nContent-Disposition: form-data; name=\"purpose\"\r\n\r\nx\r\n--b7--\r\n")
 
             #expect(throws: HTTP.Router.Error.malformed) { try HTTP.Body.multipart(Upload.self).parse(&request) }
+        }
+
+        struct Pair: HTTP.Body.Multipart.Upload, Hashable {
+
+            var front: HTTP.Body.Multipart.File
+
+            var back: HTTP.Body.Multipart.File
+
+            init(front: HTTP.Body.Multipart.File, back: HTTP.Body.Multipart.File) {
+                self.front = front
+                self.back = back
+            }
+
+            init?(values: Values, files: [String: [HTTP.Body.Multipart.File]]) {
+                guard let front = files["front"]?.first, let back = files["back"]?.first else { return nil }
+                self.init(front: front, back: back)
+            }
+
+            var values: Values { .init(purpose: "identity") }
+
+            var files: [String: [HTTP.Body.Multipart.File]] { ["front": [front], "back": [back]] }
+        }
+
+        @Test
+        func `files of several fields are written by field name, and nothing is read without a media type`() throws {
+            let pair = Pair(
+                front: .init(name: "f.txt", content: Self.bytes("front")),
+                back: .init(name: "b.txt", content: Self.bytes("back"))
+            )
+            let coder = HTTP.Body.Multipart.Uploading<Pair>()
+            var buffer: [Byte] = []
+
+            try coder.serialize(pair, into: &buffer)
+
+            let content = String(decoding: buffer.map(\.bitPattern), as: UTF8.self)
+            let back = try #require(content.range(of: #"filename="b.txt""#))
+            let front = try #require(content.range(of: #"filename="f.txt""#))
+            #expect(back.lowerBound < front.lowerBound)
+            #expect(throws: HTTP.Body.Multipart.Error.boundary) { try coder.parse(&buffer) }
         }
     }
 #endif

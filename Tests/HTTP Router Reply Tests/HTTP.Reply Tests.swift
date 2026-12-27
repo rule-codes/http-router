@@ -251,6 +251,15 @@
             let single = try HTTP.Router.Response.ok("a", using: TextWriter())
             #expect(try single.decoded(using: LeadingByteParser()) == bytes("a")[0])
         }
+
+        @Test
+        func `a reply of headers alone has no body`() {
+            let reply = HTTP.Reply.Message(status: .noContent, headers: "h")
+
+            #expect(reply.status == .noContent)
+            #expect(reply.headers == "h")
+            #expect(reply.body == HTTP.Reply.Nothing())
+        }
     }
 
     private struct TextWriter: Serializing {

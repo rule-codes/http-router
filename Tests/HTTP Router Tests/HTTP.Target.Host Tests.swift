@@ -32,4 +32,13 @@ struct `HTTP.Target.Host Tests` {
     func `a value that is no single label of a host is refused`(route: [String]) {
         #expect(throws: HTTP.Router.Error.unprintable) { try Self.written("/jobs", route: route) }
     }
+
+    @Test
+    func `the host takes nothing from a request it reads`() throws {
+        var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/jobs"))
+
+        try HTTP.Target.Host("jobs.example.com", from: "example.com").parse(&request)
+
+        #expect(request.target.reference == "/jobs")
+    }
 }

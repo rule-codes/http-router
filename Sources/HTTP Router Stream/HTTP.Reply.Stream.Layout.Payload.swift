@@ -16,14 +16,4 @@
             case text(Swift.String)
         }
     }
-
-    extension HTTP.Reply.Stream.Layout.Payload {
-
-        var name: Swift.String? {
-            switch self {
-            case .whole: nil
-            case .value(let name), .bytes(let name), .text(let name): name
-            }
-        }
-    }
 #endif

@@ -49,5 +49,20 @@
             #expect(request.headers[.contentType].map(\.text) == ["application/x-ndjson"])
             #expect(try body.parse(&request) == ["x"])
         }
+
+        @Test
+        func `a record type gives a body of lines, of its own media type when stated`() throws {
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
+            let lines = HTTP.Body.lines(String.self)
+            try lines.serialize(["x"], into: &request)
+            #expect(request.headers[.contentType].map(\.text) == ["application/x-ndjson"])
+            #expect(try lines.parse(&request) == ["x"])
+
+            var stated = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
+            let jsonl = HTTP.Body.lines(String.self, type: "application", subtype: "jsonl")
+            try jsonl.serialize(["y"], into: &stated)
+            #expect(stated.headers[.contentType].map(\.text) == ["application/jsonl"])
+            #expect(try jsonl.parse(&stated) == ["y"])
+        }
     }
 #endif

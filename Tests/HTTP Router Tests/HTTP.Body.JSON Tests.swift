@@ -53,5 +53,23 @@
             plain.headers.append(try HTTP.Field(contentType: .json))
             #expect(throws: HTTP.Router.Error.mismatch) { try body.parse(&plain) }
         }
+
+        @Test
+        func `a record type gives a body of a stated media type, marked or not`() throws {
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
+            let plain = HTTP.Body.json([String: String].self, type: "application", subtype: "ld+json")
+
+            try plain.serialize(["a": "b"], into: &request)
+
+            #expect(request.headers[.contentType].map(\.text) == ["application/ld+json"])
+            #expect(try plain.parse(&request) == ["a": "b"])
+
+            let marked = HTTP.Body.json([String: String].self, type: "application", subtype: "ld+json", marking: "kind", as: "note")
+            var second = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
+            try marked.serialize(["a": "b"], into: &second)
+
+            #expect(second.headers[.contentType].map(\.text) == ["application/ld+json"])
+            #expect(try marked.parse(&second) == ["a": "b"])
+        }
     }
 #endif

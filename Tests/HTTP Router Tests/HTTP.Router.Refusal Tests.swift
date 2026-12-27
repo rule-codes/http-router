@@ -124,4 +124,11 @@ struct `HTTP.Router.Refusal Tests` {
             #expect(HTTP.Router.Error.refused(refusal).placed(in: request) == Self.refused(.path(part)))
         }
     }
+
+    @Test
+    func `equal refusals are one member of a set`() {
+        let refusal = HTTP.Router.Refusal(.query("q"), expected: "Int", reason: "missing")
+
+        #expect(Set([refusal, refusal]) == [refusal])
+    }
 }

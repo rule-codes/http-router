@@ -36,5 +36,18 @@
             try optional.serialize([], into: &request)
             #expect(try optional.parse(&request) == [])
         }
+
+        @Test
+        func `A body with a stated media type is written with it`() throws {
+            let soap = HTTP.Body.Coded(
+                HTTP.Body.XML(.list("Tag", String.markup), as: XML.Tag("Tagging"), type: "application", subtype: "soap+xml")
+            )
+            var request = HTTP.Router.Request.blank
+
+            try soap.serialize(["a"], into: &request)
+
+            #expect(request.headers[.contentType].map(\.text) == ["application/soap+xml"])
+            #expect(try soap.parse(&request) == ["a"])
+        }
     }
 #endif

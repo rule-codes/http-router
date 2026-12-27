@@ -24,5 +24,18 @@
             #expect(text.hasSuffix("\r\n--related-boundary-1--\r\n"))
             #expect(try HTTP.Body.Multipart.Relating().decode(&buffer, as: type) == Self.related)
         }
+
+        @Test
+        func `the related body reads what it wrote, and reads nothing without a media type`() throws {
+            var request = HTTP.Router.Request.blank
+
+            try HTTP.Body.related.serialize(Self.related, into: &request)
+            #expect(try HTTP.Body.related.parse(&request) == Self.related)
+
+            var buffer: [Byte] = []
+            try HTTP.Body.Multipart.Relating().serialize(Self.related, into: &buffer)
+            #expect(!buffer.isEmpty)
+            #expect(throws: HTTP.Body.Multipart.Error.boundary) { try HTTP.Body.Multipart.Relating().parse(&buffer) }
+        }
     }
 #endif

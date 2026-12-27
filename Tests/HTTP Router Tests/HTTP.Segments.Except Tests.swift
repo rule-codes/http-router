@@ -38,6 +38,15 @@ struct `HTTP.Segments.Except Tests` {
         #expect(try !Self.refuses(except, "/files/1.xml"))
         #expect(try !Self.refuses(except, "/files/some/1"))
     }
+
+    @Test
+    func `the exception writes nothing into a request`() throws {
+        var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("/a"))
+
+        try HTTP.Segments.Except("admin").serialize((), into: &request)
+
+        #expect(request.target.reference == "/a")
+    }
 }
 
 extension `HTTP.Segments.Except Tests` {

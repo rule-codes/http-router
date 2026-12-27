@@ -373,6 +373,7 @@ let package = Package(
                 .target(name: "HTTP Router Reply"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Form", package: "form"),
+                .product(name: "Form Macros", package: "form"),
                 .product(name: "HTTP", package: "http"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "JSON", package: "json"),
