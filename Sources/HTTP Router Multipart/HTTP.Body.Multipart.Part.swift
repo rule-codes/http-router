@@ -2,7 +2,7 @@
     public import Byte
     public import HTTP
     public import HTTP_Router
-    public import IETF_RFC_9110
+    public import IANA_Media_Types
 
     extension HTTP.Body.Multipart {
 
@@ -12,7 +12,7 @@
 
             public var content: [Byte]
 
-            public init(type: HTTP.MediaType, content: [Byte]) {
+            public init(type: HTTP.MediaType = .octetStream, content: [Byte]) {
                 self.type = type
                 self.content = content
             }
