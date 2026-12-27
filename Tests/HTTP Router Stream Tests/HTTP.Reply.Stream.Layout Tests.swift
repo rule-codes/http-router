@@ -193,6 +193,9 @@
         func `an event without a layout is written whole`() async throws {
             let json = try await Tape.answer(.json(), as: .init(.messages()), with: Tape.api(json: [["e": ["a": 1]]]))
             #expect(try json.content == Event.event("e", contentType: .json, payload: Streaming.bytes("{\"a\":1}")).message.bytes())
+            let part = XML.element("e", children: [.element("a", text: "1")])
+            let markup = try await Tape.answer(.markup(), as: .init(.messages()), with: Tape.api(markup: [.element("part", children: [part])]))
+            #expect(try markup.content == Event.event("e", contentType: .xml, payload: Streaming.bytes(part.serialize())).message.bytes())
         }
 
         static let unfit: [(part: JSON, layout: Layout)] = [

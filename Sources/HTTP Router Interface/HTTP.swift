@@ -11,8 +11,16 @@
             _ request: HTTP.Router.Request,
             with implementation: Owner
         ) async -> HTTP.Router.Response {
+            await answer { () async throws(HTTP.Router.Error) -> HTTP.Router.Response? in
+                try await Owner.responded(to: request, with: implementation)
+            }
+        }
+
+        static func answer(
+            _ response: () async throws(HTTP.Router.Error) -> HTTP.Router.Response?
+        ) async -> HTTP.Router.Response {
             do throws(HTTP.Router.Error) {
-                return try await Owner.responded(to: request, with: implementation) ?? .init(status: .notFound)
+                return try await response() ?? .init(status: .notFound)
             } catch {
                 return HTTP.response(failing: error)
             }

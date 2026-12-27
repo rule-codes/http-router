@@ -506,6 +506,7 @@ let package = Package(
                     package: "json",
                     condition: .when(traits: ["Form", "Interface", "JSON"])
                 ),
+                .product(name: "Operation", package: "operation", condition: .when(traits: ["Interface"])),
                 .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),

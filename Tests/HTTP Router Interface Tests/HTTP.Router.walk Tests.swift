@@ -4,6 +4,7 @@
     import HTTP_Router_Interface
     import IETF_RFC_9110
     import Interface
+    import Operation
     import Testing
 
     @Suite(.timeLimit(.minutes(1)))
@@ -110,6 +111,33 @@
             await #expect(throws: HTTP.Router.Error.malformed) { try await name(["enter": .malformed, "leave": .open]) }
             #expect(try await List.response(to: .leave(), with: Maze.api)?.headers[.receiptNumber].first?.text == "leave")
             #expect(try await List.response(to: .left(.turn()), with: Maze.api) == nil)
+        }
+    }
+
+    private struct Unlisted: Interface.Structured {
+
+        enum Call: Operation.Coproduct, Hashable {
+            case wait
+
+            static var cases: Void { () }
+
+            static func run(_ owner: Unlisted, _ call: consuming Self) async {}
+        }
+
+        enum Structure: Interface.Table {
+            typealias Owner = Unlisted
+            typealias Operations = Interface.Empty<Unlisted>
+            typealias Members = Interface.Empty<Unlisted>
+        }
+
+        init(functions: Void, children: Void) {}
+    }
+
+    extension `HTTP.Router.walk Tests` {
+
+        @Test
+        func `a call of an operation that its interface does not list is not written`() {
+            #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Router.Calls<Unlisted>().request(for: .wait) }
         }
     }
 #endif
