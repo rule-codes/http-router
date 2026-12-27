@@ -13,4 +13,9 @@ struct `HTTP.Segments Tests` {
         try HTTP.Segments("").serialize((), into: &request)
         #expect(request.target == .asterisk)
     }
+
+    @Test(arguments: [("", []), ("/", []), ("a", ["a"]), ("/a//b/", ["a", "b"]), ("a/b/c", ["a", "b", "c"])])
+    func `a text is taken apart at its slashes, without empty parts`(text: String, values: [String]) {
+        #expect(HTTP.Segments(text).values == values)
+    }
 }

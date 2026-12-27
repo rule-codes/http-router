@@ -18,11 +18,11 @@ extension HTTP {
             var values: [Swift.String] = []
             values.reserveCapacity(segments.utf8.reduce(1) { $1 == UInt8(ascii: "/") ? $0 &+ 1 : $0 })
             var rest = segments[...]
-            while !rest.isEmpty {
-                let value = rest.prefix { $0 != "/" }
-                if !value.isEmpty { values.append(Swift.String(value)) }
-                rest = rest.drop { $0 != "/" }.dropFirst()
+            while let separator = rest.firstIndex(where: { $0 == "/" }) {
+                if separator > rest.startIndex { values.append(Swift.String(rest[..<separator])) }
+                rest = rest[rest.index(after: separator)...]
             }
+            if !rest.isEmpty { values.append(Swift.String(rest)) }
             self.values = values
         }
     }

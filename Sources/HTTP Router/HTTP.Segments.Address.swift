@@ -51,18 +51,21 @@ extension HTTP.Segments.Address: Parsing, Serializing, Coding {
     }
 
     private static func escaped(_ text: Substring, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
-        var rest = text.utf8
+        var rest = Array(text.utf8)[...]
         var escaped: [UInt8] = []
         escaped.reserveCapacity(rest.count)
         while let byte = rest.popFirst() {
-            let digits = rest.prefix(2)
-            let isEscape = byte == UInt8(ascii: "%") && digits.count == 2 && digits.allSatisfy(IETF.RFC.`3986`.Grammar.isHexDigit)
-            if isEscape || allowed.contains(byte) {
+            if allowed.contains(byte) || (byte == UInt8(ascii: "%") && isEscape(rest)) {
                 escaped.append(byte)
             } else {
                 escaped += IETF.RFC.`3986`.percentEncode(CollectionOfOne(byte), allowing: allowed)
             }
         }
         return Swift.String(decoding: escaped, as: UTF8.self)
+    }
+
+    private static func isEscape(_ rest: ArraySlice<UInt8>) -> Swift.Bool {
+        let digits = rest.prefix(2)
+        return digits.count == 2 && digits.allSatisfy(IETF.RFC.`3986`.Grammar.isHexDigit)
     }
 }

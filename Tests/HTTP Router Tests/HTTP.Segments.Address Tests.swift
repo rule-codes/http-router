@@ -59,4 +59,9 @@ extension `HTTP.Segments.Address Tests` {
         try HTTP.Segments.Address<String>().serialize("hook?a=b", into: &request)
         #expect(request.target.reference == "/v2/hook?token=1&a=b")
     }
+
+    @Test(arguments: [("a%2F", "a%2F"), ("100%", "100%25"), ("a%2", "a%252"), ("a%zz", "a%25zz"), ("%%41", "%25%41")])
+    func `a percent sign is kept only where two hexadecimal digits follow it`(address: String, printed: String) throws {
+        #expect(try Self.sent(address).target.reference == "/v2/publish/" + printed)
+    }
 }
