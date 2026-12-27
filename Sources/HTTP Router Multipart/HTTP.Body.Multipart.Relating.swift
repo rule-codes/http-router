@@ -103,4 +103,7 @@
             .init(.init())
         }
     }
+
+    extension HTTP.Body.Multipart.Relating: Swift.Equatable {}
+    extension HTTP.Body.Multipart.Relating: Swift.Hashable {}
 #endif

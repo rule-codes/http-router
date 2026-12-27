@@ -50,3 +50,6 @@ extension HTTP.Query.Field.Optional: Parsing, Serializing, Coding {
         try HTTP.Query.Field<Wrapped>(name).serialize(output, into: &buffer)
     }
 }
+
+extension HTTP.Query.Field.Optional: Swift.Equatable where Wrapped: Swift.Equatable {}
+extension HTTP.Query.Field.Optional: Swift.Hashable where Wrapped: Swift.Hashable {}

@@ -39,4 +39,7 @@
             buffer.content = nil
         }
     }
+
+    extension HTTP.Reply.Ignored: Swift.Equatable {}
+    extension HTTP.Reply.Ignored: Swift.Hashable {}
 #endif

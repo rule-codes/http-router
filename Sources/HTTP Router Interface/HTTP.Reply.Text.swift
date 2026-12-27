@@ -50,4 +50,7 @@
             try HTTP.Reply.Octets(mediaType).serialize(output.utf8.map(Byte.init(bitPattern:)), into: &buffer)
         }
     }
+
+    extension HTTP.Reply.Text: Swift.Equatable {}
+    extension HTTP.Reply.Text: Swift.Hashable {}
 #endif

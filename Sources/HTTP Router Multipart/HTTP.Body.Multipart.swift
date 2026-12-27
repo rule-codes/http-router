@@ -98,4 +98,7 @@
     extension HTTP.MediaType.Name {
         static let boundary = Self(__unchecked: (), rawValue: "boundary")
     }
+
+    extension HTTP.Body.Multipart: Swift.Equatable {}
+    extension HTTP.Body.Multipart: Swift.Hashable {}
 #endif

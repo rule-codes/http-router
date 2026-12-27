@@ -67,4 +67,7 @@
             buffer.content = copy output
         }
     }
+
+    extension HTTP.Reply.Octets: Swift.Equatable {}
+    extension HTTP.Reply.Octets: Swift.Hashable {}
 #endif

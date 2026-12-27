@@ -77,3 +77,6 @@ extension HTTP.Body.Coded: Parsing, Serializing, Coding {
         buffer.content = bytes
     }
 }
+
+extension HTTP.Body.Coded: Swift.Equatable where Coder: Swift.Equatable {}
+extension HTTP.Body.Coded: Swift.Hashable where Coder: Swift.Hashable {}

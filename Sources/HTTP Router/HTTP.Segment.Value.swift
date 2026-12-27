@@ -50,3 +50,6 @@ extension HTTP.Segment.Value: Parsing, Serializing, Coding {
         try buffer.target.append(text, allowing: allowed)
     }
 }
+
+extension HTTP.Segment.Value: Swift.Equatable where Wrapped: Swift.Equatable {}
+extension HTTP.Segment.Value: Swift.Hashable where Wrapped: Swift.Hashable {}

@@ -84,3 +84,6 @@ extension HTTP.Target {
         }
     }
 }
+
+extension HTTP.Query.Field: Swift.Equatable where Wrapped: Swift.Equatable {}
+extension HTTP.Query.Field: Swift.Hashable where Wrapped: Swift.Hashable {}

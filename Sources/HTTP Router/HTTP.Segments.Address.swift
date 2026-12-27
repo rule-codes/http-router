@@ -69,3 +69,6 @@ extension HTTP.Segments.Address: Parsing, Serializing, Coding {
         return digits.count == 2 && digits.allSatisfy(IETF.RFC.`3986`.Grammar.isHexDigit)
     }
 }
+
+extension HTTP.Segments.Address: Swift.Equatable where Wrapped: Swift.Equatable {}
+extension HTTP.Segments.Address: Swift.Hashable where Wrapped: Swift.Hashable {}

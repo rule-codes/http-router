@@ -44,3 +44,7 @@ extension HTTP.Router.Builder where Output: ~Copyable {
         .init(count)
     }
 }
+
+extension HTTP.Router.Builder: Swift.Sendable where Output: Swift.Sendable {}
+extension HTTP.Router.Builder: Swift.Equatable where Output: Swift.Equatable {}
+extension HTTP.Router.Builder: Swift.Hashable where Output: Swift.Hashable {}

@@ -57,3 +57,6 @@ extension HTTP.Target.Rest: Parsing, Serializing, Coding {
         buffer.target = try .relative(path.segments + segments, isAbsolute: true, query: query)
     }
 }
+
+extension HTTP.Target.Rest: Swift.Equatable where Wrapped: Swift.Equatable {}
+extension HTTP.Target.Rest: Swift.Hashable where Wrapped: Swift.Hashable {}

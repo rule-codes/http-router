@@ -14,4 +14,6 @@
             case limit(Sitemap::Sitemap.Limit.Error)
         }
     }
+
+    extension HTTP.Sitemap.Error: Swift.Hashable {}
 #endif

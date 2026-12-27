@@ -115,4 +115,7 @@
             buffer.headers.append(field)
         }
     }
+
+    extension HTTP.Cookie.Set: Swift.Equatable where Coder: Swift.Equatable {}
+    extension HTTP.Cookie.Set: Swift.Hashable where Coder: Swift.Hashable {}
 #endif

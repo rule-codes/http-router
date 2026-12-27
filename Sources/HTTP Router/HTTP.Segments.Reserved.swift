@@ -59,3 +59,6 @@ extension HTTP.Segments.Reserved: Parsing, Serializing, Coding {
         )
     }
 }
+
+extension HTTP.Segments.Reserved: Swift.Equatable where Wrapped: Swift.Equatable {}
+extension HTTP.Segments.Reserved: Swift.Hashable where Wrapped: Swift.Hashable {}

@@ -49,4 +49,7 @@
             }
         }
     }
+
+    extension HTTP.Body.Foundation.JSON: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.Foundation.JSON: Swift.Hashable where Value: Swift.Hashable {}
 #endif

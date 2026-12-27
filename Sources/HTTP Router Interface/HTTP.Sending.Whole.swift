@@ -26,4 +26,7 @@
             Iterator(content)
         }
     }
+
+    extension HTTP.Sending.Whole: Swift.Equatable where Failure: Swift.Equatable {}
+    extension HTTP.Sending.Whole: Swift.Hashable where Failure: Swift.Hashable {}
 #endif

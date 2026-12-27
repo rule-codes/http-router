@@ -84,4 +84,8 @@
             .init(first, second, absent: .mismatch)
         }
     }
+
+    extension HTTP.Reply.Builder: Swift.Sendable {}
+    extension HTTP.Reply.Builder: Swift.Equatable {}
+    extension HTTP.Reply.Builder: Swift.Hashable {}
 #endif

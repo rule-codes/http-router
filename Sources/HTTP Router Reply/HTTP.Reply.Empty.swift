@@ -40,4 +40,8 @@
     }
 
     extension HTTP.Reply.Empty: Coding {}
+
+    extension HTTP.Reply.Empty: Swift.Sendable {}
+    extension HTTP.Reply.Empty: Swift.Equatable {}
+    extension HTTP.Reply.Empty: Swift.Hashable {}
 #endif
