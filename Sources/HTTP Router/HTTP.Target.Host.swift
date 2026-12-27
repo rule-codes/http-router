@@ -35,8 +35,7 @@ extension HTTP.Target.Host: Parsing, Serializing, Coding {
     public borrowing func parse(_ input: inout Input) throws(Failure) {}
 
     public func serialize(_ output: Void, into buffer: inout Buffer) throws(Failure) {
-        let (path, query) = buffer.target.written
-        guard let reference = HTTP.Target.origin(path: path, query: query).reference else { throw .unprintable }
+        let reference = buffer.target.relative
         var text = "//"
         text.reserveCapacity(origin.utf8.count + template.utf8.count + reference.utf8.count + 4)
         var rest = Substring(origin)

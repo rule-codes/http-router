@@ -113,3 +113,26 @@ struct `HTTP.Body.Coded Tests` {
         }
     #endif
 }
+
+extension `HTTP.Body.Coded Tests` {
+
+    @Test
+    func `a media type that would break the header is not written`() throws {
+        var request = try posting()
+        #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Body.Coded(Injecting()).serialize("", into: &request) }
+        #expect(throws: HTTP.Router.Error.unprintable) {
+            try HTTP.Body.Media.Coder().serialize(HTTP.Body.Media([], as: Injecting.contentType), into: &request)
+        }
+        #expect(request.headers.isEmpty)
+        #expect(request.content == nil)
+    }
+
+    @Test
+    func `a content type that is no media type is a mismatch`() throws {
+        var request = try posting(content: "a")
+        request.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "text")))
+        #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Body.Coded(UTF8Text()).parse(&request) }
+        #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Body.Media.Coder().parse(&request) }
+        #expect(request.content == bytes("a"))
+    }
+}

@@ -109,5 +109,30 @@
             let refused = Dance.API(sending: { (request: HTTP.Router.Request) async throws(Streaming.Lost) in await HTTP.answer(request, with: refusing) })
             #expect(await Streaming.read(try await refused.steps()).failure == .refused(500, "busy"))
         }
+
+        static func photo(taken: Double) -> Dance.Step { Dance.Step(photo: .init(body: "cmF3", taken: taken)) }
+
+        static func client(writing step: Dance.Step) -> Dance.API {
+            let dance = Dance.API(
+                steps: { _ throws(Radio.Failure) in HTTP.Stream([step]) },
+                turns: { _ throws(Radio.Failure) in HTTP.Stream([]) }
+            )
+            return Dance.API(sending: { (request: HTTP.Router.Request) async throws(Streaming.Lost) in await HTTP.answer(request, with: dance) })
+        }
+
+        @Test(arguments: [1.5, -1.5, 0.001, 9_007_199_254_740.5])
+        func `a header that is no whole number is written as a moment in milliseconds`(taken: Double) async throws {
+            let step = Self.photo(taken: taken)
+            let read = await Streaming.read(try await Self.client(writing: step).steps())
+            #expect(read.parts == [step])
+            #expect(read.failure == nil)
+        }
+
+        @Test(arguments: [1e300, -1e300, 9_223_372_036_854_775_807.0])
+        func `a header whose milliseconds do not fit 64 bits cannot be written`(taken: Double) async throws {
+            await #expect(throws: Radio.Failure.self) {
+                _ = try await Self.client(writing: Self.photo(taken: taken)).steps()
+            }
+        }
     }
 #endif

@@ -60,7 +60,7 @@
                     if Value.lists.contains(declared) {
                         for item in field.value.text.split(separator: ",") {
                             var item = item.drop { $0 == " " || $0 == "\t" }
-                            while item.last == " " || item.last == "\t" { item.removeLast() }
+                            while item.last == " " || item.last == "\t" { item = item.dropLast() }
                             pairs.append(Form::Form.Pair(declared, Swift.String(item)))
                         }
                     } else if let index = pairs.firstIndex(where: { $0.name == declared }) {

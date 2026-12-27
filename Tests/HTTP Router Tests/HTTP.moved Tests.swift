@@ -1,4 +1,5 @@
 #if Interface
+    import Coder
     import HTTP
     import HTTP_Router
     import HTTP_Router_Interface
@@ -31,6 +32,14 @@
         @Test
         func `a request for the canonical path does not move`() throws {
             #expect(try HTTP.moved(Fixture.self, Self.asked("/echo?a=1"), to: .echo(Word("word"))) == nil)
+        }
+    }
+
+    extension `HTTP.moved Tests` {
+
+        @Test
+        func `a request does not move to a route that cannot be printed`() throws {
+            #expect(HTTP.moved(Rejects.self, try posting("/old"), to: .first("rejected")) == nil)
         }
     }
 #endif

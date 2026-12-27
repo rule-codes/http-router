@@ -33,15 +33,13 @@ extension HTTP.Query.Field.Optional: Parsing, Serializing, Coding {
         let name = self.name
         guard
             let (path, query) = input.target.remaining,
-            let query,
-            let index = query.parameters.firstIndex(where: { HTTP.Target.decoded(query: $0.key) == name })
+            let parameters = query?.parameters,
+            let index = parameters.firstIndex(where: { HTTP.Target.decoded(query: $0.key) == name })
         else {
             return nil
         }
-        guard let raw = query.parameters[index].value, !raw.isEmpty else {
-            var rest = query.parameters.map { ($0.key, $0.value) }
-            rest.remove(at: index)
-            input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(rest))
+        guard let raw = parameters[index].value, !raw.isEmpty else {
+            input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters, without: index))
             return nil
         }
         return try HTTP.Query.Field<Wrapped>(name).parse(&input)

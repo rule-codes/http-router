@@ -61,16 +61,16 @@
         public typealias Body = Never
 
         public borrowing func parse(_ input: inout Input) throws(Failure) -> Coder.Output {
-            var found: (index: HTTP.Message.Headers.Index, value: Swift.String)?
-            for index in input.headers.indices where input.headers[index].name == .setCookie {
+            var found: (offset: Swift.Int, value: Swift.String)?
+            for (offset, field) in input.headers.enumerated() where field.name == .setCookie {
                 let cookie: IETF.RFC.`6265`.Set.Cookie
                 do throws(IETF.RFC.`6265`.Set.Cookie.Error) {
-                    cookie = try IETF.RFC.`6265`.Set.Cookie(input.headers[index].value.text)
+                    cookie = try IETF.RFC.`6265`.Set.Cookie(field.value.text)
                 } catch {
                     continue
                 }
                 if name.matches(cookie.pair) {
-                    found = (index, cookie.pair.value)
+                    found = (offset, cookie.pair.value)
                     break
                 }
             }
@@ -84,8 +84,9 @@
             } catch {
                 throw .malformed
             }
-            var rest = Swift.Array(input.headers)
-            rest.remove(at: found.index - input.headers.startIndex)
+            var rest: [HTTP.Field] = []
+            rest.reserveCapacity(input.headers.count)
+            for (offset, field) in input.headers.enumerated() where offset != found.offset { rest.append(field) }
             input.headers = HTTP.Message.Headers(rest)
             return output
         }

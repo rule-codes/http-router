@@ -23,6 +23,7 @@
         struct Photo: Hashable, Sendable {
             var body: String
             var number: Int?
+            var taken: Double?
         }
 
         struct Turn: Hashable, Sendable, XML.Coded {
@@ -73,7 +74,7 @@
         }
 
         static var stream: HTTP.Reply.Stream {
-            .init(.messages(["photo": .init(payload: .bytes("body"), headers: ["number"])]), end: .part("event", ["photo"]))
+            .init(.messages(["photo": .init(payload: .bytes("body"), headers: ["number", "taken"])]), end: .part("event", ["photo"]))
         }
     }
 

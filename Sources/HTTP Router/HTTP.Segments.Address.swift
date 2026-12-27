@@ -37,7 +37,7 @@ extension HTTP.Segments.Address: Parsing, Serializing, Coding {
     public func serialize(_ output: Wrapped, into buffer: inout Buffer) throws(Failure) {
         let text = output.description
         let mark = text.utf8.firstIndex(of: UInt8(ascii: "?"))
-        let segments = text[..<(mark ?? text.endIndex)]
+        let segments = (mark.map { text[..<$0] } ?? text[...])
             .split(separator: "/", omittingEmptySubsequences: false)
             .map { Self.escaped($0, allowing: .pathSegment) }
         let escapes = IETF.RFC.`3986`.ByteSet(ascii: "%")
@@ -56,14 +56,12 @@ extension HTTP.Segments.Address: Parsing, Serializing, Coding {
     }
 
     private static func escaped(_ text: Substring, allowing allowed: IETF.RFC.`3986`.ByteSet) -> Swift.String {
-        let bytes = Array(text.utf8)
+        var rest = text.utf8
         var escaped: [UInt8] = []
-        escaped.reserveCapacity(bytes.count)
-        for (index, byte) in bytes.enumerated() {
-            let isEscape =
-                byte == UInt8(ascii: "%") && index + 2 < bytes.count
-                && IETF.RFC.`3986`.Grammar.isHexDigit(bytes[index + 1])
-                && IETF.RFC.`3986`.Grammar.isHexDigit(bytes[index + 2])
+        escaped.reserveCapacity(rest.count)
+        while let byte = rest.popFirst() {
+            let digits = rest.prefix(2)
+            let isEscape = byte == UInt8(ascii: "%") && digits.count == 2 && digits.allSatisfy(IETF.RFC.`3986`.Grammar.isHexDigit)
             if isEscape || allowed.contains(byte) {
                 escaped.append(byte)
             } else {

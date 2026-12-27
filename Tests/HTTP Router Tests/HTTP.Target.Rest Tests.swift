@@ -62,3 +62,18 @@ struct `HTTP.Target.Rest Tests` {
         #expect(request.headers[.contentType].first?.text == "application/json")
     }
 }
+
+extension `HTTP.Target.Rest Tests` {
+
+    @Test
+    func `a rest that does not fit is malformed, and one that is no reference is not printed`() throws {
+        var request = asking(try HTTP.Target("/a/b"))
+        #expect(throws: HTTP.Router.Error.malformed) { try HTTP.Target.Rest<Int>().parse(&request) }
+        try HTTP.Target.Rest<String>().serialize("c", into: &request)
+        #expect(request.target.reference == "/a/b/c")
+        #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Target.Rest<String>().serialize("d?e f", into: &request) }
+        var queried = asking(try HTTP.Target("/a?b=c"))
+        #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Target.Rest<String>().serialize("d", into: &queried) }
+        #expect(queried.target.reference == "/a?b=c")
+    }
+}

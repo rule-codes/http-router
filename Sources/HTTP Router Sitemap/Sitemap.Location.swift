@@ -32,7 +32,7 @@
                 let joined: IETF.RFC.`3986`.URI.Path
                 do throws(IETF.RFC.`3986`.URI.Path.Error) {
                     var segments = base.path.segments
-                    if segments.last?.isEmpty == true { segments.removeLast() }
+                    if segments.last?.isEmpty == true { segments = segments.dropLast() }
                     joined = try IETF.RFC.`3986`.URI.Path(segments: segments + path.segments, root: .rooted)
                 } catch {
                     throw .route(.unprintable)

@@ -60,8 +60,7 @@
         public func parse(_ input: inout [Byte]) throws(Failure) -> [Value.Output] {
             var values: [Value.Output] = []
             for line in input.split(separator: Byte(bitPattern: UInt8(ascii: "\n"))) {
-                var text = [Byte](line)
-                if text.last == Byte(bitPattern: UInt8(ascii: "\r")) { text.removeLast() }
+                let text = [Byte](line.last == Byte(bitPattern: UInt8(ascii: "\r")) ? line.dropLast() : line)
                 if text.isEmpty { continue }
                 values.append(try coder.parse(text.span))
             }

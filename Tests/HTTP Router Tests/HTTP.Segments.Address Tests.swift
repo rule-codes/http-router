@@ -41,3 +41,22 @@ extension `HTTP.Segments.Address Tests` {
         #expect(request.target.reference == "/v2/publish/https://example.com/a%20b?c=d%20e%23f")
     }
 }
+
+extension `HTTP.Segments.Address Tests` {
+
+    @Test
+    func `a target without a path has no address and no segment, and is refused by no exception`() throws {
+        var request = asking(.asterisk)
+        #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Segments.Address<String>().parse(&request) }
+        #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Segment("a").parse(&request) }
+        try HTTP.Segments.Except("a").parse(&request)
+        #expect(request.target == .asterisk)
+    }
+
+    @Test
+    func `an address is printed after the query that is there`() throws {
+        var request = asking(try HTTP.Target("/v2?token=1"))
+        try HTTP.Segments.Address<String>().serialize("hook?a=b", into: &request)
+        #expect(request.target.reference == "/v2/hook?token=1&a=b")
+    }
+}

@@ -1,3 +1,4 @@
+import Coder
 import HTTP
 import HTTP_Router
 import IETF_RFC_3986
@@ -36,5 +37,15 @@ struct `HTTP.Segments.Except Tests` {
         #expect(try Self.refuses(except, "/files/1.json"))
         #expect(try !Self.refuses(except, "/files/1.xml"))
         #expect(try !Self.refuses(except, "/files/some/1"))
+    }
+}
+
+extension `HTTP.Segments.Except Tests` {
+
+    @Test
+    func `an exception prints nothing`() throws {
+        var request = asking(try HTTP.Target("/a"))
+        try HTTP.Segments.Except("b").serialize((), into: &request)
+        #expect(request.target.reference == "/a")
     }
 }

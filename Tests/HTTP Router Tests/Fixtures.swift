@@ -5,6 +5,7 @@ import Either
 import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
+import IANA_Media_Types
 import IETF_RFC_3986
 import IETF_RFC_6265
 import IETF_RFC_9110
@@ -59,6 +60,53 @@ struct Limit: LosslessStringConvertible, Hashable, Sendable {
     var description: String {
         value.description
     }
+}
+
+func asking(_ target: HTTP.Target) -> HTTP.Router.Request {
+    HTTP.Router.Request(method: .get, target: target)
+}
+
+func posting(_ target: String = "/", content: String? = nil) throws -> HTTP.Router.Request {
+    HTTP.Router.Request(method: .post, target: try HTTP.Target(target), headers: [], content: content.map(bytes))
+}
+
+struct Rejecting: HTTP.Body.Coder.`Protocol`, Sendable {
+
+    enum Failure: Swift.Error, Equatable { case rejected }
+
+    typealias Input = [Byte]
+    typealias Buffer = [Byte]
+    typealias Output = String
+    typealias Body = Never
+
+    static var contentType: HTTP.MediaType { .plain }
+
+    func parse(_ input: inout [Byte]) throws(Failure) -> String {
+        let text = String(decoding: input.map(\.bitPattern), as: UTF8.self)
+        guard text != "rejected" else { throw .rejected }
+        input = []
+        return text
+    }
+
+    func serialize(_ output: String, into buffer: inout [Byte]) throws(Failure) {
+        guard output != "rejected" else { throw .rejected }
+        buffer.append(contentsOf: bytes(output))
+    }
+}
+
+struct Injecting: HTTP.Body.Coder.`Protocol`, Sendable {
+
+    typealias Input = [Byte]
+    typealias Buffer = [Byte]
+    typealias Output = String
+    typealias Failure = Never
+    typealias Body = Never
+
+    static let contentType = HTTP.MediaType(type: .init(__unchecked: (), rawValue: "text"), subtype: .init(__unchecked: (), rawValue: "a\r\nb"))
+
+    func parse(_ input: inout [Byte]) -> String { "" }
+
+    func serialize(_ output: String, into buffer: inout [Byte]) {}
 }
 
 enum Refusal: Swift.Error, Equatable {

@@ -111,4 +111,17 @@ struct `HTTP.Router.Refusal Tests` {
         let refusal = HTTP.Router.Refusal(.query("size"), expected: "UInt64")
         #expect(refusal.description == "query size: expected UInt64")
     }
+
+    @Test(arguments: [Int.min, -1, 0, 3, .max])
+    func `a refusal keeps the path part that a caller states`(part: Int) throws {
+        var request = try Self.request("/a/b")
+        do throws(HTTP.Router.Error) {
+            _ = try HTTP.Segments.Address<UInt64>().parse(&request)
+            Issue.record("a/b is no number")
+        } catch {
+            guard case .refused(var refusal) = error else { throw error }
+            refusal.place = .path(part)
+            #expect(HTTP.Router.Error.refused(refusal).placed(in: request) == Self.refused(.path(part)))
+        }
+    }
 }

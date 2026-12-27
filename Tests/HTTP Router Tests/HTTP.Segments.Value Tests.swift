@@ -62,3 +62,17 @@ struct `HTTP.Segments.Value Tests` {
         #expect(try Shelf().parse(&request) == ["poetry", "dutch"])
     }
 }
+
+extension `HTTP.Segments.Value Tests` {
+
+    @Test
+    func `values of a path are refused at the part that does not fit`() throws {
+        var request = asking(try HTTP.Target("/1/2/x/4"))
+        do throws(HTTP.Router.Error) {
+            _ = try HTTP.Segments.Value<Int>().parse(&request)
+            Issue.record("x is no number")
+        } catch {
+            #expect(error.placed(in: request) == .refused(.init(.path(3), expected: "Int")))
+        }
+    }
+}

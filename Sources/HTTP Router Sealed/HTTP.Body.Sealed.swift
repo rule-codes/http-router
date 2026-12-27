@@ -44,18 +44,20 @@
 
         public static var contentType: HTTP.MediaType { Inner.contentType }
 
+        private static var drawn: Swift.Int { Swift.max(0, IETF.RFC.`8439`.Nonce.length) }
+
         public func parse(_ input: inout [Byte]) throws(Failure) -> Inner.Output {
             let text = Swift.String(decoding: input.map(\.bitPattern), as: UTF8.self)
             guard
                 let whole = text.base64URL.decoded(),
-                whole.count > IETF.RFC.`8439`.Nonce.length,
-                let nonce = IETF.RFC.`8439`.Nonce(whole.prefix(IETF.RFC.`8439`.Nonce.length).map(\.bitPattern))
+                whole.count > Self.drawn,
+                let nonce = IETF.RFC.`8439`.Nonce(whole.prefix(Self.drawn).map(\.bitPattern))
             else {
                 throw .malformed
             }
             var opened: [Byte]
             do throws(IETF.RFC.`8439`.AEAD.Error) {
-                opened = try IETF.RFC.`8439`.AEAD.opened(whole.dropFirst(IETF.RFC.`8439`.Nonce.length).map(\.bitPattern), key: key, nonce: nonce)
+                opened = try IETF.RFC.`8439`.AEAD.opened(whole.dropFirst(Self.drawn).map(\.bitPattern), key: key, nonce: nonce)
                     .map(Byte.init(bitPattern:))
             } catch {
                 throw .forged
@@ -75,7 +77,7 @@
             } catch {
                 throw .inner(error)
             }
-            var drawn = [Swift.UInt8](repeating: 0, count: IETF.RFC.`8439`.Nonce.length)
+            var drawn = [Swift.UInt8](repeating: 0, count: Self.drawn)
             do throws(Random.Error) {
                 var span = drawn.mutableSpan
                 var bytes = span.mutableBytes

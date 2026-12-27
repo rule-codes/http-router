@@ -51,12 +51,17 @@
             guard let location = input.headers[.location].first else {
                 throw .malformed
             }
-            let parts = location.text.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+            let text = location.text
+            let mark = text.utf8.firstIndex(of: UInt8(ascii: "#"))
             let target: HTTP.Target
             var fragment: IETF.RFC.`3986`.URI.Fragment?
             do {
-                target = try HTTP.Target(parts[0])
-                fragment = try parts.count == 2 ? IETF.RFC.`3986`.URI.Fragment(parts[1]) : nil
+                if let mark {
+                    target = try HTTP.Target(text[..<mark])
+                    fragment = try IETF.RFC.`3986`.URI.Fragment(text[text.utf8.index(after: mark)...])
+                } else {
+                    target = try HTTP.Target(text)
+                }
             } catch {
                 throw .malformed
             }

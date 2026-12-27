@@ -6,7 +6,7 @@ extension HTTP.Router {
 
     public struct Refusal: Sendable, Hashable {
 
-        public var place: Place
+        public var place: Place { didSet { isPlaced = true } }
 
         public let expected: Swift.String
 
@@ -48,8 +48,7 @@ extension HTTP.Router.Refusal {
     package func placed(in request: HTTP.Router.Request) -> Self {
         guard !isPlaced, case .path(let left) = place else { return self }
         var refusal = self
-        refusal.place = .path((request.target.remaining?.path.segments.count ?? left) - left + 1)
-        refusal.isPlaced = true
+        refusal.place = .path((request.target.remaining?.path.segments.count ?? left) &- left &+ 1)
         return refusal
     }
 }

@@ -34,9 +34,9 @@ extension HTTP.Segments.Reserved: Parsing, Serializing, Coding {
 
     public borrowing func parse(_ input: inout Input) throws(Failure) -> Wrapped {
         guard let (path, query) = input.target.remaining, path.segments.count > following else { throw .mismatch }
-        let count = path.segments.count - Int(following)
+        let following = Int(following)
         var text = ""
-        for (index, segment) in path.segments.prefix(count).enumerated() {
+        for (index, segment) in path.segments.dropLast(following).enumerated() {
             if index > 0 { text += "/" }
             text += HTTP.Target.decoded(segment)
         }
@@ -46,7 +46,7 @@ extension HTTP.Segments.Reserved: Parsing, Serializing, Coding {
         guard let value = Wrapped(Swift.String(text.dropLast(ending.count))) else {
             throw .refused(.path(of: input, expected: "\(Wrapped.self)"))
         }
-        input.target = try .relative(Array(path.segments.dropFirst(count)), isAbsolute: path.isAbsolute, query: query)
+        input.target = try .relative(Array(path.segments.suffix(following)), isAbsolute: path.isAbsolute, query: query)
         return value
     }
 

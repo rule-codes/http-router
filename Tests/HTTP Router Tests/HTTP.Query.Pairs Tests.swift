@@ -63,3 +63,15 @@ struct `HTTP.Query.Pairs Tests` {
         #expect(request.target.reference == "/search?a=%31&flag&b%26c=2%3D3&d=")
     }
 }
+
+extension `HTTP.Query.Pairs Tests` {
+
+    @Test
+    func `pairs of one name leave the others, and take no other name to print`() throws {
+        let pairs = HTTP.Query.Pairs(named: "a")
+        var request = try posting("/?a=1&b=%32&a%5Bx%5D=3&ab=4")
+        #expect(try pairs.parse(&request) == [HTTP.Query.Pair("a", "1"), HTTP.Query.Pair("a[x]", "3")])
+        #expect(request.target.reference == "/?b=%32&ab=4")
+        #expect(throws: HTTP.Router.Error.unprintable) { try pairs.serialize([HTTP.Query.Pair("b", "1")], into: &request) }
+    }
+}

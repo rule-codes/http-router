@@ -82,5 +82,32 @@
             let opened = try Self.sealing().opened(Self.request("session=member42"))
             #expect(opened.headers[.cookie].isEmpty)
         }
+
+        @Test
+        func `fields that are no cookie stay in their place`() throws {
+            var request = Self.request("theme=dark")
+            request.headers.append(HTTP.Field(name: .accept, value: HTTP.Field.Value(unchecked: "text/html")))
+            #expect(try Self.sealing().opened(request).headers == request.headers)
+            let response = Self.response("no cookie", "theme=dark")
+            #expect(try Self.sealing().sealed(response).headers == response.headers)
+        }
+
+        @Test
+        func `a sealed value that is no cookie value is removed`() throws {
+            let sealing = try Self.sealing()
+            var bytes: [Byte] = []
+            _ = try HTTP.Body.Sealed(HTTP.Body.Octets(), key: sealing.key, fill: sealing.fill)
+                .encode("a; admin=1".utf8.map(Byte.init(bitPattern:)), into: &bytes)
+            let value = Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
+            #expect(sealing.opened(Self.request("theme=dark; session=\(value)")).headers[.cookie].map(\.text) == ["theme=dark"])
+        }
+
+        @Test
+        func `a cookie is not sent plain where it cannot be sealed`() throws {
+            let sealing = HTTP.Cookie.Sealing(try IETF.RFC.`6265`.Cookie.Name("session"), key: Self.key) {
+                (_: inout MutableRawSpan) throws(Random.Error) in throw .entropyNotReady
+            }
+            #expect(throws: HTTP.Router.Error.unprintable) { try sealing.sealed(Self.response("session=member42")) }
+        }
     }
 #endif

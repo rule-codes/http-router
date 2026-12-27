@@ -27,8 +27,10 @@ extension HTTP.Target.Prefix {
         into text: inout Swift.String
     ) throws(HTTP.Router.Error) {
         var rest = Substring(template)
-        while let start = rest.firstIndex(of: "{"), let end = rest[start...].firstIndex(of: "}") {
-            let name = rest[rest.index(after: start)..<end]
+        while let start = rest.firstIndex(of: "{") {
+            let opened = rest[rest.index(after: start)...]
+            guard let end = opened.firstIndex(of: "}") else { break }
+            let name = opened[..<end]
             text += rest[..<start]
             if Self.names(origin, include: name) {
                 text += "%7B"
@@ -44,7 +46,7 @@ extension HTTP.Target.Prefix {
                 }
                 text += value
             }
-            rest = rest[rest.index(after: end)...]
+            rest = opened[opened.index(after: end)...]
         }
         text += rest
     }
@@ -74,8 +76,7 @@ extension HTTP.Target.Prefix: Parsing, Serializing, Coding {
     public borrowing func parse(_ input: inout Input) throws(Failure) {}
 
     public func serialize(_ output: Void, into buffer: inout Buffer) throws(Failure) {
-        let (path, query) = buffer.target.written
-        guard let reference = HTTP.Target.origin(path: path, query: query).reference else { throw .unprintable }
+        let reference = buffer.target.relative
         var text = "//"
         text.reserveCapacity(template.utf8.count + reference.utf8.count + 3)
         try Self.write(template, for: buffer.headers, into: &text)

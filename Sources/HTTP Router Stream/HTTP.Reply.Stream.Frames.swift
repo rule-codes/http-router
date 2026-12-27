@@ -15,7 +15,7 @@
 
             case events(WHATWG.HTML.Event.Stream.Parser)
 
-            case lines(Stream::Stream.Lines<Swift.String, Never>, rest: [Byte])
+            case lines(Stream::Stream.Lines<Swift.String, Never>, rest: ArraySlice<Byte>)
 
             #if AmazonEventStream
                 case messages(Amazon.EventStream.Parser)
@@ -47,18 +47,16 @@
             case .lines(var lines, var rest):
                 rest += bytes
                 var frames: [HTTP.Reply.Stream.Frame] = []
-                var start = 0
-                reading: while start < rest.count {
-                    switch lines.decode(rest.span.extracting(start...)) {
+                reading: while !rest.isEmpty {
+                    switch lines.decode(rest.span) {
                     case .message(.success(let text), let consumed):
                         frames.append(.text(text, named: nil))
-                        start += consumed
+                        rest = rest.dropFirst(Swift.max(0, consumed))
 
-                    case .skipped(let consumed): start += consumed
+                    case .skipped(let consumed): rest = rest.dropFirst(Swift.max(0, consumed))
                     case .more: break reading
                     }
                 }
-                rest.removeFirst(start)
                 self = .lines(lines, rest: rest)
                 return frames
 
@@ -98,7 +96,10 @@
         }
 
         private static func text(_ line: Swift.Span<Byte>) -> Swift.String {
-            Swift.String(decoding: line.indices.map { line[$0].bitPattern }, as: UTF8.self)
+            var bytes: [UInt8] = []
+            bytes.reserveCapacity(line.count)
+            for index in line.indices { bytes.append(line[index].bitPattern) }
+            return Swift.String(decoding: bytes, as: UTF8.self)
         }
 
         private static func frames(_ events: [WHATWG.HTML.Event.Stream.Event]) -> [HTTP.Reply.Stream.Frame] {

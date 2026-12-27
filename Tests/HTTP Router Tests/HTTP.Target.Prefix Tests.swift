@@ -40,3 +40,27 @@ struct `HTTP.Target.Prefix Tests` {
         }
     }
 }
+
+extension `HTTP.Target.Prefix Tests` {
+
+    @Test
+    func `a host before a target without a path is followed by the root`() throws {
+        var prefixed = asking(.asterisk)
+        try HTTP.Target.Prefix("example.com").serialize((), into: &prefixed)
+        #expect(prefixed.target.reference == "//example.com/")
+        var hosted = asking(.asterisk)
+        try HTTP.Target.Host("a.example.com", from: "example.com").serialize((), into: &hosted)
+        #expect(hosted.target.reference == "//example.com@a.example.com/")
+        try HTTP.Target.Host("a.example.com", from: "example.com").parse(&hosted)
+        #expect(hosted.target.reference == "//example.com@a.example.com/")
+    }
+
+    @Test
+    func `a host that is no host is not printed`() throws {
+        var request = asking(try HTTP.Target("/a?b=c"))
+        #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Target.Prefix("a b").serialize((), into: &request) }
+        #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Target.Host("a b", from: "example.com").serialize((), into: &request) }
+        #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Target.Origin("https://a b").serialize((), into: &request) }
+        #expect(request.target.reference == "/a?b=c")
+    }
+}

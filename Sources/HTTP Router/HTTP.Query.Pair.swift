@@ -37,16 +37,14 @@ extension HTTP.Query.Pair: Parsing, Serializing, Coding {
         let value = self.value
         guard
             let (path, query) = input.target.remaining,
-            let query,
-            let index = query.parameters.firstIndex(where: {
+            let parameters = query?.parameters,
+            let index = parameters.firstIndex(where: {
                 HTTP.Target.decoded(query: $0.key) == name && ($0.value.map { HTTP.Target.decoded(query: $0) } ?? "") == value
             })
         else {
             throw .mismatch
         }
-        var rest = query.parameters.map { ($0.key, $0.value) }
-        rest.remove(at: index)
-        input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(rest))
+        input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters, without: index))
     }
 
     public func serialize(_ output: Void, into buffer: inout Buffer) throws(Failure) {

@@ -67,12 +67,6 @@
         static let status = HTTP.Reply.Statuses<Int>([.ok: 1, .accepted: 2])
 
         static let optional = HTTP.Reply.Optional(Stating.status)
-
-        // SAFETY: built once and never mutated; the serialized counted calls only read it.
-        nonisolated(unsafe) static let carried = HTTP.Reply.Carried(Stating.status, Stating.status, page: { $0 })
-
-        // SAFETY: built once and never mutated; the serialized counted calls only read it.
-        nonisolated(unsafe) static let redirect = HTTP.Reply.Redirect(to: HTTP.Query.Field<Int>("n"))
     }
 
     extension Allocations {
@@ -258,23 +252,25 @@
                 } catch {}
                 Benchmark.consume(buffer)
             }
+            let carried = HTTP.Reply.Carried(Stating.status, Stating.status, page: { $0 })
             Self.record("HTTP.Reply.Carried.parse(_:)", expected: 0) {
                 var input = Fixture.empty
                 do {
-                    Benchmark.consume(try Stating.carried.parse(&input))
+                    Benchmark.consume(try carried.parse(&input))
                 } catch {}
             }
             Self.record("HTTP.Reply.Carried.serialize(_:into:)", expected: 0) {
                 var buffer = Fixture.empty
                 do {
-                    try Stating.carried.serialize(2, into: &buffer)
+                    try carried.serialize(2, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
             }
+            let redirect = HTTP.Reply.Redirect(to: HTTP.Query.Field<Int>("n"))
             Self.record("HTTP.Reply.Redirect.serialize(_:into:)", expected: 2) {
                 var buffer = Fixture.empty
                 do {
-                    try Stating.redirect.serialize(1, into: &buffer)
+                    try redirect.serialize(1, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
             }
@@ -282,10 +278,11 @@
 
         @Test
         func `a redirect reads the page it points to`() {
+            let redirect = HTTP.Reply.Redirect(to: HTTP.Query.Field<Int>("n"))
             Self.record("HTTP.Reply.Redirect.parse(_:)", expected: 6) {
                 var input = Fixture.redirected
                 do {
-                    Benchmark.consume(try Stating.redirect.parse(&input))
+                    Benchmark.consume(try redirect.parse(&input))
                 } catch {}
             }
         }

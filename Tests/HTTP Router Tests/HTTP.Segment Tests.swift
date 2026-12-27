@@ -150,3 +150,14 @@ struct `HTTP.Query.Field Tests` {
         }
     }
 }
+
+extension `HTTP.Segment Tests` {
+
+    @Test
+    func `an absolute target is read by its path and its query`() throws {
+        var request = asking(.resource(try IETF.RFC.`3986`.URI("https://example.com/a/b?n=1")))
+        try HTTP.Segment("a").parse(&request)
+        #expect(try HTTP.Query.Field<Int>("n").parse(&request) == 1)
+        #expect(request.target.reference == "/b")
+    }
+}

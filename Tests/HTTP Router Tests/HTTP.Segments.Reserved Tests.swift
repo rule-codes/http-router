@@ -63,3 +63,23 @@ extension `HTTP.Segments.Reserved Tests` {
         #expect("\(try Self.sent(HTTP.Segment.Value<String>(), "..a").target)".contains("/v1/..a"))
     }
 }
+
+extension `HTTP.Segments.Reserved Tests` {
+
+    @Test
+    func `a reserved value needs a part before what follows, its ending, and a value that fits`() throws {
+        var short = asking(try HTTP.Target("/a"))
+        #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Segments.Reserved<String>(following: 1).parse(&short) }
+        var request = asking(try HTTP.Target("/a/b.xml/c"))
+        #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Segments.Reserved<String>(following: 1, ending: ".json").parse(&request) }
+        do throws(HTTP.Router.Error) {
+            _ = try HTTP.Segments.Reserved<Int>(following: 1).parse(&request)
+            Issue.record("a/b.xml is no number")
+        } catch {
+            #expect(error.placed(in: request) == .refused(.init(.path(1), expected: "Int")))
+        }
+        #expect(try HTTP.Segments.Reserved<String>(following: 1, ending: ".xml").parse(&request) == "a/b")
+        #expect(request.target.reference == "/c")
+        #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Segments.Reserved<String>(following: .max).parse(&request) }
+    }
+}

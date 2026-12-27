@@ -79,5 +79,41 @@
             #expect(request.headers.map(\.value.text) == ["refresh_token=abc; other=x"])
             #expect(try HTTP.Cookie.Field(.other, UTF8Text()).parse(&request) == "x")
         }
+
+        @Test
+        func `a value its coder does not write, or a header that would break, is not written`() throws {
+            var request = try Self.request(cookie: nil)
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Cookie.Field(.other, Rejecting()).serialize("rejected", into: &request)
+            }
+            #expect(request.headers.isEmpty)
+            request.headers.append(HTTP.Field(name: .cookie, value: .init(unchecked: "a=1\r\nb=2")))
+            #expect(throws: HTTP.Router.Error.unprintable) { try HTTP.Cookie.Field(.other, UTF8Text()).serialize("x", into: &request) }
+            #expect(request.headers.count == 1)
+        }
+
+        static func response(_ cookies: String...) -> HTTP.Router.Response {
+            var response = HTTP.Router.Response.blank
+            for cookie in cookies { response.headers.append(HTTP.Field(name: .setCookie, value: .init(unchecked: cookie))) }
+            return response
+        }
+
+        @Test
+        func `a set cookie is found by its name, and only that field is removed`() throws {
+            var response = Self.response("no cookie", "refresh_token=abc", "other=1; Path=/", "other=2")
+            #expect(try HTTP.Cookie.Set(.other, UTF8Text()).parse(&response) == "1")
+            #expect(response.headers.map(\.value.text) == ["no cookie", "refresh_token=abc", "other=2"])
+            #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Cookie.Set(.accessToken, UTF8Text()).parse(&response) }
+        }
+
+        @Test
+        func `a set cookie that its coder refuses is neither read nor written`() throws {
+            let cookie = HTTP.Cookie.Set(.other, Rejecting())
+            var response = Self.response("other=rejected")
+            #expect(throws: HTTP.Router.Error.malformed) { try cookie.parse(&response) }
+            #expect(throws: HTTP.Router.Error.unprintable) { try cookie.serialize("rejected", into: &response) }
+            #expect(throws: HTTP.Router.Error.unprintable) { try cookie.serialize("a; Domain=b", into: &response) }
+            #expect(response.headers.count == 1)
+        }
     }
 #endif

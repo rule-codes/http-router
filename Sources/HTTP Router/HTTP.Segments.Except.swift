@@ -43,7 +43,7 @@ extension HTTP.Segments.Except: Parsing, Serializing, Coding {
         for segment in segments {
             guard let text = rest else { return false }
             let cut = text.firstIndex(of: "/")
-            let part = text[..<(cut ?? text.endIndex)]
+            let part = cut.map { text[..<$0] } ?? text
             rest = cut.map { text[text.index(after: $0)...] }
             let segment = HTTP.Target.decoded(segment)
             guard part.hasPrefix("{}") ? segment.hasSuffix(part.dropFirst(2)) : segment == part else { return false }

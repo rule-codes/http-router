@@ -10,16 +10,13 @@
     import XML
 
     private enum Fixture {
-        // SAFETY: built once and never mutated; the serialized counted calls only read it.
-        nonisolated(unsafe) static let coder = XML.Coder<Int>(read: { _ in 1 }, write: { _, _ in })
+        static var coder: XML.Coder<Int> { XML.Coder<Int>(read: { _ in 1 }, write: { _, _ in }) }
 
-        // SAFETY: built once and never mutated; the serialized counted calls only read it.
-        nonisolated(unsafe) static let tag = XML.Tag("a")
+        static var tag: XML.Tag { XML.Tag("a") }
 
         static let response = HTTP.Router.Response(status: .ok)
 
-        // SAFETY: built once and never mutated; the serialized counted calls only read it.
-        nonisolated(unsafe) static let body = HTTP.Body.XML(Fixture.coder, as: Fixture.tag)
+        static var body: HTTP.Body.XML<Int> { HTTP.Body.XML(Fixture.coder, as: Fixture.tag) }
 
         static let reply = HTTP.Reply.XML(Fixture.coder, as: Fixture.tag)
 
@@ -35,16 +32,17 @@
     extension Allocations {
         @Test
         func `xml owns the tree it reads or writes and the text it copies out`() {
+            let body = Fixture.body
             Self.record("HTTP.Body.XML.parse(_:)", expected: 2) {
                 var input = Fixture.element
                 do {
-                    Benchmark.consume(try Fixture.body.parse(&input))
+                    Benchmark.consume(try body.parse(&input))
                 } catch {}
             }
             Self.record("HTTP.Body.XML.serialize(_:into:)", expected: 5) {
                 var buffer: [Byte] = []
                 do {
-                    try Fixture.body.serialize(1, into: &buffer)
+                    try body.serialize(1, into: &buffer)
                 } catch {}
                 Benchmark.consume(buffer)
             }
@@ -52,8 +50,9 @@
 
         @Test
         func `an xml reply owns its member, its document and its header fields`() {
+            let (coder, tag) = (Fixture.coder, Fixture.tag)
             Self.record("HTTP.Reply.XML.init(_:as:within:)", expected: 5) {
-                Benchmark.consume(HTTP.Reply.XML(Fixture.coder, as: Fixture.tag, within: Fixture.tag))
+                Benchmark.consume(HTTP.Reply.XML(coder, as: tag, within: tag))
             }
             Self.record("HTTP.Reply.XML.serialize(_:into:)", expected: 6) {
                 var buffer = Fixture.response

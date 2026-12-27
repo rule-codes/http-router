@@ -55,6 +55,15 @@
         }
 
         @Test
+        func `a bearer is taken from the request, and written in place of the one that was there`() throws {
+            var request = try Self.request("/", authorization: "Bearer old")
+            try HTTP.Bearer().serialize(IETF.RFC.`6750`.Bearer(token: "new"), into: &request)
+            #expect(request.headers[.authorization].map(\.text) == ["Bearer new"])
+            #expect(try HTTP.Bearer().parse(&request) == IETF.RFC.`6750`.Bearer(token: "new"))
+            #expect(request.headers.isEmpty)
+        }
+
+        @Test
         func `a bearer header matches and round-trips`() throws {
             let bearer = try IETF.RFC.`6750`.Bearer(token: "abc.def")
             let request = try HTTP.request(Keys.self, for: .rotate(bearer))

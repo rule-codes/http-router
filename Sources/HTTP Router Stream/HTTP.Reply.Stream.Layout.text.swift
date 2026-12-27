@@ -34,7 +34,7 @@
         func event(_ name: Swift.String, _ json: JSON::JSON) throws(JSON::JSON.Error) -> Amazon.EventStream.Event {
             var held: [Amazon.EventStream.Header] = []
             for name in headers {
-                if let value = Self.value(json[name]) { held.append(.init(name, value)) }
+                if let value = try Self.value(json[name]) { held.append(.init(name, value)) }
             }
             let (type, content): (HTTP.MediaType, [Byte])
             switch payload {
@@ -82,11 +82,15 @@
             }
         }
 
-        private static func value(_ json: JSON::JSON) -> Amazon.EventStream.Header.Value? {
+        private static func value(_ json: JSON::JSON) throws(JSON::JSON.Error) -> Amazon.EventStream.Header.Value? {
             if let flag = json.value.bool { return .flag(flag) }
             if let text = json.value.string { return .text(text) }
             guard let number = json.value.number else { return nil }
-            return number.int64.map { .long($0) } ?? .timestamp(milliseconds: Int64((number.double * 1000).rounded()))
+            if let whole = number.int64 { return .long(whole) }
+            guard let milliseconds = Int64(exactly: (number.double * 1000).rounded()) else {
+                throw .typeMismatch(expected: "a moment in seconds that fits 64 bits of milliseconds", got: json.serialize())
+            }
+            return .timestamp(milliseconds: milliseconds)
         }
     }
 #endif

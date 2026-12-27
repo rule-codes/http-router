@@ -112,9 +112,6 @@
         static let media = HTTP.Body.Media([Byte(bitPattern: 0x61)])
 
         static let coded = HTTP.Body.Media.Coder()
-
-        // SAFETY: built once and never mutated; the serialized counted calls only read it.
-        nonisolated(unsafe) static let prism = Optic<Int, Int, Int, Int>.Prism(match: { .right($0) }, embed: { $0 })
     }
 
     extension Allocations {
@@ -614,9 +611,10 @@
             Self.record("HTTP.Router.Shared.init(_:)", expected: 3) {
                 Benchmark.consume(HTTP.Router.Shared<Swift.Void> { Ping() })
             }
+            let prism = Optic<Int, Int, Int, Int>.Prism(match: { .right($0) }, embed: { $0 })
             Self.record("Optic.Case.Coder.init(_: Optic::Optic<Source, Source, Focus, Focus>.Prism, content: () -> Content)", expected: 1) {
                 Benchmark.consume(
-                    Optic<Int, Int, Int, Int>.Case.Coder<HTTP.Router.Request, HTTP.Query.Field<Int>>(Printing.prism, content: { Printing.count })
+                    Optic<Int, Int, Int, Int>.Case.Coder<HTTP.Router.Request, HTTP.Query.Field<Int>>(prism, content: { Printing.count })
                 )
             }
         }

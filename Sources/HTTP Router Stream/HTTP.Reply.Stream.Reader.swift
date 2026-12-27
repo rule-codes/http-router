@@ -57,10 +57,10 @@
                     return nil
                 }
                 if let bytes = try await pull() {
-                    waiting = frames.read(bytes)[...]
+                    waiting = ArraySlice(frames.read(bytes))
                 } else {
                     isDrained = true
-                    waiting = frames.finish()[...]
+                    waiting = ArraySlice(frames.finish())
                 }
             }
             return nil

@@ -40,3 +40,14 @@ struct `HTTP.Segment.Value Tests` {
         #expect(throws: HTTP.Router.Error.mismatch) { try segment.parse(&page) }
     }
 }
+
+extension `HTTP.Segment.Value Tests` {
+
+    @Test
+    func `a value is not printed with a character that ends a part, though the caller allows it`() throws {
+        var request = asking(try HTTP.Target("/a"))
+        let segment = HTTP.Segment.Value<String>(allowing: .pathSegment.union(.init(ascii: "/")))
+        #expect(throws: HTTP.Router.Error.unprintable) { try segment.serialize("b/c", into: &request) }
+        #expect(request.target.reference == "/a")
+    }
+}

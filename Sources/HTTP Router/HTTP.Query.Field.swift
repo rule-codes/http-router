@@ -36,18 +36,16 @@ extension HTTP.Query.Field: Parsing, Serializing, Coding {
         let name = self.name
         guard
             let (path, query) = input.target.remaining,
-            let query,
-            let index = query.parameters.firstIndex(where: { HTTP.Target.decoded(query: $0.key) == name })
+            let parameters = query?.parameters,
+            let index = parameters.firstIndex(where: { HTTP.Target.decoded(query: $0.key) == name })
         else {
             guard let value = self.default else { throw .mismatch }
             return value
         }
-        guard let raw = query.parameters[index].value, let value = Wrapped(HTTP.Target.decoded(query: raw)) else {
+        guard let raw = parameters[index].value, let value = Wrapped(HTTP.Target.decoded(query: raw)) else {
             throw .refused(.init(.query(name), expected: "\(Wrapped.self)"))
         }
-        var rest = query.parameters.map { ($0.key, $0.value) }
-        rest.remove(at: index)
-        input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(rest))
+        input.target = try .relative(path.segments, isAbsolute: path.isAbsolute, query: try HTTP.Target.query(parameters, without: index))
         return value
     }
 
@@ -58,6 +56,18 @@ extension HTTP.Query.Field: Parsing, Serializing, Coding {
 }
 
 extension HTTP.Target {
+
+    static func query(
+        _ parameters: [(key: Swift.String, value: Swift.String?)],
+        without index: Swift.Int
+    ) throws(HTTP.Router.Error) -> IETF.RFC.`3986`.URI.Query? {
+        var rest: [(Swift.String, Swift.String?)] = []
+        rest.reserveCapacity(parameters.count)
+        for (offset, parameter) in parameters.enumerated() where offset != index {
+            rest.append((parameter.key, parameter.value))
+        }
+        return try query(rest)
+    }
 
     static func query(_ parameters: [(Swift.String, Swift.String?)]) throws(HTTP.Router.Error) -> IETF.RFC.`3986`.URI.Query? {
         guard !parameters.isEmpty else { return nil }
