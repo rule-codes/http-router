@@ -531,6 +531,7 @@ let package = Package(
                 .product(name: "Form Macros", package: "form", condition: .when(traits: ["Stream"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Stream"])),
                 .product(name: "IANA Media Types", package: "iana-media-types", condition: .when(traits: ["AmazonEventStream"])),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986", condition: .when(traits: ["Stream"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Stream"])),
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["AmazonEventStream"])),
                 .product(name: "Interface", package: "interface", condition: .when(traits: ["Stream"])),
