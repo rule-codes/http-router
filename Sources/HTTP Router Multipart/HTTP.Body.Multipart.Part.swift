@@ -4,7 +4,7 @@
     public import HTTP_Router
     public import IETF_RFC_9110
 
-    extension HTTP.Body.Multipart.Related {
+    extension HTTP.Body.Multipart {
 
         public struct Part: Hashable, Sendable {
 
