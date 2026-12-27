@@ -56,6 +56,8 @@
 
     extension Library.Books.Search: HTTP.Operation, HTTP.Queried {
         static var names: [String: String] { ["words": "q"] }
+
+        static func admits(_ value: String, for field: String) -> Bool { field != "limit" || value != "0" }
     }
 
     extension Library.Books.Volume: HTTP.Operation, HTTP.Queried {
@@ -133,6 +135,13 @@
             #expect(throws: HTTP.Router.Error.refused(.init(.query("term"), expected: "Input", reason: "missing"))) {
                 var request = HTTP.Router.Request(method: .post, target: .init(unchecked: "/page?page=2"))
                 return try Library.Plain.router.parse(&request)
+            }
+        }
+
+        @Test
+        func `a value the operation does not admit refuses the query by its name there`() {
+            #expect(throws: HTTP.Router.Error.refused(.init(.query("limit"), expected: "Input", reason: "not admitted"))) {
+                try Self.call("/books/search.json?limit=0")
             }
         }
 

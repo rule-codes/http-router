@@ -16,6 +16,8 @@
             static var paths: [HTTP.Segments.Template] { get }
 
             static var names: [Swift.String: Swift.String] { get }
+
+            static func admits(_ value: Swift.String, for field: Swift.String) -> Swift.Bool
         }
     }
 
@@ -26,6 +28,8 @@
         public static var paths: [HTTP.Segments.Template] { [.init(segments)] }
 
         public static var names: [Swift.String: Swift.String] { [:] }
+
+        public static func admits(_ value: Swift.String, for field: Swift.String) -> Swift.Bool { true }
 
         public static func addressed(_ request: HTTP.Router.Request) -> Swift.Bool {
             var attempt = request

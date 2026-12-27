@@ -23,17 +23,21 @@
 
             let allowed: IETF.RFC.`3986`.ByteSet
 
+            let admits: (Swift.String, Swift.String) -> Swift.Bool
+
             init(
                 _ payload: Payload,
                 method: HTTP.Method,
                 paths: [HTTP.Segments.Template],
                 names: [Swift.String: Swift.String],
-                allowing allowed: IETF.RFC.`3986`.ByteSet
+                allowing allowed: IETF.RFC.`3986`.ByteSet,
+                admitting admits: @escaping (Swift.String, Swift.String) -> Swift.Bool
             ) {
                 self.method = .init(method)
                 self.paths = paths
                 self.payload = payload
                 self.allowed = allowed
+                self.admits = admits
                 let placed = Set(paths.flatMap(\.fields))
                 let fields = Self.fields(of: payload.shape)
                 precondition(placed.isSubset(of: fields) && names.keys.allSatisfy(fields.contains), "a path or a query names a field the input does not have")
@@ -56,6 +60,7 @@
             var pairs: [Form::Form.Pair] = []
             for (field, query) in names {
                 for pair in try HTTP.Query.Pairs(named: query).parse(&request) where !pair.value.isEmpty {
+                    guard admits(pair.value, field) else { throw .refused(.init(.query(query), expected: "\(Value.self)", reason: "not admitted")) }
                     pairs.append(.init(field + pair.name.dropFirst(query.count), pair.value))
                 }
             }

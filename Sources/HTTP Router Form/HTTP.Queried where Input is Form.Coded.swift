@@ -10,7 +10,7 @@
         public static var route: HTTP.Route<Input> { asked }
 
         static var asked: HTTP.Route<Input> {
-            HTTP.Route(HTTP.Route<Input>.Placed(Input.fields, method: method, paths: paths, names: names, allowing: allowed))
+            HTTP.Route(HTTP.Route<Input>.Placed(Input.fields, method: method, paths: paths, names: names, allowing: allowed, admitting: admits))
         }
     }
 
