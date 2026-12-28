@@ -53,6 +53,23 @@
             #expect(read.failure == nil)
         }
 
+        @Test(arguments: ["event: end", "event: end\n\n"], [HTTP.Reply.Stream.Framing.named, .text])
+        func `an event without data ends the stream where its name is the last, and is no part`(last: String, framing: HTTP.Reply.Stream.Framing) async {
+            let stream = HTTP.Reply.Stream(framing, end: .part("event", ["end"]))
+            let read = await Self.read(stream, "event: a\ndata: b\n\nevent: a\n\nid: 1\n\n\(last)")
+
+            #expect(read.parts == [["event": "a", "data": "b"]])
+            #expect(read.failure == nil)
+        }
+
+        @Test
+        func `an event without data of another name does not end the stream`() async {
+            let read = await Self.read(.init(.named, end: .part("event", ["end"])), "event: a\n\n")
+
+            #expect(read.parts.isEmpty)
+            #expect(read.failure == .unreachable)
+        }
+
         @Test
         func `parts in XML are not read from events`() async {
             let read = await Tape.markup(.init(.events), over: Tape.Reel(Streaming.bytes("data: 1\n\n")))

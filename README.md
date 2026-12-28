@@ -68,7 +68,7 @@ An operation whose whole address an earlier reply gave, on a host nobody knows b
 
 ## Streamed replies
 
-An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`; `.named` where the event's name is a member of the part, beside its data as JSON; or `.text`, the same with the data as the text it is) as lines of JSON (`.lines`), or as the messages of an Amazon event stream (`.messages`, with the trait `AmazonEventStream` beside those of the product), and what ends it: a word, a part with a given property, or the vendor closing the connection.
+An operation whose reply arrives in parts conforms to `HTTP.Streaming` and says how the parts stand in it: as server-sent events (`.events`; `.named` where the event's name is a member of the part, beside its data as JSON; or `.text`, the same with the data as the text it is) as lines of JSON (`.lines`), or as the messages of an Amazon event stream (`.messages`, with the trait `AmazonEventStream` beside those of the product), and what ends it: a word, a part with a given property, or the vendor closing the connection. Under `.named` and `.text` an event without data is no part, and ends the stream where `.part("event", …)` names it.
 
 ```swift
 extension Radio.API.Play: HTTP.Streaming {

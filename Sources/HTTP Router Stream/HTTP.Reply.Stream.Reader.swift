@@ -47,6 +47,13 @@
                         if case .word(text) = stream.end { return nil }
                         return try part(text, named: name)
 
+                    case .name(let name):
+                        guard stream.framing == .named || stream.framing == .text,
+                            case .part("event", let names) = stream.end, names.contains(.string(name))
+                        else { continue }
+                        isEnded = true
+                        continue
+
                     case .broken: throw isDrained ? Self.cut : .unreadable(.malformed)
 
                     #if AmazonEventStream

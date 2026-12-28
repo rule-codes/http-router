@@ -30,7 +30,7 @@
         init(_ framing: HTTP.Reply.Stream.Framing) {
             self =
                 switch framing {
-                case .events, .named, .text: .events(.init())
+                case .events, .named, .text: .events(.init(form: .written))
                 case .lines: .lines(.init { line in Self.text(line) }, rest: [])
                 case .bytes: .bytes
 
@@ -110,7 +110,11 @@
         }
 
         private static func frames(_ events: [WHATWG.HTML.Event.Stream.Event]) -> [HTTP.Reply.Stream.Frame] {
-            events.compactMap { event in event.data.map { .text($0, named: event.type?.description) } }
+            events.compactMap { event in
+                let name = event.type.map(\.description).flatMap { $0.isEmpty ? nil : $0 }
+                guard let data = event.data else { return name.map { .name($0) } }
+                return .text(data, named: name ?? "message")
+            }
         }
     }
 #endif

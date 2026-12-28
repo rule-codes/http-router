@@ -12,6 +12,8 @@
 
             case text(Swift.String, named: Swift.String?)
 
+            case name(Swift.String)
+
             case bytes([Byte])
 
             #if AmazonEventStream
