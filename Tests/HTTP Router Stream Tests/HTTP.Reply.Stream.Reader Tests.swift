@@ -114,4 +114,40 @@
             #expect(await Tape.json(.init(.events), over: Tape.Reel { .init(status: .notFound) }).failure == .unreadable(.mismatch))
         }
     }
+
+    extension `HTTP.Reply.Stream.Reader Tests` {
+
+        static func record(
+            _ chunks: [String],
+            type: String = "audio/mpeg",
+            isLost: Bool = false
+        ) async throws -> (parts: [[Byte]], failure: Radio.Failure?) {
+            let wire = Streaming.Wire(type: type, chunks: chunks.map(Streaming.bytes), isLost: isLost)
+            return await Streaming.read(try await Radio.API(over: wire).record(.init(tune: "a")))
+        }
+
+        @Test
+        func `each chunk is a part as it arrives, and an empty one is none`() async throws {
+            let read = try await Self.record(["ID3", "", "\n\ndata: [DONE]\n"])
+
+            #expect(read.parts == [Streaming.bytes("ID3"), Streaming.bytes("\n\ndata: [DONE]\n")])
+            #expect(read.failure == nil)
+        }
+
+        @Test
+        func `another content type than the stated one is read all the same`() async throws {
+            let read = try await Self.record(["ab"], type: "audio/basic")
+
+            #expect(read.parts == [Streaming.bytes("ab")])
+            #expect(read.failure == nil)
+        }
+
+        @Test
+        func `a lost connection is unreachable, after the parts that came`() async throws {
+            let read = try await Self.record(["ab"], isLost: true)
+
+            #expect(read.parts == [Streaming.bytes("ab")])
+            #expect(read.failure == .offline)
+        }
+    }
 #endif

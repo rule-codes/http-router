@@ -32,7 +32,7 @@
         var contentType: HTTP.Field.Value { .init(unchecked: framing.media) }
 
         func reads(_ headers: HTTP.Message.Headers) -> Bool {
-            guard framing != .lines, let type = headers[.contentType].last else { return true }
+            guard framing != .lines, !framing.isBytes, let type = headers[.contentType].last else { return true }
             return type.text.lowercased().hasPrefix(framing.media)
         }
 
@@ -67,6 +67,10 @@
             #if AmazonEventStream
                 if case .messages(let layouts) = framing { return try Self.bytes(try parts.event(part, layouts)) }
             #endif
+            if framing.isBytes {
+                guard case .bytes(_, let write) = parts.form else { throw .unprintable }
+                return write(part).map(\.bitPattern)
+            }
             guard case .json(_, let write) = parts.form else { throw .unprintable }
             let json: JSON::JSON
             do throws(JSON::JSON.Error) {
@@ -87,6 +91,7 @@
         }
 
         private func written<Failure: HTTP.Failure>(_ failure: Failure) throws(HTTP.Router.Error) -> [UInt8] {
+            guard !framing.isBytes else { throw .unprintable }
             var refused = HTTP.Router.Response.blank
             try Failure.refusal.serialize(failure, into: &refused)
             #if AmazonEventStream

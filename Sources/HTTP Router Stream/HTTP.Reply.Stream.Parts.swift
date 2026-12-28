@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON
+    public import Byte
     public import HTTP
     public import HTTP_Router_Reply
     public import JSON
@@ -23,6 +24,11 @@
 
         @Sendable
         private static func write(_ part: Part) throws(JSON::JSON.Error) -> JSON::JSON { try Part.coder.json(part) }
+    }
+
+    extension HTTP.Reply.Stream.Parts where Part == [Byte] {
+
+        public static var bytes: Self { .init(form: .bytes(read: { $0 }, write: { $0 })) }
     }
 
     #if XML

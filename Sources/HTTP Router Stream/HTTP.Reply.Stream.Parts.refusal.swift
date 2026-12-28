@@ -23,6 +23,8 @@
                     throw .malformed
                 }
 
+            case .bytes: throw .malformed
+
             #if XML
                 case .markup(let coder):
                     do throws(XML::XML.Error) {
@@ -44,6 +46,8 @@
                     throw .unprintable
                 }
 
+            case .bytes: throw .unprintable
+
             #if XML
                 case .markup(let coder):
                     do throws(XML::XML.Error) {
@@ -58,7 +62,7 @@
 
         func refusal(_ code: Swift.String, message: Swift.String) -> HTTP.Router.Response {
             switch form {
-            case .json: Self.refusal(code, Layout.bytes(JSON::JSON.object([("message", .string(message))]).serialize()))
+            case .json, .bytes: Self.refusal(code, Layout.bytes(JSON::JSON.object([("message", .string(message))]).serialize()))
 
             #if XML
                 case .markup:

@@ -205,12 +205,14 @@
                 },
                 bars: { _ throws(Radio.Failure) in HTTP.Stream([.init(event: "done", data: beats[0])]) },
                 show: { _ throws(Radio.Failure) in .init(status: .created, headers: station, body: HTTP.Stream(beats)) },
-                signal: { _ throws(Radio.Failure) in throw .refused(404, "gone") }
+                signal: { _ throws(Radio.Failure) in throw .refused(404, "gone") },
+                record: { _ throws(Radio.Failure) in HTTP.Stream([Self.bytes("ID3"), Self.bytes("!")]) }
             )
             let client = Radio.API(sending: { (request: HTTP.Router.Request) async throws(Lost) in await HTTP.answer(request, with: radio) })
             #expect(await Self.read(try await client.playStream(.init(tune: "a"))).parts == beats)
             #expect(await Self.read(try await client.pull(.init(tune: "a"))).parts == beats)
             #expect(await Self.read(try await client.bars()).parts.map(\.event) == ["done"])
+            #expect(await Self.read(try await client.record(.init(tune: "a"))).parts == [Self.bytes("ID3!")])
             #expect(await Self.read(try await client.listen()).failure == .refused(500, "busy"))
             let show = try await client.show()
             #expect(show.status == .created && show.headers == station)

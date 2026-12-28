@@ -17,6 +17,8 @@
 
             case lines(Stream::Stream.Lines<Swift.String, Never>, rest: ArraySlice<Byte>)
 
+            case bytes
+
             #if AmazonEventStream
                 case messages(Amazon.EventStream.Parser, [Swift.String: Layout])
             #endif
@@ -30,6 +32,7 @@
                 switch framing {
                 case .events, .named, .text: .events(.init())
                 case .lines: .lines(.init { line in Self.text(line) }, rest: [])
+                case .bytes: .bytes
 
                 #if AmazonEventStream
                     case .messages(let layouts): .messages(.init(), layouts)
@@ -39,6 +42,8 @@
 
         mutating func read(_ bytes: [Byte]) -> [HTTP.Reply.Stream.Frame] {
             switch self {
+            case .bytes: return bytes.isEmpty ? [] : [.bytes(bytes)]
+
             case .events(var parser):
                 let frames = Self.frames(parser.parse(bytes.map(\.bitPattern)))
                 self = .events(parser)
@@ -77,6 +82,8 @@
 
         mutating func finish() -> [HTTP.Reply.Stream.Frame] {
             switch self {
+            case .bytes: return []
+
             case .events(var parser): return Self.frames(parser.parse([0x0A, 0x0A]))
 
             case .lines(var lines, let rest):

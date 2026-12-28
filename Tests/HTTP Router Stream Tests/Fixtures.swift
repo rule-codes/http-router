@@ -77,6 +77,7 @@
                 func bars() async throws(Radio.Failure) -> HTTP.Stream<Radio.Bar, Radio.Failure>
                 func show() async throws(Radio.Failure) -> HTTP.Reply.Message<Radio.Station, HTTP.Stream<Radio.Beat, Radio.Failure>>
                 func signal() async throws(Radio.Failure) -> HTTP.Reply.Message<HTTP.Reply.Nothing, HTTP.Stream<Radio.Beat, Radio.Failure>>
+                func record(_ request: Radio.Request) async throws(Radio.Failure) -> HTTP.Stream<[Byte], Radio.Failure>
             }
         }
     }
@@ -189,6 +190,20 @@
         static var stream: HTTP.Reply.Stream { .init(.lines) }
 
         static var headers: HTTP.Reply.Nothing { .init() }
+    }
+
+    extension Radio.API.Record: HTTP.Streaming {
+        typealias Part = [Byte]
+
+        static var route: HTTP.Route<Input> {
+            .post
+            "record"
+            HTTP.Body.json(Radio.Request.self)
+        }
+
+        static var stream: HTTP.Reply.Stream { .init(.bytes(type: "audio", subtype: "mpeg")) }
+
+        static var parts: HTTP.Reply.Stream.Parts<Part> { .bytes }
     }
 
     extension Radio.API: HTTP.Interface {}

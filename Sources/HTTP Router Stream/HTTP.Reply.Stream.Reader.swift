@@ -39,6 +39,10 @@
             while !isEnded {
                 if let frame = waiting.popFirst() {
                     switch frame {
+                    case .bytes(let chunk):
+                        guard case .bytes(let read, _) = parts.form else { throw .unreadable(.malformed) }
+                        return read(chunk)
+
                     case .text(let text, let name):
                         if case .word(text) = stream.end { return nil }
                         return try part(text, named: name)

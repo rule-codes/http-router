@@ -82,7 +82,7 @@ let package = Package(
         ),
         .trait(
             name: "Stream",
-            description: "HTTP Router Stream: with Interface and JSON, a reply read part by part, from server-sent events or lines of JSON"
+            description: "HTTP Router Stream: with Interface and JSON, a reply read part by part, from server-sent events, lines of JSON or raw bytes"
         ),
         .trait(
             name: "AmazonEventStream",
