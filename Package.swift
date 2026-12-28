@@ -365,6 +365,7 @@ let package = Package(
                 .product(name: "Coder", package: "coder", condition: .when(traits: ["Dependency"])),
                 .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependency"])),
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Dependency"])),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Dependency"])),
             ]
         ),
         .testTarget(

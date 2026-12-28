@@ -20,6 +20,27 @@
         @Dependency(Site.self) var router
 
         @Test
+        func `a route reads its request and prints its address through the registered router`() throws {
+            let request = try router.request(for: .article(7))
+
+            #expect(Site(request) == .article(7))
+            #expect(Site.article(7).address == "/articles/7")
+        }
+
+        @Test(
+            .dependencies {
+                $0[Site.self] = HTTP.Router.Shared {
+                    "preview"
+                    Site.router
+                }
+            }
+        )
+        func `a route's request and address follow a replaced router`() throws {
+            #expect(Site.article(7).address == "/preview/articles/7")
+            #expect(Site(try HTTP.request(Site.self, for: .article(7))) == nil)
+        }
+
+        @Test
         func `a page names its site and prints links`() throws {
             #expect(try Menu().article(7) == "/articles/7")
         }
