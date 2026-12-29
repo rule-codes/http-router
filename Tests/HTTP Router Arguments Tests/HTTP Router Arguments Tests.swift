@@ -99,15 +99,15 @@
             let reply = HTTP.Reply.Message(status: .ok, headers: labels, body: Answer.ok(5))
             let text = #"{"status":200,"headers":{"Idempotency-Key":"k","X-Label-":{"color":"red"}},"body":{"ok":5}}"#
 
-            #expect(HTTP.Reply.Message.serialize(reply).serialize() == text)
+            #expect(try HTTP.Reply.Message.serialize(reply).serialize() == text)
             let read = try HTTP.Reply.Message<Labels, Answer>(jsonString: text)
             #expect(read.headers == labels && read.body == .ok(5) && read.status == .ok)
         }
 
         @Test
-        func `a reply without headers and body is still an object`() {
+        func `a reply without headers and body is still an object`() throws {
             let reply = HTTP.Reply.Message(status: .noContent, headers: HTTP.Reply.Nothing(), body: Answer.empty)
-            #expect(HTTP.Reply.Message.serialize(reply).serialize() == #"{"status":204,"headers":{},"body":{"empty":null}}"#)
+            #expect(try HTTP.Reply.Message.serialize(reply).serialize() == #"{"status":204,"headers":{},"body":{"empty":null}}"#)
         }
 
         @Test
