@@ -13,83 +13,6 @@
     import Serializer
     import Testing
 
-    private enum Page: Equatable, Sendable {
-        case welcome(Word)
-        case retry(Word)
-    }
-
-    private struct Pages: Coding {
-
-        typealias Input = HTTP.Router.Request
-
-        typealias Output = Page
-
-        typealias Buffer = HTTP.Router.Request
-
-        typealias Failure = HTTP.Router.Error
-
-        typealias Body = Never
-
-        func parse(_ input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Page {
-            let start = input
-            do throws(HTTP.Router.Error) {
-                try HTTP.Segment("welcome").parse(&input)
-                return .welcome(try HTTP.Segment.Value<Word>().parse(&input))
-            } catch {
-                guard error == .mismatch else { throw error }
-                input = start
-            }
-            try HTTP.Segment("retry").parse(&input)
-            return .retry(try HTTP.Segment.Value<Word>().parse(&input))
-        }
-
-        func serialize(_ output: Page, into buffer: inout HTTP.Router.Request) throws(HTTP.Router.Error) {
-            switch output {
-            case .welcome(let word):
-                try HTTP.Segment("welcome").serialize((), into: &buffer)
-                try HTTP.Segment.Value<Word>().serialize(word, into: &buffer)
-
-            case .retry(let word):
-                try HTTP.Segment("retry").serialize((), into: &buffer)
-                try HTTP.Segment.Value<Word>().serialize(word, into: &buffer)
-            }
-        }
-    }
-
-    private enum Spot: Equatable, Sendable {
-        case top
-        case section(Swift.String)
-    }
-
-    private struct Spots: Coding {
-
-        typealias Input = IETF.RFC.`3986`.URI.Fragment?
-
-        typealias Output = Spot
-
-        typealias Buffer = IETF.RFC.`3986`.URI.Fragment?
-
-        typealias Failure = HTTP.Router.Error
-
-        typealias Body = Never
-
-        func parse(_ input: inout IETF.RFC.`3986`.URI.Fragment?) throws(HTTP.Router.Error) -> Spot {
-            guard let fragment = input else { return .top }
-            guard fragment.description.hasPrefix("section-") else { throw .mismatch }
-            input = nil
-            return .section(Swift.String(fragment.description.dropFirst("section-".count)))
-        }
-
-        func serialize(_ output: Spot, into buffer: inout IETF.RFC.`3986`.URI.Fragment?) throws(HTTP.Router.Error) {
-            guard case .section(let name) = output else { return }
-            do {
-                buffer = try IETF.RFC.`3986`.URI.Fragment("section-\(name)")
-            } catch {
-                throw .unprintable
-            }
-        }
-    }
-
     private struct Retry: Swift.Error, Equatable {
         let reason: Word
     }
@@ -191,29 +114,31 @@
         }
 
         @Test
-        func `an anchored redirect prints its fragment after the page and reads both back`() throws {
-            let anchored = HTTP.Reply.Anchored(to: Pages(), at: Spots())
-
+        func `a redirect replaces an earlier Location and removes the content`() throws {
             var response = HTTP.Router.Response.blank
-            try anchored.serialize((.welcome(Word("ada")), .section("mail")), into: &response)
-            #expect(response.status == .seeOther)
-            #expect(response.headers[.location].first?.text == "/welcome/ada#section-mail")
-            var input = response
-            let read = try anchored.parse(&input)
-            #expect(read.page == .welcome(Word("ada")))
-            #expect(read.anchor == .section("mail"))
-            #expect(input.headers[.location].isEmpty)
+            response.headers.append(HTTP.Field(name: .location, value: .init(unchecked: "/old")))
+            response.content = bytes("old")
+            try HTTP.Reply.Redirect(to: Pages()).serialize(.welcome(Word("ada")), into: &response)
+            #expect(response.headers[.location].map(\.text) == ["/welcome/ada"])
+            #expect(response.content == nil)
+        }
 
-            var top = HTTP.Router.Response.blank
-            try anchored.serialize((.retry(Word("x")), .top), into: &top)
-            #expect(top.headers[.location].first?.text == "/retry/x")
-            #expect(try anchored.parse(&top).anchor == .top)
-
-            var unknown = HTTP.Router.Response(status: .seeOther)
-            unknown.headers.append(HTTP.Field(name: .location, value: .init(unchecked: "/welcome/ada#elsewhere")))
-            #expect(throws: HTTP.Router.Error.mismatch) {
-                try anchored.parse(&unknown)
+        @Test
+        func `a redirect whose Location is no target is malformed`() {
+            var response = HTTP.Router.Response(status: .seeOther)
+            response.headers.append(HTTP.Field(name: .location, value: .init(unchecked: "/a b")))
+            #expect(throws: HTTP.Router.Error.malformed) {
+                try HTTP.Reply.Redirect(to: Pages()).parse(&response)
             }
+        }
+
+        @Test(arguments: [HTTP.Target.asterisk, .resource(.init(unchecked: "https://example.com/\r\nSet-Cookie: a=b"))])
+        func `a page that no Location can hold is unprintable and writes nothing`(target: HTTP.Target) {
+            var response = HTTP.Router.Response.blank
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Reply.Redirect(to: Targets()).serialize(target, into: &response)
+            }
+            #expect(response == .blank)
         }
 
         @Test

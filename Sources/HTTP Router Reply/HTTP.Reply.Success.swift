@@ -46,14 +46,7 @@
             _ output: borrowing Either<Never, Body.Output>,
             into buffer: inout HTTP.Router.Response
         ) throws(HTTP.Router.Error) {
-            let reply = copy output
-            switch reply {
-            case .left(let never):
-                switch never {}
-
-            case .right(let value):
-                try body.serialize(value, into: &buffer)
-            }
+            try body.serialize(value(of: copy output), into: &buffer)
         }
     }
 

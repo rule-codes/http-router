@@ -12,6 +12,7 @@
         case item(language: String?, name: String)
         case search(String)
         case elsewhere
+        case unknown
     }
 
     extension Page {
@@ -48,6 +49,9 @@
 
                 case .elsewhere:
                     buffer.target = try Self.target("https://elsewhere.example/")
+
+                case .unknown:
+                    throw .mismatch
                 }
             }
         }

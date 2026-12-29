@@ -40,6 +40,11 @@
             #expect(Site(try HTTP.request(Site.self, for: .article(7))) == nil)
         }
 
+        @Test(arguments: [Stray.unprintable, .server])
+        func `the address of a route that has no link is the root`(route: Stray) {
+            #expect(route.address == "/")
+        }
+
         @Test
         func `a page names its site and prints links`() throws {
             #expect(try Menu().article(7) == "/articles/7")

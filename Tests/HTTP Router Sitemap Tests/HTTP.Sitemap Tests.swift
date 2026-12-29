@@ -51,6 +51,31 @@
         }
 
         @Test
+        func `a route that its router refuses to print is refused with the router's error`() {
+            #expect(throws: HTTP.Sitemap.Error.route(.unprintable)) {
+                try Sitemap::Sitemap.Location(Page.search("a b"), router: Page.Router(), base: Self.base)
+            }
+            #expect(throws: HTTP.Sitemap.Error.route(.mismatch)) {
+                try Sitemap::Sitemap.Location(Page.unknown, router: Page.Router(), base: Self.base)
+            }
+        }
+
+        @Test
+        func `a location that the protocol does not allow is refused with the protocol's error`() throws {
+            let relative = try IETF.RFC.`3986`.URI("/shop")
+            #expect(throws: HTTP.Sitemap.Error.location(.relative(relative))) {
+                try Sitemap::Sitemap.Location(Page.home(language: nil), router: Page.Router(), base: relative)
+            }
+        }
+
+        @Test
+        func `a base without a trailing slash keeps its last segment`() throws {
+            let base = try IETF.RFC.`3986`.URI("https://example.com/shop")
+            let location = try Sitemap::Sitemap.Location(Page.item(language: nil, name: "lamp"), router: Page.Router(), base: base)
+            #expect(location.description == "https://example.com/shop/items/lamp")
+        }
+
+        @Test
         func `no entries are refused with the protocol's limit`() {
             #expect(throws: HTTP.Sitemap.Error.limit(.entries(0))) {
                 try Sitemap::Sitemap.URLSet([HTTP.Sitemap.Entry<Page>](), router: Page.Router(), base: Self.base)

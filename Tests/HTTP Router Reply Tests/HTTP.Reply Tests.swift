@@ -27,6 +27,7 @@
 
         @Test
         func `each refusal is written with the status it is named for`() throws {
+            #expect(try status(HTTP.unauthorized(Refusal.Coder()), .left(.refused)) == .unauthorized)
             #expect(try status(HTTP.forbidden(Refusal.Coder()), .left(.refused)) == .forbidden)
             #expect(try status(HTTP.notFound(Refusal.Coder()), .left(.refused)) == .notFound)
             #expect(try status(HTTP.conflict(Refusal.Coder()), .left(.refused)) == .conflict)

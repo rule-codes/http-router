@@ -55,6 +55,32 @@
         }
     }
 
+    enum Stray: HTTP.Routable, Sendable {
+        case unprintable
+        case server
+
+        static var router: some HTTP.Router.`Protocol`<Self> { Printer() }
+
+        struct Printer: Coding, Sendable {
+            typealias Input = HTTP.Router.Request
+            typealias Output = Stray
+            typealias Buffer = HTTP.Router.Request
+            typealias Failure = HTTP.Router.Error
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Request) throws(HTTP.Router.Error) -> Stray {
+                throw .mismatch
+            }
+
+            func serialize(_ output: Stray, into buffer: inout HTTP.Router.Request) throws(HTTP.Router.Error) {
+                switch output {
+                case .unprintable: throw .unprintable
+                case .server: buffer.target = .asterisk
+                }
+            }
+        }
+    }
+
     @Interface
     struct Greeter: Greeter.Interface, Sendable {
         protocol Interface {
