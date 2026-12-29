@@ -141,7 +141,11 @@ let package = Package(
         .package(
             url: "https://github.com/rule-codes/json",
             branch: "main",
-            traits: ["Macros", .trait(name: "Foundation", condition: .when(traits: ["Foundation"]))]
+            traits: [
+                "Macros",
+                .trait(name: "Foundation", condition: .when(traits: ["Foundation"])),
+                .trait(name: "Operation", condition: .when(traits: ["Arguments"])),
+            ]
         ),
         .package(
             url: "https://github.com/rule-codes/form",
@@ -225,6 +229,7 @@ let package = Package(
                 .product(name: "HTTP", package: "http", condition: .when(traits: ["Arguments"])),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Arguments"])),
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Arguments"])),
+                .product(name: "JSON Operation", package: "json", condition: .when(traits: ["Arguments"])),
             ]
         ),
         .target(
