@@ -27,6 +27,15 @@
         }
 
         @Test
+        func `A value with a character that XML does not hold writes nothing`() {
+            var content: [Byte] = []
+            #expect(throws: XML.Error.self) {
+                try HTTP.Body.XML(.list("Tag", String.markup), as: XML.Tag("Tagging")).serialize(["\u{1}"], into: &content)
+            }
+            #expect(content.isEmpty)
+        }
+
+        @Test
         func `An optional body that is nil sends no content`() throws {
             let optional = HTTP.Body.Optional(body)
             var request = HTTP.Router.Request.blank

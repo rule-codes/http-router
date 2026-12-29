@@ -28,7 +28,7 @@
             #if XML
                 case .markup(let coder):
                     do throws(XML::XML.Error) {
-                        return try coder.read(.element("part", children: [.element(name, children: try layout.markup(message))]))
+                        return try coder.read(.element("part", children: [.element(try Layout.name(name), children: try layout.markup(message))]))
                     } catch {
                         throw .malformed
                     }
@@ -60,18 +60,20 @@
             }
         }
 
-        func refusal(_ code: Swift.String, message: Swift.String) -> HTTP.Router.Response {
+        func refusal(_ code: Swift.String, message: Swift.String) throws(HTTP.Router.Error) -> HTTP.Router.Response {
             switch form {
-            case .json, .bytes: Self.refusal(code, Layout.bytes(JSON::JSON.object([("message", .string(message))]).serialize()))
+            case .json, .bytes: return Self.refusal(code, Layout.bytes(JSON::JSON.object([("message", .string(message))]).serialize()))
 
             #if XML
                 case .markup:
-                    Self.refusal(
-                        code,
-                        Layout.bytes(
-                            XML::XML.element("Error", children: [.element("Code", text: code), .element("Message", text: message)]).serialize()
-                        )
-                    )
+                    let error = XML::XML.element("Error", children: [.element("Code", text: code), .element("Message", text: message)])
+                    let content: Swift.String
+                    do throws(XML::XML.Error) {
+                        content = try error.serialize()
+                    } catch {
+                        throw .unprintable
+                    }
+                    return Self.refusal(code, Layout.bytes(content))
             #endif
             }
         }

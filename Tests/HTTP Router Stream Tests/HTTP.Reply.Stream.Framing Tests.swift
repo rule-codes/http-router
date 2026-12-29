@@ -149,7 +149,9 @@
             let read = await Streaming.read(try await client.heard())
 
             #expect(read.failure == nil)
-            #expect(read.parts.map { $0.xml.serialize() } == parts.map { $0.xml.serialize() })
+            let written = try read.parts.map { try $0.xml.serialize() }
+            let stated = try parts.map { try $0.xml.serialize() }
+            #expect(written == stated)
         }
     }
 #endif

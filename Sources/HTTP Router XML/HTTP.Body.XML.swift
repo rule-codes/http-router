@@ -67,7 +67,7 @@
 
         public func serialize(_ output: Value, into buffer: inout [Byte]) throws(Failure) {
             let document = XML::XML.Document(version: .v1_0, root: try coder.element(output, as: root))
-            buffer.append(contentsOf: document.serialize.bytes().map(Byte.init(bitPattern:)))
+            buffer.append(contentsOf: try document.serialize.bytes().map(Byte.init(bitPattern:)))
         }
     }
 #endif

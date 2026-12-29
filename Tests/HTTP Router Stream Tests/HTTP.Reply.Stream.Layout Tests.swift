@@ -45,7 +45,7 @@
                 #expect(read.failure == .unreadable(.malformed))
                 return nil
             }
-            return part["e"].serialize()
+            return try part["e"].serialize()
         }
     }
 
@@ -149,7 +149,7 @@
                 "e",
                 contentType: .xml,
                 headers: [.init("a", .text("1"))],
-                payload: Streaming.bytes(XML.element("e", children: [.element("rest", text: "2")]).serialize())
+                payload: Streaming.bytes(try XML.element("e", children: [.element("rest", text: "2")]).serialize())
             )
             #expect(try await Self.written(part, .init(headers: ["a", "absent"])).content == whole.message.bytes())
             let bare = Event.event("e", headers: [.init("a", .text("1")), .init("rest", .text("2"))])
@@ -181,7 +181,7 @@
                 (.bytes("absent"), .event("e", contentType: .octetStream)),
                 (.text("v"), .event("e", contentType: .plain, payload: Streaming.bytes("cmF3"))),
                 (.text("absent"), .event("e", contentType: .plain)),
-                (.value("v"), .event("e", contentType: .xml, payload: Streaming.bytes(XML.element("v", text: "cmF3").serialize()))),
+                (.value("v"), .event("e", contentType: .xml, payload: Streaming.bytes(try XML.element("v", text: "cmF3").serialize()))),
                 (.value("absent"), .event("e")),
             ]
             for (payload, event) in forms {

@@ -127,7 +127,15 @@
                     }
 
                 case .exception(let name, let message): throw .interrupted(by: HTTP.Reply.Stream.Parts<Part>.refusal(name, message.payload))
-                case .error(let code, let message): throw .interrupted(by: parts.refusal(code, message: message))
+
+                case .error(let code, let message):
+                    let refusal: HTTP.Router.Response
+                    do throws(HTTP.Router.Error) {
+                        refusal = try parts.refusal(code, message: message)
+                    } catch {
+                        throw .unreadable(error)
+                    }
+                    throw .interrupted(by: refusal)
                 }
             }
         #endif

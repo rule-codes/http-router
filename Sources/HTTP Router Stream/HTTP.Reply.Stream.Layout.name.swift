@@ -13,11 +13,11 @@
         func markup(_ message: Amazon.EventStream.Message) throws(XML::XML.Error) -> [XML::XML] {
             var members: [XML::XML] = []
             for name in headers {
-                if let value = message[name] { members.append(.element(name, text: Self.text(value))) }
+                if let value = message[name] { members.append(.element(try Self.name(name), text: Self.text(value))) }
             }
             switch payload {
-            case .bytes(let name): members.append(.element(name, text: IETF.RFC.`4648`.Base64.Bytes(bytes: message.payload).text))
-            case .text(let name): members.append(.element(name, text: Self.text(message.payload)))
+            case .bytes(let name): members.append(.element(try Self.name(name), text: IETF.RFC.`4648`.Base64.Bytes(bytes: message.payload).text))
+            case .text(let name): members.append(.element(try Self.name(name), text: Self.text(message.payload)))
             case .whole where message.payload.isEmpty, .value where message.payload.isEmpty: break
             case .value: members.append(try XML::XML.parse(message.payload.map(\.bitPattern)).root)
             case .whole: members += try XML::XML.parse(message.payload.map(\.bitPattern)).root.children()
@@ -38,13 +38,30 @@
                 (type, content) = (.plain, Self.bytes(event[name].optional.map { Swift.String($0) } ?? ""))
 
             case .value(let name):
-                (type, content) = event[name].optional.map { (.xml, Self.bytes($0.serialize())) } ?? (nil, [])
+                if let value = event[name].optional {
+                    (type, content) = (.xml, Self.bytes(try value.serialize()))
+                } else {
+                    (type, content) = (nil, [])
+                }
 
             case .whole:
                 let rest = event.children().filter { !headers.contains($0.element.name) }
-                (type, content) = rest.isEmpty ? (nil, []) : (.xml, Self.bytes(XML::XML.element(event.element.name, children: rest).serialize()))
+                if rest.isEmpty {
+                    (type, content) = (nil, [])
+                } else {
+                    let whole = XML::XML.element(try Self.name(event.element.name), children: rest)
+                    (type, content) = (.xml, Self.bytes(try whole.serialize()))
+                }
             }
             return .event(event.element.name, contentType: type, headers: held, payload: content)
+        }
+
+        static func name(_ text: Swift.String) throws(XML::XML.Error) -> W3C.XML.Name {
+            do throws(W3C.XML.Name.Error) {
+                return try W3C.XML.Name(text)
+            } catch {
+                throw .name(error)
+            }
         }
 
         private static func bytes(_ text: Swift.String, of name: Swift.String) throws(XML::XML.Error) -> [Byte] {
