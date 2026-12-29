@@ -83,6 +83,11 @@
             await answers(operation, input, at: .root, as: implementation)
         }
 
+        public static func promises<Head: Interface::Interface.Operation.Declared>(_ operation: Head.Type, by method: HTTP.Method) -> Bool {
+            (!method.isSafe || operation is any Operation::Operation.Safe.Type)
+                && (!method.isIdempotent || operation is any Operation::Operation.Idempotent.Type)
+        }
+
         static func refusal<Head: HTTP.Acknowledged>(
             of _: Head.Type,
             _ input: Head.Input,
