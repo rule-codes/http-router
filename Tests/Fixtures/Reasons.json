@@ -1,16 +1,23 @@
 [
   {
-    "place": "Sources/HTTP Router Foundation Integration/HTTP.Body.Foundation.JSON.swift parse unseen",
-    "digest": "0b0f6b5cd6efe094-2326bea70bc5aea8",
-    "claim": "safe",
-    "reason": "Data.init takes any sequence of bytes, an empty one included, and states no precondition. The line hands it input.map(\\.bitPattern), the bytes of the body as an array, one for each byte.",
-    "writer": 9933
+    "place": "Sources/HTTP Router Form/HTTP.Route.Placed.swift init precondition",
+    "digest": "c71baa8951332e20-ccd113d0b7d213f2",
+    "claim": "precondition",
+    "reason": "Every route is built in static var route, the requirement of HTTP.Routed, which HTTP.Queried gives: it can neither fail nor return nothing. A path or a query that names a field the input does not have is a mistake in the operation's own declaration, which an exit test in HTTP.Route.Placed Tests holds at this line.",
+    "writer": 11629
   },
   {
-    "place": "Sources/HTTP Router Stream/HTTP.Answered.opened.swift opened unseen",
-    "digest": "e44c1515f993eff1-97001278712d0c83",
-    "claim": "safe",
-    "reason": "makeAsyncIterator is the requirement of AsyncSequence that takes no argument and states no precondition. The line calls it on chunks, the content that the guard of opened has unwrapped, once for each iteration of the stream.",
-    "writer": 9933
+    "place": "Sources/HTTP Router Sealed/HTTP.Body.Sealed.swift HTTP.Body.Sealed.serialize unrun",
+    "digest": "d37e9d320861d069",
+    "claim": "unreachable",
+    "reason": "IETF.RFC.8439.Nonce.init returns nil only for another count than Nonce.length. drawn is made in this method with that count, and fill gets its bytes as a MutableRawSpan, which cannot change the count.",
+    "writer": 11629
+  },
+  {
+    "place": "Sources/HTTP Router Sealed/HTTP.Cookie.Sealing.swift HTTP.Cookie.Sealing.value unrun",
+    "digest": "123b0a101f2ddb2b",
+    "claim": "unreachable",
+    "reason": "value is called only by opened, with the header value of the pairs that IETF.RFC.6265.Cookie.parse(skippingInvalidPairs:) read or IETF.RFC.6265.Cookie.Pair.init took. Both take only the characters of the cookie grammar of RFC 6265, each of which HTTP.Field.Value takes.",
+    "writer": 11629
   }
 ]

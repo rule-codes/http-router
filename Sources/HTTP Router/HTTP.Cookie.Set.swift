@@ -98,11 +98,16 @@
             } catch {
                 throw .unprintable
             }
+            var seconds: Swift.Int64?
+            if let maxAge {
+                guard maxAge >= .seconds(Swift.Int64.min), maxAge <= .seconds(Swift.Int64.max) else { throw .unprintable }
+                seconds = maxAge.components.seconds
+            }
             let field: HTTP.Field
             do {
                 let cookie = try IETF.RFC.`6265`.Set.Cookie(
                     pair: try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)),
-                    maxAge: maxAge?.components.seconds,
+                    maxAge: seconds,
                     path: path,
                     secure: secure,
                     httpOnly: httpOnly,

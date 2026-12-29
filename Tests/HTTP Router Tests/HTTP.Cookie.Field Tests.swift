@@ -117,3 +117,27 @@
         }
     }
 #endif
+
+#if Cookie
+    extension `HTTP.Cookie.Field Tests` {
+
+        @Test(arguments: [Duration.seconds(Int64.max) + .seconds(1), .seconds(Int64.min) - .seconds(1)])
+        func `a cookie whose age is no number of seconds is not written`(age: Duration) throws {
+            var response = HTTP.Router.Response.blank
+
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Cookie.Set(.other, UTF8Text(), maxAge: age).serialize("a", into: &response)
+            }
+            #expect(response.headers.isEmpty)
+        }
+
+        @Test
+        func `the age of a cookie is written in seconds`() throws {
+            var response = HTTP.Router.Response.blank
+
+            try HTTP.Cookie.Set(.other, UTF8Text(), maxAge: .seconds(60)).serialize("a", into: &response)
+
+            #expect(response.headers.map(\.value.text) == ["other=a; Max-Age=60"])
+        }
+    }
+#endif

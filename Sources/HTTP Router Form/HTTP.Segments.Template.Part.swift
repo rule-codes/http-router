@@ -32,6 +32,7 @@
                 try HTTP.Segments([text]).parse(&request)
 
             case .field(let name, let segments, let ending):
+                guard segments > 0 else { throw .mismatch }
                 var read: [Swift.String] = []
                 for place in 0..<segments {
                     let last = place + 1 == segments
