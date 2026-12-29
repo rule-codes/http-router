@@ -131,13 +131,13 @@
             #expect(response.headers.isEmpty)
         }
 
-        @Test
-        func `the age of a cookie is written in seconds`() throws {
+        @Test(arguments: [Int64.min, 60, .max])
+        func `the age of a cookie is written in seconds, up to the last on either side`(seconds: Int64) throws {
             var response = HTTP.Router.Response.blank
 
-            try HTTP.Cookie.Set(.other, UTF8Text(), maxAge: .seconds(60)).serialize("a", into: &response)
+            try HTTP.Cookie.Set(.other, UTF8Text(), maxAge: .seconds(seconds)).serialize("a", into: &response)
 
-            #expect(response.headers.map(\.value.text) == ["other=a; Max-Age=60"])
+            #expect(response.headers.map(\.value.text) == ["other=a; Max-Age=\(seconds)"])
         }
     }
 #endif

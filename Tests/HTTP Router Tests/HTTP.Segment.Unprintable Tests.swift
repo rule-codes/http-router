@@ -15,4 +15,13 @@ struct `HTTP.Segment.Unprintable Tests` {
         #expect(throws: HTTP.Router.Error.unprintable) { try segment.serialize("a b", into: &request) }
         #expect(request.target == .asterisk)
     }
+
+    @Test
+    func `a path without a root stays without one as its segments are read`() throws {
+        var request = HTTP.Router.Request(method: .get, target: try HTTP.Target("urn:a/b"))
+
+        try HTTP.Segment("a").parse(&request)
+
+        #expect(request.target.reference == "b")
+    }
 }
