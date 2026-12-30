@@ -36,7 +36,7 @@
         public borrowing func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> String {
             var attempt = input
             let content = try HTTP.Reply.Octets(mediaType).parse(&attempt)
-            guard let text = String(validating: content.map(\.bitPattern), as: UTF8.self) else {
+            guard let text = String(validating: content.map({ $0.bitPattern }), as: UTF8.self) else {
                 throw .malformed
             }
             input = attempt

@@ -36,7 +36,7 @@
         public static var contentType: HTTP.MediaType { .formUrlEncoded }
 
         public func parse(_ input: inout [Byte]) throws(Failure) -> Value.Output {
-            let value = try coder.parse(Swift.String(decoding: input.map(\.bitPattern), as: UTF8.self))
+            let value = try coder.parse(Swift.String(decoding: input.map { $0.bitPattern }, as: UTF8.self))
             input = []
             return value
         }

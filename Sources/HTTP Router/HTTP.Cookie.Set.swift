@@ -106,7 +106,7 @@
             let field: HTTP.Field
             do {
                 let cookie = try IETF.RFC.`6265`.Set.Cookie(
-                    pair: try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)),
+                    pair: try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map { $0.bitPattern }, as: UTF8.self)),
                     maxAge: seconds,
                     path: path,
                     secure: secure,
