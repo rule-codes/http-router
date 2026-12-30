@@ -90,13 +90,17 @@
                 throw .unprintable
             }
             for (boundary, delimiter, mediaType) in HTTP.Body.Multipart.delimiters
-            where !content.contains(delimiter) && !output.media.content.contains(delimiter) {
+            where !Self.holds(delimiter, in: content) && !Self.holds(delimiter, in: output.media.content) {
                 IETF.RFC.`2046`.Multipart.write(root, content: content, boundary: boundary, into: &buffer)
                 IETF.RFC.`2046`.Multipart.write(media, content: output.media.content, boundary: boundary, into: &buffer)
                 IETF.RFC.`2046`.Multipart.close(boundary, into: &buffer)
                 return mediaType
             }
             throw .unprintable
+        }
+
+        private static func holds(_ delimiter: [Byte], in content: [Byte]) -> Swift.Bool {
+            content.indices.contains { content[$0...].starts(with: delimiter) }
         }
 
         private static func part(_ part: IETF.RFC.`2046`.BodyPart) throws(Failure) -> HTTP.Body.Multipart.Part {
