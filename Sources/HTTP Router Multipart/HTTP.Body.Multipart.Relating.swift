@@ -55,8 +55,7 @@
             guard multipart.parts.count == 2 else { throw .malformed }
             let first = try Self.part(multipart.parts[0])
             let second = try Self.part(multipart.parts[1])
-            let expected = root.contentType
-            guard first.type.type == expected.type, first.type.subtype == expected.subtype else { throw .malformed }
+            guard first.type.shares(essenceWith: root.contentType) else { throw .malformed }
             var content = first.content
             let value: Root.Output
             do throws(Root.Failure) {

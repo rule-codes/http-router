@@ -23,6 +23,18 @@
         }
 
         @Test
+        func `a root media type stated with a capital letter is read back`() throws {
+            let relating = HTTP.Body.Multipart.Relating(
+                HTTP.Body.JSON(Swift.Double.coder, type: "application", subtype: "vnd.shopOrder.v1+json")
+            )
+            var buffer: [Byte] = []
+
+            let type = try relating.encode(.init(root: 1, media: .init(type: .octetStream, content: [])), into: &buffer)
+
+            #expect(try relating.decode(&buffer, as: type).root == 1)
+        }
+
+        @Test
         func `a root that its coder cannot write is not written, and neither is the other part`() {
             var buffer: [Byte] = []
 

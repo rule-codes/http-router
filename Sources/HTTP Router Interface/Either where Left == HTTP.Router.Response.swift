@@ -1,11 +1,12 @@
 #if Interface
+    public import Async_Sequence
     public import Byte
     public import Either
     public import HTTP
     public import HTTP_Router
     public import IETF_RFC_9110
 
-    extension Either where Left == HTTP.Router.Response, Right == HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+    extension Either where Left == HTTP.Router.Response, Right == HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
 
         public func whole() async throws(HTTP.Router.Error) -> HTTP.Router.Response {
             switch self {

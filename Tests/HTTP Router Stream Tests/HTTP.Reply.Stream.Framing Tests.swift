@@ -1,5 +1,6 @@
 #if Stream && Interface && JSON && AmazonEventStream && XML && Multipart && Form
     import Amazon_Event_Stream
+    import Async_Sequence
     import Byte
     import HTTP
     import HTTP_Router
@@ -97,15 +98,15 @@
         func `messages are written as the client reads them`() async throws {
             let turns = [Dance.Turn(photo: "cmF3"), .init(count: "3")]
             let dance = Dance.API(
-                steps: { _ throws(Radio.Failure) in HTTP.Stream(Self.steps) },
-                turns: { _ throws(Radio.Failure) in HTTP.Stream(turns) }
+                steps: { _ throws(Radio.Failure) in Async.Sequence.Witness(Self.steps) },
+                turns: { _ throws(Radio.Failure) in Async.Sequence.Witness(turns) }
             )
             let client = Dance.API(sending: { (request: HTTP.Router.Request) async throws(Streaming.Lost) in await HTTP.answer(request, with: dance) })
             #expect(await Streaming.read(try await client.steps()).parts == Self.steps)
             #expect(await Streaming.read(try await client.turns()).parts == turns)
             let refusing = Dance.API(
-                steps: { _ throws(Radio.Failure) in HTTP.Stream { .init { () async throws(Radio.Failure) -> Dance.Step? in throw .refused(500, "busy") } } },
-                turns: { _ throws(Radio.Failure) in HTTP.Stream([]) }
+                steps: { _ throws(Radio.Failure) in Async.Sequence.Witness { .init { () async throws(Radio.Failure) -> Dance.Step? in throw .refused(500, "busy") } } },
+                turns: { _ throws(Radio.Failure) in Async.Sequence.Witness([]) }
             )
             let refused = Dance.API(sending: { (request: HTTP.Router.Request) async throws(Streaming.Lost) in await HTTP.answer(request, with: refusing) })
             #expect(await Streaming.read(try await refused.steps()).failure == .refused(500, "busy"))
@@ -115,8 +116,8 @@
 
         static func client(writing step: Dance.Step) -> Dance.API {
             let dance = Dance.API(
-                steps: { _ throws(Radio.Failure) in HTTP.Stream([step]) },
-                turns: { _ throws(Radio.Failure) in HTTP.Stream([]) }
+                steps: { _ throws(Radio.Failure) in Async.Sequence.Witness([step]) },
+                turns: { _ throws(Radio.Failure) in Async.Sequence.Witness([]) }
             )
             return Dance.API(sending: { (request: HTTP.Router.Request) async throws(Streaming.Lost) in await HTTP.answer(request, with: dance) })
         }
@@ -143,7 +144,7 @@
                 .init(xml: .element("Whole", children: [.element("speaker", text: "b"), .element("note", text: "c")])),
                 .init(xml: .element("Empty", children: [])),
             ]
-            let echo = Echo.API(heard: { _ throws(Radio.Failure) in HTTP.Stream(parts) })
+            let echo = Echo.API(heard: { _ throws(Radio.Failure) in Async.Sequence.Witness(parts) })
             let client = Echo.API(sending: { (request: HTTP.Router.Request) async throws(Streaming.Lost) in await HTTP.answer(request, with: echo) })
 
             let read = await Streaming.read(try await client.heard())

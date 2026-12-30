@@ -1,4 +1,5 @@
 #if Interface
+    public import Async_Sequence
     import Parser
     public import Byte
     public import Either
@@ -17,7 +18,7 @@
 
             static func response(
                 writing output: consuming Self.Output
-            ) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>>
+            ) async throws(HTTP.Router.Error) -> HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>>
         }
     }
 

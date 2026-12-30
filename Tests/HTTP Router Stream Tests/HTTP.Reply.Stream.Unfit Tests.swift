@@ -1,5 +1,6 @@
 #if Stream && Interface && JSON && AmazonEventStream && XML && Multipart && Form
     import Amazon_Event_Stream
+    import Async_Sequence
     import Byte
     import HTTP
     import HTTP_Router
@@ -17,7 +18,7 @@
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
-                func raw() async throws(Tape.Failure) -> HTTP.Stream<[Byte], Tape.Failure>
+                func raw() async throws(Tape.Failure) -> Async.Sequence.Witness<[Byte], Tape.Failure>
             }
         }
     }

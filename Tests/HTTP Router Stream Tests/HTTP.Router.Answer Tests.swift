@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON && Multipart && Form
+    import Async_Sequence
     import Byte
     import Either
     import HTTP
@@ -19,13 +20,13 @@
                 await HTTP.answer(request, with: radio)
             }
 
-            func stream(_ request: HTTP.Router.Request) async throws(Never) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+            func stream(_ request: HTTP.Router.Request) async throws(Never) -> HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
                 switch await HTTP.answer(streaming: request, with: radio) {
                 case .left(let whole):
                     .init(
                         status: whole.status,
                         headers: whole.headers,
-                        content: whole.content.map { content in HTTP.Stream([content]) }
+                        content: whole.content.map { content in Async.Sequence.Witness([content]) }
                     )
 
                 case .right(let streamed): streamed
@@ -34,7 +35,7 @@
         }
 
         struct Station: Sendable {
-            let beats: HTTP.Stream<Radio.Beat, Radio.Failure>
+            let beats: Async.Sequence.Witness<Radio.Beat, Radio.Failure>
             let sending: AsyncStream<Radio.Beat>.Continuation
             let ended: AsyncStream<Never>
 
@@ -44,7 +45,7 @@
                 sending.onTermination = { _ in ending.finish() }
                 self.sending = sending
                 self.ended = ended
-                self.beats = HTTP.Stream {
+                self.beats = Async.Sequence.Witness {
                     var iterator = source.makeAsyncIterator()
                     return .init { () async throws(Radio.Failure) -> Radio.Beat? in await iterator.next(isolation: #isolation) }
                 }
@@ -63,7 +64,7 @@
                     },
                     signal: { _ throws(Radio.Failure) in throw .refused(404, "gone") },
                     record: { _ throws(Radio.Failure) in
-                        HTTP.Stream { .init { () async throws(Radio.Failure) -> [Byte]? in throw .offline } }
+                        Async.Sequence.Witness { .init { () async throws(Radio.Failure) -> [Byte]? in throw .offline } }
                     }
                 )
             }
@@ -79,6 +80,33 @@
                 station.sending.yield(.init(note: note))
                 #expect(try await iterator.next() == .init(note: note))
             }
+        }
+
+        @Test
+        func `a typed failure after a part reaches the client as that failure, once, and never as an end`() async throws {
+            let radio = Station().radio
+            let failing = Radio.API(
+                playStream: radio.playStream,
+                play: radio.play,
+                pull: radio.pull,
+                listen: { _ throws(Radio.Failure) in
+                    Async.Sequence.Witness {
+                        var notes = ["a"][...]
+                        return .init { () async throws(Radio.Failure) -> Radio.Beat? in
+                            guard let note = notes.popFirst() else { throw .refused(500, "busy") }
+                            return .init(note: note)
+                        }
+                    }
+                },
+                bars: radio.bars,
+                show: radio.show,
+                signal: radio.signal,
+                record: radio.record
+            )
+            var iterator = try await Radio.API(over: Served(radio: failing)).listen().makeAsyncIterator()
+            #expect(try await iterator.next() == .init(note: "a"))
+            await #expect(throws: Radio.Failure.refused(500, "busy")) { try await iterator.next() }
+            #expect(try await iterator.next() == nil)
         }
 
         @Test

@@ -55,6 +55,17 @@
         }
 
         @Test
+        func `a media type stated with a capital letter is read back`() throws {
+            let body = HTTP.Body.json([String: String].self, type: "application", subtype: "vnd.shopOrder.v1+json")
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
+
+            try body.serialize(["a": "b"], into: &request)
+
+            #expect(request.headers[.contentType].map(\.text) == ["application/vnd.shopOrder.v1+json"])
+            #expect(try body.parse(&request) == ["a": "b"])
+        }
+
+        @Test
         func `a record type gives a body of a stated media type, marked or not`() throws {
             var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/"))
             let plain = HTTP.Body.json([String: String].self, type: "application", subtype: "ld+json")

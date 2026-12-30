@@ -2,6 +2,7 @@
     #if AmazonEventStream
         import Amazon_Event_Stream
     #endif
+    import Async_Sequence
     import Byte
     public import HTTP
     import HTTP_Router
@@ -37,9 +38,9 @@
         }
 
         func response<Part: Sendable, Failure: HTTP.Failure>(
-            writing stream: HTTP.Stream<Part, Failure>,
+            writing stream: Async.Sequence.Witness<Part, Failure>,
             as parts: Parts<Part>
-        ) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+        ) -> HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
             .init(
                 status: .ok,
                 headers: [HTTP.Field(name: .contentType, value: contentType)],
@@ -48,10 +49,10 @@
         }
 
         private func chunks<Part: Sendable, Failure: HTTP.Failure>(
-            writing stream: HTTP.Stream<Part, Failure>,
+            writing stream: Async.Sequence.Witness<Part, Failure>,
             as parts: Parts<Part>
-        ) -> HTTP.Stream<[Byte], HTTP.Router.Error> {
-            HTTP.Stream {
+        ) -> Async.Sequence.Witness<[Byte], HTTP.Router.Error> {
+            Async.Sequence.Witness {
                 var iterator = stream.makeAsyncIterator()
                 var isEnded = false
                 return .init { () async throws(HTTP.Router.Error) -> [Byte]? in

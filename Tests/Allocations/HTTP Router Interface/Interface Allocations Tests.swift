@@ -1,4 +1,5 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
+    import Async_Sequence
     import Benchmark
     import Byte
     import Coder
@@ -108,7 +109,7 @@
             return Chime("a")
         }
 
-        static func response(writing output: consuming Chime) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+        static func response(writing output: consuming Chime) async throws(HTTP.Router.Error) -> HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
             .init(status: .ok)
         }
     }
@@ -125,10 +126,6 @@
     extension Tower: HTTP.Interface {}
 
     private enum Fixture {
-        static let elements = [1]
-
-        static let stream = HTTP.Stream<Int, CancellationError>(Fixture.elements)
-
         static let bell = Bell(
             ring: { _ in Chime("a") },
             hush: { _ in },
@@ -253,19 +250,6 @@
     }
 
     extension Allocations {
-        @Test
-        func `a stream keeps what it is made from in closures`() {
-            Self.record("HTTP.Stream.init(_: [Element])", expected: 1) {
-                Benchmark.consume(HTTP.Stream<Int, CancellationError>(Fixture.elements))
-            }
-            Self.record("HTTP.Stream.init(_:transform:)", expected: 1) {
-                Benchmark.consume(HTTP.Stream<Int, CancellationError>(Fixture.stream) { error in error })
-            }
-            Self.record("HTTP.Stream.makeAsyncIterator()", expected: 2) {
-                Benchmark.consume(Fixture.stream.makeAsyncIterator())
-            }
-        }
-
         @Test
         func `routes`() {
             Self.record("HTTP.Route.init(parse:serialize:)", expected: 0) {

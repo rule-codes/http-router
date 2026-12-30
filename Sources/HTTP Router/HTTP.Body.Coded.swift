@@ -43,7 +43,7 @@ extension HTTP.Body.Coded: Parsing, Serializing, Coding {
             } catch {
                 throw .mismatch
             }
-            guard declared.type == mediaType.type, declared.subtype == mediaType.subtype else {
+            guard declared.shares(essenceWith: mediaType) else {
                 throw .mismatch
             }
             mediaType = declared
