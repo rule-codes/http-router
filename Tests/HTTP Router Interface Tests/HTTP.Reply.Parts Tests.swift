@@ -173,5 +173,16 @@
             var reply = response(status)
             #expect(try HTTP.Reply.Optional(HTTP.Reply.JSON([String].coder)).parse(&reply) == nil)
         }
+
+        @Test(arguments: [nil, ""])
+        func `an optional body is absent where a success holds none, and a refusal stays malformed`(_ content: String?) throws {
+            let optional = HTTP.Reply.Optional(HTTP.Reply.JSON([String].coder))
+            var bare = response(.ok, content)
+            #expect(try optional.parse(&bare) == nil)
+            var refused = response(.notFound, content)
+            #expect(throws: HTTP.Router.Error.malformed) { try optional.parse(&refused) }
+            var broken = response(.ok, "[")
+            #expect(throws: HTTP.Router.Error.self) { try optional.parse(&broken) }
+        }
     }
 #endif

@@ -38,7 +38,14 @@
                 input.content = nil
                 return nil
             }
-            return try reply.parse(&input)
+            let isBare = input.status.isSuccessful && input.content?.isEmpty != false
+            do throws(HTTP.Router.Error) {
+                return try reply.parse(&input)
+            } catch {
+                guard isBare else { throw error }
+                input.content = nil
+                return nil
+            }
         }
     }
 
