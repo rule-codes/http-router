@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON
+    public import Async_Sequence
     public import Coder
     public import Either
     public import HTTP
@@ -13,7 +14,7 @@
 
     extension HTTP {
 
-        public protocol Headed: HTTP.Answered where Output == HTTP.Reply.Message<Headers.Output, HTTP.Stream<Part, Failure>> {
+        public protocol Headed: HTTP.Answered where Output == HTTP.Reply.Message<Headers.Output, Async.Sequence.Witness<Part, Failure>> {
 
             associatedtype Part: Sendable
 
@@ -42,7 +43,7 @@
         public static func output<Transport: HTTP.Transport>(
             of request: HTTP.Router.Request,
             over transport: Transport
-        ) async throws(Failure) -> HTTP.Reply.Message<Headers.Output, HTTP.Stream<Part, Failure>> {
+        ) async throws(Failure) -> HTTP.Reply.Message<Headers.Output, Async.Sequence.Witness<Part, Failure>> {
             var (head, body) = try await opened(by: request, over: transport, as: stream, parts)
             do throws(HTTP.Router.Error) {
                 return .init(status: head.status, headers: try headers.parse(&head), body: body)

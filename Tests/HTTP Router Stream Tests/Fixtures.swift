@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON && Multipart && Form
+    import Async_Sequence
     import Byte
     import Coder
     import Coder_Macros
@@ -70,14 +71,14 @@
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
-                func playStream(_ request: Radio.Request) async throws(Radio.Failure) -> HTTP.Stream<Radio.Beat, Radio.Failure>
+                func playStream(_ request: Radio.Request) async throws(Radio.Failure) -> Async.Sequence.Witness<Radio.Beat, Radio.Failure>
                 func play(_ request: Radio.Request) async throws(Radio.Failure) -> Radio.Beat
-                func pull(_ request: Radio.Request) async throws(Radio.Failure) -> HTTP.Stream<Radio.Beat, Radio.Failure>
-                func listen() async throws(Radio.Failure) -> HTTP.Stream<Radio.Beat, Radio.Failure>
-                func bars() async throws(Radio.Failure) -> HTTP.Stream<Radio.Bar, Radio.Failure>
-                func show() async throws(Radio.Failure) -> HTTP.Reply.Message<Radio.Station, HTTP.Stream<Radio.Beat, Radio.Failure>>
-                func signal() async throws(Radio.Failure) -> HTTP.Reply.Message<HTTP.Reply.Nothing, HTTP.Stream<Radio.Beat, Radio.Failure>>
-                func record(_ request: Radio.Request) async throws(Radio.Failure) -> HTTP.Stream<[Byte], Radio.Failure>
+                func pull(_ request: Radio.Request) async throws(Radio.Failure) -> Async.Sequence.Witness<Radio.Beat, Radio.Failure>
+                func listen() async throws(Radio.Failure) -> Async.Sequence.Witness<Radio.Beat, Radio.Failure>
+                func bars() async throws(Radio.Failure) -> Async.Sequence.Witness<Radio.Bar, Radio.Failure>
+                func show() async throws(Radio.Failure) -> HTTP.Reply.Message<Radio.Station, Async.Sequence.Witness<Radio.Beat, Radio.Failure>>
+                func signal() async throws(Radio.Failure) -> HTTP.Reply.Message<HTTP.Reply.Nothing, Async.Sequence.Witness<Radio.Beat, Radio.Failure>>
+                func record(_ request: Radio.Request) async throws(Radio.Failure) -> Async.Sequence.Witness<[Byte], Radio.Failure>
             }
         }
     }
@@ -230,8 +231,8 @@
         struct API: API.Interface, Sendable {
             protocol Interface {
                 func fetch(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> Radio.Beat
-                func tail(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> HTTP.Stream<Radio.Bar, Radio.Failure>
-                func words(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> HTTP.Stream<Relay.Word, Radio.Failure>
+                func tail(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> Async.Sequence.Witness<Radio.Bar, Radio.Failure>
+                func words(_ address: IETF.RFC.`3986`.URI) async throws(Radio.Failure) -> Async.Sequence.Witness<Relay.Word, Radio.Failure>
             }
         }
 

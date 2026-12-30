@@ -1,4 +1,5 @@
 #if Interface
+    public import Async_Sequence
     public import Byte
     public import Either
     public import HTTP
@@ -7,6 +8,6 @@
 
     extension HTTP.Router {
 
-        public typealias Answer = Either<HTTP.Router.Response, HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>>>
+        public typealias Answer = Either<HTTP.Router.Response, HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>>>
     }
 #endif

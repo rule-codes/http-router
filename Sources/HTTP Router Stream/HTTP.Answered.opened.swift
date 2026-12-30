@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON
+    import Async_Sequence
     import Byte
     import Either
     import HTTP
@@ -17,7 +18,7 @@
             over transport: Transport,
             as stream: HTTP.Reply.Stream,
             _ parts: HTTP.Reply.Stream.Parts<Part>
-        ) async throws(Failure) -> (head: HTTP.Router.Response, body: HTTP.Stream<Part, Failure>) {
+        ) async throws(Failure) -> (head: HTTP.Router.Response, body: Async.Sequence.Witness<Part, Failure>) {
             let response: HTTP.Message.Response<Transport.Chunks>
             do throws(Transport.Failure) {
                 response = try await transport.stream(request)
@@ -26,7 +27,7 @@
             }
             guard response.status.isSuccessful else { throw try await refusal(response) }
             guard let chunks = response.content, stream.reads(response.headers) else { throw .unreadable(.malformed) }
-            let body = HTTP.Stream<Part, Failure> {
+            let body = Async.Sequence.Witness<Part, Failure> {
                 var iterator = chunks.makeAsyncIterator()
                 var reader = HTTP.Reply.Stream.Reader<Part, Failure>(stream, parts)
                 return .init { () async throws(Failure) -> Part? in

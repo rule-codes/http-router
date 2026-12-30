@@ -92,7 +92,7 @@ An operation whose streamed reply also says something in its status or its heade
 
 In an Amazon event stream each message is a part: an object with one member, named for the event. `.messages` takes, by event, a `Layout` that says which member is the payload (`.bytes`, `.text` or `.value`) and which members are headers; an event it does not name is its whole payload. `.part("event", ["End"])` names the last event. An `exception` and an `error` message throw `interrupted(by:)` with a reply of status 500 whose header `x-amzn-errortype` holds the name, and a wrong checksum throws `unreadable`. The parts are read as JSON, or as XML where the operation states `static var parts: HTTP.Reply.Stream.Parts<Part> { .markup(Part.markup) }`, with the trait `XML`.
 
-The answering side sends the same parts as they come. `HTTP.answer(streaming:with:)`, and its forms that admit a bearer first, give an `HTTP.Router.Answer`: on the left the whole response of an operation that does not stream, or of a refusal, with its status; on the right the status and the headers of a streamed one, with its parts as an `HTTP.Stream` of bytes. `HTTP.Server.Answer` of `http-server` is made from it:
+The answering side sends the same parts as they come. `HTTP.answer(streaming:with:)`, and its forms that admit a bearer first, give an `HTTP.Router.Answer`: on the left the whole response of an operation that does not stream, or of a refusal, with its status; on the right the status and the headers of a streamed one, with its parts as an `Async.Sequence.Witness` of bytes. `HTTP.Server.Answer` of `http-server` is made from it:
 
 ```swift
 HTTP.Server.Responder { request in
@@ -469,8 +469,7 @@ Each part is made when the reader asks for it, and a reader that goes away cance
 - `HTTP.Reply.Stream.Layout` (struct)
 - `HTTP.Reply.Stream.Layout.Payload` (enum)
 - `HTTP.Reply.Stream.Parts` (struct)
-- `HTTP.Stream` (struct)
-- `HTTP.Stream.Iterator` (struct)
+- `HTTP.Stream` (typealias)
 - `HTTP.Headed` (protocol)
 - `HTTP.Streaming` (protocol)
 

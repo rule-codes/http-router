@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON && Multipart && Form
+    import Async_Sequence
     import Byte
     import Coder
     import HTTP
@@ -56,7 +57,7 @@
 
         static func text(_ content: [Byte]?) -> String { String(decoding: (content ?? []).map(\.bitPattern), as: UTF8.self) }
 
-        static func read<Part>(_ stream: HTTP.Stream<Part, Radio.Failure>) async -> (parts: [Part], failure: Radio.Failure?) {
+        static func read<Part>(_ stream: Async.Sequence.Witness<Part, Radio.Failure>) async -> (parts: [Part], failure: Radio.Failure?) {
             var parts: [Part] = []
             var iterator = stream.makeAsyncIterator()
             do throws(Radio.Failure) {
@@ -197,16 +198,16 @@
             let beats = [Radio.Beat(note: "a\nb"), .init(note: "c", done: true)]
             let station = Radio.Station(values: .init(host: "Ada", type: "text/event-stream; a=b", hertz: 3))
             let radio = Radio.API(
-                playStream: { _ throws(Radio.Failure) in HTTP.Stream(beats) },
+                playStream: { _ throws(Radio.Failure) in Async.Sequence.Witness(beats) },
                 play: { _ throws(Radio.Failure) in beats[0] },
-                pull: { _ throws(Radio.Failure) in HTTP.Stream(beats) },
+                pull: { _ throws(Radio.Failure) in Async.Sequence.Witness(beats) },
                 listen: { _ throws(Radio.Failure) in
-                    HTTP.Stream { .init { () async throws(Radio.Failure) -> Radio.Beat? in throw .refused(500, "busy") } }
+                    Async.Sequence.Witness { .init { () async throws(Radio.Failure) -> Radio.Beat? in throw .refused(500, "busy") } }
                 },
-                bars: { _ throws(Radio.Failure) in HTTP.Stream([.init(event: "done", data: beats[0])]) },
-                show: { _ throws(Radio.Failure) in .init(status: .created, headers: station, body: HTTP.Stream(beats)) },
+                bars: { _ throws(Radio.Failure) in Async.Sequence.Witness([.init(event: "done", data: beats[0])]) },
+                show: { _ throws(Radio.Failure) in .init(status: .created, headers: station, body: Async.Sequence.Witness(beats)) },
                 signal: { _ throws(Radio.Failure) in throw .refused(404, "gone") },
-                record: { _ throws(Radio.Failure) in HTTP.Stream([Self.bytes("ID3"), Self.bytes("!")]) }
+                record: { _ throws(Radio.Failure) in Async.Sequence.Witness([Self.bytes("ID3"), Self.bytes("!")]) }
             )
             let client = Radio.API(sending: { (request: HTTP.Router.Request) async throws(Lost) in await HTTP.answer(request, with: radio) })
             #expect(await Self.read(try await client.playStream(.init(tune: "a"))).parts == beats)

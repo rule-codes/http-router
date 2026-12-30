@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON && AmazonEventStream && XML && Multipart && Form
+    import Async_Sequence
     import Byte
     import HTTP
     import HTTP_Router
@@ -48,8 +49,8 @@
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
-                func steps() async throws(Radio.Failure) -> HTTP.Stream<Dance.Step, Radio.Failure>
-                func turns() async throws(Radio.Failure) -> HTTP.Stream<Dance.Turn, Radio.Failure>
+                func steps() async throws(Radio.Failure) -> Async.Sequence.Witness<Dance.Step, Radio.Failure>
+                func turns() async throws(Radio.Failure) -> Async.Sequence.Witness<Dance.Turn, Radio.Failure>
             }
         }
     }
@@ -114,7 +115,7 @@
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
-                func heard() async throws(Radio.Failure) -> HTTP.Stream<Echo.Part, Radio.Failure>
+                func heard() async throws(Radio.Failure) -> Async.Sequence.Witness<Echo.Part, Radio.Failure>
             }
         }
     }

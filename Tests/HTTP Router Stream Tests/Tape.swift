@@ -1,4 +1,5 @@
 #if Stream && Interface && JSON && AmazonEventStream && XML && Multipart && Form
+    import Async_Sequence
     import Byte
     import Coder
     import HTTP
@@ -24,10 +25,10 @@
         @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
         struct API: API.Interface, Sendable {
             protocol Interface {
-                func json() async throws(Tape.Failure) -> HTTP.Stream<JSON, Tape.Failure>
-                func markup() async throws(Tape.Failure) -> HTTP.Stream<XML, Tape.Failure>
-                func number() async throws(Tape.Failure) -> HTTP.Stream<Double, Tape.Failure>
-                func headed() async throws(Tape.Failure) -> HTTP.Reply.Message<HTTP.Reply.Nothing, HTTP.Stream<JSON, Tape.Failure>>
+                func json() async throws(Tape.Failure) -> Async.Sequence.Witness<JSON, Tape.Failure>
+                func markup() async throws(Tape.Failure) -> Async.Sequence.Witness<XML, Tape.Failure>
+                func number() async throws(Tape.Failure) -> Async.Sequence.Witness<Double, Tape.Failure>
+                func headed() async throws(Tape.Failure) -> HTTP.Reply.Message<HTTP.Reply.Nothing, Async.Sequence.Witness<JSON, Tape.Failure>>
             }
         }
     }
@@ -124,8 +125,8 @@
             func stream(_ request: HTTP.Router.Request) async throws(Lost) -> HTTP.Message.Response<Chunks> { try respond() }
         }
 
-        static func playing<Part>(_ parts: [Part], then failure: Failure? = nil) -> HTTP.Stream<Part, Failure> {
-            HTTP.Stream {
+        static func playing<Part: Sendable>(_ parts: [Part], then failure: Failure? = nil) -> Async.Sequence.Witness<Part, Failure> {
+            Async.Sequence.Witness {
                 var rest = parts[...]
                 return .init { () async throws(Failure) -> Part? in
                     if let part = rest.popFirst() { return part }
@@ -158,7 +159,7 @@
         static func read<Part: Sendable>(
             _ stream: HTTP.Reply.Stream,
             over reel: Reel,
-            _ call: @Sendable (API) async throws(Failure) -> HTTP.Stream<Part, Failure>
+            _ call: @Sendable (API) async throws(Failure) -> Async.Sequence.Witness<Part, Failure>
         ) async -> (parts: [Part], failure: Failure?) {
             await $stream.withValue(stream) {
                 var parts: [Part] = []

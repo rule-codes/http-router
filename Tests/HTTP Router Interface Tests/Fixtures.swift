@@ -1,4 +1,5 @@
 #if Interface && JSON && Form
+    import Async_Sequence
     import Byte
     import Coder
     import Either
@@ -341,7 +342,7 @@
 
         static func response(
             writing output: AsyncThrowingStream<String, any Swift.Error>
-        ) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+        ) async throws(HTTP.Router.Error) -> HTTP.Message.Response<Async.Sequence.Witness<[Byte], HTTP.Router.Error>> {
             .init(status: .ok, content: .init(output.map { line in bytes(line + "\n") }) { _ in .unprintable })
         }
     }
