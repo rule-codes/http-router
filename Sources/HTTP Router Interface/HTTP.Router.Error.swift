@@ -1,4 +1,5 @@
 #if Interface
+    import Either
     import HTTP
     import HTTP_Router
     import IETF_RFC_9110
@@ -10,7 +11,7 @@
             return self
         }
 
-        func unanswered() throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+        func unanswered() throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             guard self == .mismatch else { throw self }
             return nil
         }

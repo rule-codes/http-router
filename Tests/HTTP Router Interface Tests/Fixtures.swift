@@ -341,16 +341,8 @@
 
         static func response(
             writing output: AsyncThrowingStream<String, any Swift.Error>
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
-            var content: [Byte] = []
-            do {
-                for try await line in output {
-                    content += bytes(line + "\n")
-                }
-            } catch {
-                throw .unprintable
-            }
-            return .init(status: .ok, content: content)
+        ) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+            .init(status: .ok, content: .init(output.map { line in bytes(line + "\n") }) { _ in .unprintable })
         }
     }
 

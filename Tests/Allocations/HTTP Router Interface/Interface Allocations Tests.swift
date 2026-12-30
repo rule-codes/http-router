@@ -108,7 +108,7 @@
             return Chime("a")
         }
 
-        static func response(writing output: consuming Chime) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
+        static func response(writing output: consuming Chime) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
             .init(status: .ok)
         }
     }
@@ -513,24 +513,24 @@
                     Benchmark.consume(try await Bell.response(to: Fixture.ring, with: Fixture.bell))
                 } catch {}
             }
-            Self.record("Interface::Interface.Cons.response(to:with:)", expected: 3) { () async in
+            Self.record("Interface::Interface.Cons.answer(to:with:)", expected: 3) { () async in
                 do {
-                    Benchmark.consume(try await Bell.Structure.Operations.response(to: Fixture.ring, with: Fixture.bell))
+                    Benchmark.consume(try await Bell.Structure.Operations.answer(to: Fixture.ring, with: Fixture.bell))
                 } catch {}
             }
-            Self.record("Interface::Interface.Cons.response(to:in:)", expected: 4) { () async in
+            Self.record("Interface::Interface.Cons.answer(to:in:)", expected: 4) { () async in
                 do {
-                    Benchmark.consume(try await Tower.Structure.Members.response(to: Fixture.ring, in: Fixture.tower))
+                    Benchmark.consume(try await Tower.Structure.Members.answer(to: Fixture.ring, in: Fixture.tower))
                 } catch {}
             }
-            Self.record("Interface::Interface.Empty.response(to:with:)", expected: 0) { () async in
+            Self.record("Interface::Interface.Empty.answer(to:with:)", expected: 0) { () async in
                 do {
-                    Benchmark.consume(try await Tower.Structure.Operations.response(to: Fixture.ring, with: Fixture.tower))
+                    Benchmark.consume(try await Tower.Structure.Operations.answer(to: Fixture.ring, with: Fixture.tower))
                 } catch {}
             }
-            Self.record("Interface::Interface.Empty.response(to:in:)", expected: 0) { () async in
+            Self.record("Interface::Interface.Empty.answer(to:in:)", expected: 0) { () async in
                 do {
-                    Benchmark.consume(try await Bell.Structure.Members.response(to: Fixture.ring, in: Fixture.bell))
+                    Benchmark.consume(try await Bell.Structure.Members.answer(to: Fixture.ring, in: Fixture.bell))
                 } catch {}
             }
             Self.record("HTTP.Operation.output(of:over:)", expected: 4) { () async in

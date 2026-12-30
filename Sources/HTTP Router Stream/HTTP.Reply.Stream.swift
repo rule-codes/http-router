@@ -39,37 +39,45 @@
         func response<Part: Sendable, Failure: HTTP.Failure>(
             writing stream: HTTP.Stream<Part, Failure>,
             as parts: Parts<Part>
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
-            var content: [UInt8] = []
-            var iterator = stream.makeAsyncIterator()
-            while true {
-                let part: Part?
-                do throws(Failure) {
-                    part = try await iterator.next()
-                } catch {
-                    content += try written(error)
-                    break
-                }
-                guard let part else {
-                    if case .word(let word) = end { content += try frame(word, named: nil) }
-                    break
-                }
-                content += try written(part, as: parts)
-            }
-            return .init(
+        ) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>> {
+            .init(
                 status: .ok,
                 headers: [HTTP.Field(name: .contentType, value: contentType)],
-                content: content.map(Byte.init(bitPattern:))
+                content: chunks(writing: stream, as: parts)
             )
         }
 
-        private func written<Part>(_ part: Part, as parts: Parts<Part>) throws(HTTP.Router.Error) -> [UInt8] {
+        private func chunks<Part: Sendable, Failure: HTTP.Failure>(
+            writing stream: HTTP.Stream<Part, Failure>,
+            as parts: Parts<Part>
+        ) -> HTTP.Stream<[Byte], HTTP.Router.Error> {
+            HTTP.Stream {
+                var iterator = stream.makeAsyncIterator()
+                var isEnded = false
+                return .init { () async throws(HTTP.Router.Error) -> [Byte]? in
+                    guard !isEnded else { return nil }
+                    let part: Part?
+                    do throws(Failure) {
+                        part = try await iterator.next()
+                    } catch {
+                        isEnded = true
+                        return try written(error)
+                    }
+                    if let part { return try written(part, as: parts) }
+                    isEnded = true
+                    guard case .word(let word) = end else { return nil }
+                    return try frame(word.utf8, named: nil)
+                }
+            }
+        }
+
+        private func written<Part>(_ part: Part, as parts: Parts<Part>) throws(HTTP.Router.Error) -> [Byte] {
             #if AmazonEventStream
                 if case .messages(let layouts) = framing { return try Self.bytes(try parts.event(part, layouts)) }
             #endif
             if framing.isBytes {
                 guard case .bytes(_, let write) = parts.form else { throw .unprintable }
-                return write(part).map(\.bitPattern)
+                return write(part)
             }
             guard case .json(_, let write) = parts.form else { throw .unprintable }
             let json: JSON::JSON
@@ -78,19 +86,19 @@
             } catch {
                 throw .unprintable
             }
-            guard framing == .named || framing == .text else { return try frame(json.serialize(), named: nil) }
+            guard framing == .named || framing == .text else { return try frame(json.serialize(as: [UInt8].self), named: nil) }
             let name: Swift.String
-            let data: Swift.String
+            let data: [UInt8]
             do throws(JSON::JSON.Error) {
                 name = try Swift.String.coder.parse(json: json["event"])
-                data = framing == .text ? try Swift.String.coder.parse(json: json["data"]) : json["data"].serialize()
+                data = framing == .text ? Array(try Swift.String.coder.parse(json: json["data"]).utf8) : json["data"].serialize(as: [UInt8].self)
             } catch {
                 throw .unprintable
             }
             return try frame(data, named: name)
         }
 
-        private func written<Failure: HTTP.Failure>(_ failure: Failure) throws(HTTP.Router.Error) -> [UInt8] {
+        private func written<Failure: HTTP.Failure>(_ failure: Failure) throws(HTTP.Router.Error) -> [Byte] {
             guard !framing.isBytes else { throw .unprintable }
             var refused = HTTP.Router.Response.blank
             try Failure.refusal.serialize(failure, into: &refused)
@@ -100,28 +108,35 @@
                     return try Self.bytes(.exception(type, payload: refused.content ?? []))
                 }
             #endif
-            let text = Swift.String(decoding: (refused.content ?? []).map(\.bitPattern), as: UTF8.self)
-            guard framing.isEvents || !text.isEmpty else { throw .unprintable }
-            return try frame(text, named: "error")
+            let content = refused.content ?? []
+            guard framing.isEvents || !content.isEmpty else { throw .unprintable }
+            return try frame([UInt8](bitPatterns: content), named: "error")
         }
 
         #if AmazonEventStream
-            private static func bytes(_ event: Amazon.EventStream.Event) throws(HTTP.Router.Error) -> [UInt8] {
+            private static func bytes(_ event: Amazon.EventStream.Event) throws(HTTP.Router.Error) -> [Byte] {
                 do throws(Amazon.EventStream.Error) {
-                    return try event.message.bytes().map(\.bitPattern)
+                    return try event.message.bytes()
                 } catch {
                     throw .unprintable
                 }
             }
         #endif
 
-        private func frame(_ text: Swift.String, named name: Swift.String?) throws(HTTP.Router.Error) -> [UInt8] {
-            guard framing.isEvents else { return Array(text.utf8) + [0x0A] }
+        private func frame(_ data: some Swift.Collection<UInt8>, named name: Swift.String?) throws(HTTP.Router.Error) -> [Byte] {
+            var frame: [Byte] = []
+            frame.reserveCapacity(data.count + 64)
+            guard framing.isEvents else {
+                frame.append(bitPatterns: data)
+                frame.append(Byte(bitPattern: 0x0A))
+                return frame
+            }
             do throws(WHATWG.HTML.Event.Stream.Event.Error) {
                 let type = try name.map { name throws(WHATWG.HTML.Event.Stream.Event.Error) in
                     try WHATWG.HTML.Event.Stream.Event.Name(validating: name)
                 }
-                return WHATWG.HTML.Event.Stream.Event(type: type, data: text).bytes
+                WHATWG.HTML.Event.Stream.Event.Serializer().serialize(.init(type: type), data: data, into: &frame)
+                return frame
             } catch {
                 throw .unprintable
             }

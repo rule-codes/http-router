@@ -1,4 +1,5 @@
 #if Interface
+    public import Either
     import Operation
     public import IETF_RFC_9110
     public import HTTP
@@ -10,15 +11,15 @@
         public protocol Members: HTTP.Router.Members {
             static func children<Transport: HTTP.Transport>(over transport: Transport) -> Children
 
-            static func response(
+            static func answer(
                 to request: HTTP.Router.Request,
                 in parent: Parent
-            ) async throws(HTTP.Router.Error) -> HTTP.Router.Response?
+            ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer?
 
-            static func response(
+            static func answer(
                 to call: Parent.Call,
                 in parent: Parent
-            ) async throws(HTTP.Router.Error) -> HTTP.Router.Response?
+            ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer?
         }
     }
 
@@ -26,17 +27,17 @@
 
         public static func children<Transport: HTTP.Transport>(over transport: Transport) {}
 
-        public static func response(
+        public static func answer(
             to request: HTTP.Router.Request,
             in parent: Owner
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             nil
         }
 
-        public static func response(
+        public static func answer(
             to call: Owner.Call,
             in parent: Owner
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             nil
         }
     }
@@ -56,32 +57,32 @@
             .init(Head.Value(over: transport), Tail.children(over: transport))
         }
 
-        public static func response(
+        public static func answer(
             to request: HTTP.Router.Request,
             in parent: Head.Owner
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             var absent = HTTP.Router.Error.mismatch
             do throws(HTTP.Router.Error) {
-                if let response = try await Head.Value.responded(to: request, with: Head.value.get(parent)) { return response }
+                if let answer = try await Head.Value.answered(to: request, with: Head.value.get(parent)) { return answer }
             } catch {
                 absent = try error.absent()
             }
             do throws(HTTP.Router.Error) {
-                if let response = try await Tail.response(to: request, in: parent) { return response }
+                if let answer = try await Tail.answer(to: request, in: parent) { return answer }
             } catch {
                 throw error.after(absent)
             }
             return try absent.unanswered()
         }
 
-        public static func response(
+        public static func answer(
             to call: Head.Owner.Call,
             in parent: Head.Owner
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             guard let child = Head.calls.extract(call) else {
-                return try await Tail.response(to: call, in: parent)
+                return try await Tail.answer(to: call, in: parent)
             }
-            return try await Head.Value.response(to: child, with: Head.value.get(parent))
+            return try await Head.Value.answer(to: child, with: Head.value.get(parent))
         }
     }
 
@@ -94,32 +95,32 @@
             .init(Left.children(over: transport), Right.children(over: transport))
         }
 
-        public static func response(
+        public static func answer(
             to request: HTTP.Router.Request,
             in parent: Left.Parent
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             var absent = HTTP.Router.Error.mismatch
             do throws(HTTP.Router.Error) {
-                if let response = try await Left.response(to: request, in: parent) { return response }
+                if let answer = try await Left.answer(to: request, in: parent) { return answer }
             } catch {
                 absent = try error.absent()
             }
             do throws(HTTP.Router.Error) {
-                if let response = try await Right.response(to: request, in: parent) { return response }
+                if let answer = try await Right.answer(to: request, in: parent) { return answer }
             } catch {
                 throw error.after(absent)
             }
             return try absent.unanswered()
         }
 
-        public static func response(
+        public static func answer(
             to call: Left.Parent.Call,
             in parent: Left.Parent
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            if let response = try await Left.response(to: call, in: parent) {
-                return response
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
+            if let answer = try await Left.answer(to: call, in: parent) {
+                return answer
             }
-            return try await Right.response(to: call, in: parent)
+            return try await Right.answer(to: call, in: parent)
         }
     }
 #endif

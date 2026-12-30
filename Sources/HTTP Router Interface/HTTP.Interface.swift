@@ -1,4 +1,5 @@
 #if Interface
+    public import Either
     import Operation
     public import IETF_RFC_9110
     public import HTTP
@@ -42,8 +43,22 @@
             to request: HTTP.Router.Request,
             with implementation: Self
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            try await answer(to: request, with: implementation)?.whole()
+        }
+
+        public static func response(
+            to call: Call,
+            with implementation: Self
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+            try await answer(to: call, with: implementation)?.whole()
+        }
+
+        public static func answer(
+            to request: HTTP.Router.Request,
+            with implementation: Self
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             do throws(HTTP.Router.Error) {
-                return try await responded(to: request, with: implementation)
+                return try await answered(to: request, with: implementation)
             } catch {
                 guard case .refused = error else {
                     throw error
@@ -52,32 +67,32 @@
             }
         }
 
-        package static func responded(
+        package static func answered(
             to request: HTTP.Router.Request,
             with implementation: Self
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
             var absent = HTTP.Router.Error.mismatch
             do throws(HTTP.Router.Error) {
-                if let response = try await Structure.Operations.response(to: request, with: implementation) { return response }
+                if let answer = try await Structure.Operations.answer(to: request, with: implementation) { return answer }
             } catch {
                 absent = try error.absent()
             }
             do throws(HTTP.Router.Error) {
-                if let response = try await Structure.Members.response(to: request, in: implementation) { return response }
+                if let answer = try await Structure.Members.answer(to: request, in: implementation) { return answer }
             } catch {
                 throw error.after(absent)
             }
             return try absent.unanswered()
         }
 
-        public static func response(
+        public static func answer(
             to call: Call,
             with implementation: Self
-        ) async throws(HTTP.Router.Error) -> HTTP.Router.Response? {
-            if let response = try await Structure.Operations.response(to: call, with: implementation) {
-                return response
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer? {
+            if let answer = try await Structure.Operations.answer(to: call, with: implementation) {
+                return answer
             }
-            return try await Structure.Members.response(to: call, in: implementation)
+            return try await Structure.Members.answer(to: call, in: implementation)
         }
     }
 #endif

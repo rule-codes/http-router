@@ -246,7 +246,7 @@
                 .init(status: .ok)
             })
 
-            #expect(try await Interface.Empty<Shop.API>.response(to: .ping(), in: shop) == nil)
+            #expect(try await Interface.Empty<Shop.API>.answer(to: .ping(), in: shop) == nil)
         }
 
         @Test(.timeLimit(.minutes(1)))

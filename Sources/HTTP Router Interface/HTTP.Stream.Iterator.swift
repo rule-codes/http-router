@@ -1,4 +1,4 @@
-#if Stream && Interface && JSON
+#if Interface
     public import HTTP
 
     extension HTTP.Stream {

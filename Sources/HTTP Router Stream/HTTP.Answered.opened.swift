@@ -1,5 +1,6 @@
 #if Stream && Interface && JSON
     import Byte
+    import Either
     import HTTP
     import HTTP_Router
     import HTTP_Router_Interface
@@ -41,10 +42,10 @@
             return (.init(status: response.status, headers: response.headers), body)
         }
 
-        static func refused(_ failure: Failure) throws(HTTP.Router.Error) -> HTTP.Router.Response {
+        static func refused(_ failure: Failure) throws(HTTP.Router.Error) -> HTTP.Router.Answer {
             var response = HTTP.Router.Response.blank
             try Failure.refusal.serialize(failure, into: &response)
-            return response
+            return .left(response)
         }
 
         private static func refusal<Chunks: AsyncSequence>(

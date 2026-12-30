@@ -1,5 +1,6 @@
 #if Stream && Interface && JSON
     public import Coder
+    public import Either
     public import HTTP
     public import HTTP_Router
     public import HTTP_Router_Interface
@@ -54,6 +55,13 @@
             to input: Input,
             with owner: Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
+            try await answer(to: input, with: owner).whole()
+        }
+
+        public static func answer(
+            to input: Input,
+            with owner: Owner
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer {
             let output: Output
             do throws(Failure) {
                 output = try await run(owner, input)
@@ -61,13 +69,13 @@
                 return try refused(error)
             }
             guard output.status.isSuccessful else { throw .unprintable }
-            var response = HTTP.Router.Response(status: output.status)
-            try headers.serialize(output.headers, into: &response)
-            let written = try await stream.response(writing: output.body, as: parts)
+            var head = HTTP.Router.Response(status: output.status)
+            try headers.serialize(output.headers, into: &head)
+            var response = stream.response(writing: output.body, as: parts)
             response.status = output.status
-            for field in written.headers where response.headers[field.name].isEmpty { response.headers.append(field) }
-            response.content = written.content
-            return response
+            for field in response.headers where head.headers[field.name].isEmpty { head.headers.append(field) }
+            response.headers = head.headers
+            return .right(response)
         }
     }
 #endif

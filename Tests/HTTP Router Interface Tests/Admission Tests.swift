@@ -102,6 +102,29 @@
             #expect(seen.kept.withLock { $0 } == ["ada"])
         }
 
+        @Test
+        func `an admitted request for a stream is answered in parts, and a refused one whole`() async throws {
+            var asked = try Shop.API.router.request(for: .orders(.watch(id: "o1")))
+            let shop = Shop.API(ping: { _ in }, orders: .holding([]))
+            let refused = await HTTP.answer(
+                streaming: asked,
+                admitting: Secret.Token("shared"),
+                otherwise: Stopped.closed,
+                refusing: Stopped.Coder(),
+                with: shop
+            )
+            #expect(refused.left?.status == .serviceUnavailable)
+            asked.headers.append(HTTP.Field(name: .authorization, value: .init(unchecked: "Bearer shared")))
+            let admitted = await HTTP.answer(
+                streaming: asked,
+                admitting: Secret.Token("shared"),
+                otherwise: Stopped.closed,
+                refusing: Stopped.Coder(),
+                with: shop
+            )
+            #expect(admitted.right?.status == .ok)
+        }
+
         @Test(arguments: [nil, "other-token"])
         func `a refused request is answered 401 with the reason and reaches no witness`(bearer: String?) async throws {
             let seen = Seen()

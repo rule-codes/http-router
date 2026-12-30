@@ -21,12 +21,18 @@
             ) async throws(Self.Failure) -> Self.Output
 
             static func response(to input: Self.Input, with owner: Self.Owner) async throws(HTTP.Router.Error) -> HTTP.Router.Response
+
+            static func answer(to input: Self.Input, with owner: Self.Owner) async throws(HTTP.Router.Error) -> HTTP.Router.Answer
         }
     }
 
     extension HTTP.Answered {
 
         public static var isAddressed: Bool { false }
+
+        public static func answer(to input: Input, with owner: Owner) async throws(HTTP.Router.Error) -> HTTP.Router.Answer {
+            .left(try await response(to: input, with: owner))
+        }
     }
 
     extension HTTP.Answered {

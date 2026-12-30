@@ -1,4 +1,5 @@
 #if Interface && JSON && Form
+    import Either
     import HTTP
     import HTTP_Router
     import HTTP_Router_Interface
@@ -101,7 +102,7 @@
         @Test
         func `a list with an operation after its first is walked in order`() async throws {
             func name(_ signs: Signs) async throws(HTTP.Router.Error) -> String? {
-                try await List.response(to: Maze.request(signs), with: Maze.api)?.headers[.receiptNumber].first?.text
+                try await List.answer(to: Maze.request(signs), with: Maze.api)?.left?.headers[.receiptNumber].first?.text
             }
             #expect(try await name(["leave": .open]) == "leave")
             #expect(try await name(["enter": .refused, "leave": .open]) == "leave")
@@ -109,8 +110,8 @@
             await #expect(throws: Maze.Door(name: "enter").refusal) { try await name(["enter": .refused]) }
             await #expect(throws: Maze.Door(name: "enter").refusal) { try await name(["enter": .refused, "leave": .refused]) }
             await #expect(throws: HTTP.Router.Error.malformed) { try await name(["enter": .malformed, "leave": .open]) }
-            #expect(try await List.response(to: .leave(), with: Maze.api)?.headers[.receiptNumber].first?.text == "leave")
-            #expect(try await List.response(to: .left(.turn()), with: Maze.api) == nil)
+            #expect(try await List.answer(to: .leave(), with: Maze.api)?.left?.headers[.receiptNumber].first?.text == "leave")
+            #expect(try await List.answer(to: .left(.turn()), with: Maze.api) == nil)
         }
 
         @Test
@@ -131,15 +132,15 @@
             #expect(try Children.request(for: .right(.turn()), into: &request))
             #expect(try Children.call(strictly: &request) == .right(.turn()))
             #expect(try !Children.request(for: .enter(), into: &request))
-            #expect(try await Children.response(to: Maze.request(["right": .open]), in: Maze.api)?.headers[.receiptNumber].first?.text == "right")
-            #expect(try await Children.response(to: .right(.turn()), in: Maze.api)?.headers[.receiptNumber].first?.text == "right")
-            #expect(try await Children.response(to: .enter(), in: Maze.api) == nil)
-            #expect(try await Children.response(to: Maze.request([:]), in: Maze.api) == nil)
+            #expect(try await Children.answer(to: Maze.request(["right": .open]), in: Maze.api)?.left?.headers[.receiptNumber].first?.text == "right")
+            #expect(try await Children.answer(to: .right(.turn()), in: Maze.api)?.left?.headers[.receiptNumber].first?.text == "right")
+            #expect(try await Children.answer(to: .enter(), in: Maze.api) == nil)
+            #expect(try await Children.answer(to: Maze.request([:]), in: Maze.api) == nil)
             await #expect(throws: Maze.Door(name: "left").refusal) {
-                try await Children.response(to: Maze.request(["left": .refused, "right": .refused]), in: Maze.api)
+                try await Children.answer(to: Maze.request(["left": .refused, "right": .refused]), in: Maze.api)
             }
             await #expect(throws: HTTP.Router.Error.malformed) {
-                try await Children.response(to: Maze.request(["left": .refused, "right": .malformed]), in: Maze.api)
+                try await Children.answer(to: Maze.request(["left": .refused, "right": .malformed]), in: Maze.api)
             }
         }
     }

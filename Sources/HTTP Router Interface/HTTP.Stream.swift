@@ -1,4 +1,4 @@
-#if Stream && Interface && JSON
+#if Interface
     public import HTTP
 
     extension HTTP {
@@ -19,6 +19,22 @@
             self.init {
                 var rest = elements[...]
                 return Iterator { () async throws(Failure) -> Element? in rest.popFirst() }
+            }
+        }
+
+        public init<Source: AsyncSequence & Sendable>(
+            _ source: Source,
+            transform: @escaping @Sendable (Source.Failure) -> Failure
+        ) where Source.Element == Element {
+            self.init {
+                var iterator = source.makeAsyncIterator()
+                return Iterator { () async throws(Failure) -> Element? in
+                    do throws(Source.Failure) {
+                        return try await iterator.next(isolation: #isolation)
+                    } catch {
+                        throw transform(error)
+                    }
+                }
             }
         }
     }

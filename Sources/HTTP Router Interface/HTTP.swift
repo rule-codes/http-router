@@ -1,5 +1,6 @@
 #if Interface
     import Byte
+    public import Either
     import Operation
     public import HTTP
     public import HTTP_Router
@@ -11,15 +12,30 @@
             _ request: HTTP.Router.Request,
             with implementation: Owner
         ) async -> HTTP.Router.Response {
+            await HTTP.response(gathering: await HTTP.answer(streaming: request, with: implementation))
+        }
+
+        public static func answer<Owner: HTTP.Interface>(
+            streaming request: HTTP.Router.Request,
+            with implementation: Owner
+        ) async -> HTTP.Router.Answer {
             do throws(HTTP.Router.Error) {
-                return HTTP.response(answering: try await Owner.responded(to: request, with: implementation))
+                return HTTP.answer(answering: try await Owner.answered(to: request, with: implementation))
             } catch {
-                return HTTP.response(failing: error)
+                return .left(HTTP.response(failing: error))
             }
         }
 
-        static func response(answering response: HTTP.Router.Response?) -> HTTP.Router.Response {
-            response ?? .init(status: .notFound)
+        static func answer(answering answer: HTTP.Router.Answer?) -> HTTP.Router.Answer {
+            answer ?? .left(.init(status: .notFound))
+        }
+
+        static func response(gathering answer: HTTP.Router.Answer) async -> HTTP.Router.Response {
+            do throws(HTTP.Router.Error) {
+                return try await answer.whole()
+            } catch {
+                return HTTP.response(failing: error)
+            }
         }
 
         static func response(failing error: HTTP.Router.Error) -> HTTP.Router.Response {

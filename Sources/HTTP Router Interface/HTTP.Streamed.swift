@@ -1,6 +1,7 @@
 #if Interface
     import Parser
     public import Byte
+    public import Either
     public import HTTP
     public import HTTP_Router
     public import IETF_RFC_9110
@@ -14,7 +15,9 @@
                 reading response: HTTP.Message.Response<Chunks>
             ) throws(Self.Failure) -> Self.Output where Chunks.Element == [Byte]
 
-            static func response(writing output: consuming Self.Output) async throws(HTTP.Router.Error) -> HTTP.Router.Response
+            static func response(
+                writing output: consuming Self.Output
+            ) async throws(HTTP.Router.Error) -> HTTP.Message.Response<HTTP.Stream<[Byte], HTTP.Router.Error>>
         }
     }
 
@@ -37,15 +40,22 @@
             to input: Input,
             with owner: Owner
         ) async throws(HTTP.Router.Error) -> HTTP.Router.Response {
+            try await answer(to: input, with: owner).whole()
+        }
+
+        public static func answer(
+            to input: Input,
+            with owner: Owner
+        ) async throws(HTTP.Router.Error) -> HTTP.Router.Answer {
             let output: Output
             do throws(Failure) {
                 output = try await run(owner, input)
             } catch {
                 var response = HTTP.Router.Response.blank
                 try Failure.refusal.serialize(error, into: &response)
-                return response
+                return .left(response)
             }
-            return try await response(writing: output)
+            return .right(try await response(writing: output))
         }
     }
 #endif
