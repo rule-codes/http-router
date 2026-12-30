@@ -50,3 +50,6 @@ extension HTTP.Router.Routes: Parsing, Serializing, Coding {
         try tree.serialize(output, into: &buffer)
     }
 }
+
+extension HTTP.Router.Routes: Swift.Equatable where Tree: Swift.Equatable {}
+extension HTTP.Router.Routes: Swift.Hashable where Tree: Swift.Hashable {}

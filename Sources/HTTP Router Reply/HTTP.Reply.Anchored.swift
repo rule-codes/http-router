@@ -102,4 +102,7 @@
     }
 
     extension HTTP.Reply.Anchored: Coding {}
+
+    extension HTTP.Reply.Anchored: Swift.Equatable where Page: Swift.Equatable, Anchor: Swift.Equatable {}
+    extension HTTP.Reply.Anchored: Swift.Hashable where Page: Swift.Hashable, Anchor: Swift.Hashable {}
 #endif

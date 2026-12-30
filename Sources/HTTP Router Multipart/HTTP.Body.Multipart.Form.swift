@@ -74,4 +74,7 @@
             .init(.init(Value.fields))
         }
     }
+
+    extension HTTP.Body.Multipart.Form: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.Multipart.Form: Swift.Hashable where Value: Swift.Hashable {}
 #endif

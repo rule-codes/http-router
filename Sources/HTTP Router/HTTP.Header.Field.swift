@@ -51,3 +51,6 @@ extension HTTP.Header.Field: Parsing, Serializing, Coding {
         buffer.headers.append(HTTP.Field(name: name, value: value))
     }
 }
+
+extension HTTP.Header.Field: Swift.Equatable where Message: Swift.Equatable, Wrapped: Swift.Equatable {}
+extension HTTP.Header.Field: Swift.Hashable where Message: Swift.Hashable, Wrapped: Swift.Hashable {}

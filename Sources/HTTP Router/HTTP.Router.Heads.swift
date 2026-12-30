@@ -82,3 +82,6 @@ extension HTTP.Router {
         return output
     }
 }
+
+extension HTTP.Router.Heads: Swift.Equatable where Route: Swift.Equatable {}
+extension HTTP.Router.Heads: Swift.Hashable where Route: Swift.Hashable {}

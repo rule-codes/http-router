@@ -85,4 +85,7 @@
             .init(Value.fields, in: notation, marks: marks)
         }
     }
+
+    extension HTTP.Body.Marked: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.Marked: Swift.Hashable where Value: Swift.Hashable {}
 #endif

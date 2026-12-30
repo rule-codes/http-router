@@ -51,4 +51,8 @@
     }
 
     extension HTTP.Reply.Success: Coding {}
+
+    extension HTTP.Reply.Success: Swift.Sendable where Body: Swift.Sendable {}
+    extension HTTP.Reply.Success: Swift.Equatable where Body: Swift.Equatable {}
+    extension HTTP.Reply.Success: Swift.Hashable where Body: Swift.Hashable {}
 #endif

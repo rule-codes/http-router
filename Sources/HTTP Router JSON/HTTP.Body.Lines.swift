@@ -94,4 +94,7 @@
             .init(.init(Value.coder, type: type, subtype: subtype))
         }
     }
+
+    extension HTTP.Body.Lines: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.Lines: Swift.Hashable where Value: Swift.Hashable {}
 #endif

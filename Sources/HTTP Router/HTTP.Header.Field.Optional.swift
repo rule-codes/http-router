@@ -40,3 +40,6 @@ extension HTTP.Header.Field.Optional: Parsing, Serializing, Coding {
         try HTTP.Header.Field<Message, Wrapped>(name).serialize(output, into: &buffer)
     }
 }
+
+extension HTTP.Header.Field.Optional: Swift.Equatable where Message: Swift.Equatable, Wrapped: Swift.Equatable {}
+extension HTTP.Header.Field.Optional: Swift.Hashable where Message: Swift.Hashable, Wrapped: Swift.Hashable {}

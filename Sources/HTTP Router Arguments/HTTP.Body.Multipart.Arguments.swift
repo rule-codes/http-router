@@ -47,4 +47,7 @@
             try Form::Form.JSON(Value.Values.fields).serialize(output.values, into: &buffer)
         }
     }
+
+    extension HTTP.Body.Multipart.Arguments: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.Multipart.Arguments: Swift.Hashable where Value: Swift.Hashable {}
 #endif

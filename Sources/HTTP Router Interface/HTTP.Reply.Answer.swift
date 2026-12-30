@@ -74,4 +74,8 @@
             }
         }
     }
+
+    extension HTTP.Reply.Answer: Swift.Sendable where Success: Swift.Sendable, Refusal: Swift.Sendable {}
+    extension HTTP.Reply.Answer: Swift.Equatable where Success: Swift.Equatable, Refusal: Swift.Equatable {}
+    extension HTTP.Reply.Answer: Swift.Hashable where Success: Swift.Hashable, Refusal: Swift.Hashable {}
 #endif

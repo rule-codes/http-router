@@ -53,4 +53,7 @@
             JSON::JSON.Encode.encode(JSON::JSON.object(members).value, into: &buffer)
         }
     }
+
+    extension HTTP.Header.Arguments: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Header.Arguments: Swift.Hashable where Value: Swift.Hashable {}
 #endif

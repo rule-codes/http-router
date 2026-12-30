@@ -51,4 +51,8 @@
     }
 
     extension HTTP.Reply.Refusal: Coding {}
+
+    extension HTTP.Reply.Refusal: Swift.Sendable where Body: Swift.Sendable {}
+    extension HTTP.Reply.Refusal: Swift.Equatable where Body: Swift.Equatable {}
+    extension HTTP.Reply.Refusal: Swift.Hashable where Body: Swift.Hashable {}
 #endif

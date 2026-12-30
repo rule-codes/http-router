@@ -61,4 +61,7 @@
     }
 
     extension HTTP.Reply.Optional: Coding {}
+
+    extension HTTP.Reply.Optional: Swift.Equatable where Reply: Swift.Equatable {}
+    extension HTTP.Reply.Optional: Swift.Hashable where Reply: Swift.Hashable {}
 #endif

@@ -121,4 +121,7 @@
             .init(.init(marking: .init(name, value)))
         }
     }
+
+    extension HTTP.Body.Multipart.Uploading: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.Multipart.Uploading: Swift.Hashable where Value: Swift.Hashable {}
 #endif

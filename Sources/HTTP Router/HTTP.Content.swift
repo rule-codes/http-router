@@ -66,3 +66,7 @@ where Value.Output: ~Copyable {
 
 extension HTTP.Content: Coding
 where Value.Output: ~Copyable {}
+
+extension HTTP.Content: Swift.Sendable where Message: Swift.Sendable, Value: Swift.Sendable {}
+extension HTTP.Content: Swift.Equatable where Message: Swift.Equatable, Value: Swift.Equatable {}
+extension HTTP.Content: Swift.Hashable where Message: Swift.Hashable, Value: Swift.Hashable {}

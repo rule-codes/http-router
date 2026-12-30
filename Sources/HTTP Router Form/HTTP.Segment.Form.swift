@@ -73,4 +73,7 @@
             .init(Value.fields, allowing: allowed)
         }
     }
+
+    extension HTTP.Segment.Form: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Segment.Form: Swift.Hashable where Value: Swift.Hashable {}
 #endif

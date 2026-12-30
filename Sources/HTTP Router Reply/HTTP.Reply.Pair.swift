@@ -75,4 +75,8 @@
     }
 
     extension HTTP.Reply.Pair: Coding {}
+
+    extension HTTP.Reply.Pair: Swift.Sendable where Success: Swift.Sendable, Refusal: Swift.Sendable, Value: Swift.Sendable, Reason: Swift.Sendable {}
+    extension HTTP.Reply.Pair: Swift.Equatable where Success: Swift.Equatable, Refusal: Swift.Equatable, Value: Swift.Equatable, Reason: Swift.Equatable {}
+    extension HTTP.Reply.Pair: Swift.Hashable where Success: Swift.Hashable, Refusal: Swift.Hashable, Value: Swift.Hashable, Reason: Swift.Hashable {}
 #endif

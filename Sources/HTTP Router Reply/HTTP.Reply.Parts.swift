@@ -69,4 +69,7 @@
             status.isRedirection ? redirects : status.isSuccessful
         }
     }
+
+    extension HTTP.Reply.Parts: Swift.Equatable where Headers: Swift.Equatable, Content: Swift.Equatable {}
+    extension HTTP.Reply.Parts: Swift.Hashable where Headers: Swift.Hashable, Content: Swift.Hashable {}
 #endif

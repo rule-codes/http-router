@@ -80,4 +80,7 @@
             .init()
         }
     }
+
+    extension HTTP.Router.Calls: Swift.Equatable where Owner: Swift.Equatable {}
+    extension HTTP.Router.Calls: Swift.Hashable where Owner: Swift.Hashable {}
 #endif

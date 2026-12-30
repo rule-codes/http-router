@@ -51,3 +51,6 @@ extension HTTP.Body.Optional: Parsing, Serializing, Coding {
         try content.serialize(value, into: &buffer)
     }
 }
+
+extension HTTP.Body.Optional: Swift.Equatable where Content: Swift.Equatable {}
+extension HTTP.Body.Optional: Swift.Hashable where Content: Swift.Hashable {}

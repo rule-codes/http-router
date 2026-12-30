@@ -131,4 +131,7 @@
             }
         }
     }
+
+    extension HTTP.Header.Form: Swift.Equatable where Message: Swift.Equatable, Value: Swift.Equatable {}
+    extension HTTP.Header.Form: Swift.Hashable where Message: Swift.Hashable, Value: Swift.Hashable {}
 #endif

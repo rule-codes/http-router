@@ -93,4 +93,8 @@
             .init(HTTP.Reply.Redirect(to: page))
         }
     }
+
+    extension HTTP.Reply.Redirect: Swift.Sendable where Page: Swift.Sendable {}
+    extension HTTP.Reply.Redirect: Swift.Equatable where Page: Swift.Equatable {}
+    extension HTTP.Reply.Redirect: Swift.Hashable where Page: Swift.Hashable {}
 #endif

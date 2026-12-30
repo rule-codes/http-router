@@ -43,4 +43,8 @@
             try part.serialize(output.1, into: &buffer)
         }
     }
+
+    extension HTTP.Route.Builder.Leading: Swift.Sendable where Value: Swift.Sendable, Part: Swift.Sendable {}
+    extension HTTP.Route.Builder.Leading: Swift.Equatable where Value: Swift.Equatable, Part: Swift.Equatable {}
+    extension HTTP.Route.Builder.Leading: Swift.Hashable where Value: Swift.Hashable, Part: Swift.Hashable {}
 #endif

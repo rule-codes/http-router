@@ -76,4 +76,7 @@
             .init(HTTP.Reply.JSON(Output.coder), or: Failure.refusal)
         }
     }
+
+    extension HTTP.Reply.JSON: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Reply.JSON: Swift.Hashable where Value: Swift.Hashable {}
 #endif

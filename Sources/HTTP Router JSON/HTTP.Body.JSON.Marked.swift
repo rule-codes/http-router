@@ -75,4 +75,7 @@
             .init(.init(.init(Value.coder, marking: name, as: mark), type: type, subtype: subtype))
         }
     }
+
+    extension HTTP.Body.JSON.Marked: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.JSON.Marked: Swift.Hashable where Value: Swift.Hashable {}
 #endif

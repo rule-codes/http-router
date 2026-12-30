@@ -64,6 +64,9 @@
             buffer.append(contentsOf: text.map(Byte.init(bitPattern:)))
         }
     }
+
+    extension HTTP.Body.JSON: Swift.Equatable where Value: Swift.Equatable {}
+    extension HTTP.Body.JSON: Swift.Hashable where Value: Swift.Hashable {}
 #endif
 
 #if JSON
