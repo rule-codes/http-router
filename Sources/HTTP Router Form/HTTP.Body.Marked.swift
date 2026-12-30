@@ -46,7 +46,7 @@
             let bytes = try Self.bytes.parse(&rest)
             var node: Form::Form.Node
             do throws(Form::Form.Error) {
-                node = try Form::Form.Node(encoded: Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self), in: notation)
+                node = try Form::Form.Node(encoded: Swift.String(decoding: bytes.map { $0.bitPattern }, as: UTF8.self), in: notation)
             } catch {
                 throw .mismatch
             }

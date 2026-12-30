@@ -58,7 +58,7 @@
             }
             let pair: IETF.RFC.`6265`.Cookie.Pair
             do throws(IETF.RFC.`6265`.Cookie.Pair.Error) {
-                pair = try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self))
+                pair = try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map { $0.bitPattern }, as: UTF8.self))
             } catch {
                 throw .unprintable
             }

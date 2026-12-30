@@ -40,7 +40,7 @@
                 self.payload = payload
                 self.allowed = allowed
                 self.admits = admits
-                let placed = Set(paths.flatMap(\.fields))
+                let placed = Set(paths.flatMap { $0.fields })
                 let fields = Self.fields(of: payload.shape)
                 precondition(placed.isSubset(of: fields) && names.keys.allSatisfy(fields.contains), "a path or a query names a field the input does not have")
                 self.fields = Set(fields)
@@ -121,7 +121,7 @@
                 throw .unprintable
             }
             let written = Dictionary(grouping: pairs) { Swift.String($0.name.prefix { $0 != "[" }) }
-            let given = Set(paths.flatMap(\.fields)).intersection(written.keys)
+            let given = Set(paths.flatMap { $0.fields }).intersection(written.keys)
             guard
                 let path = paths.first(where: { Set($0.fields) == given }),
                 written.keys.allSatisfy(fields.contains)

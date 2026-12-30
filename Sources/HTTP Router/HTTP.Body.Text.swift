@@ -29,7 +29,7 @@ extension HTTP.Body.Text: Parsing, Serializing, Coding, HTTP.Body.Coder.`Protoco
     public static var contentType: HTTP.MediaType { .plain }
 
     public borrowing func parse(_ input: inout [Byte]) throws(Failure) -> String {
-        guard let text = String(validating: input.map(\.bitPattern), as: UTF8.self) else { throw .encoding }
+        guard let text = String(validating: input.map({ $0.bitPattern }), as: UTF8.self) else { throw .encoding }
         input = []
         return text
     }
