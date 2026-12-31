@@ -2,7 +2,7 @@ public import HTTP
 
 extension HTTP.Router {
 
-    public enum Error: Swift.Error, Hashable, Sendable {
+    public enum Error: Swift.Error, Hashable {
 
         case mismatch
 

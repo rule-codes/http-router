@@ -4,7 +4,7 @@
 
     extension HTTP.Body.Multipart {
 
-        public enum Error: Swift.Error, Hashable, Sendable {
+        public enum Error: Swift.Error, Hashable {
             case boundary
             case malformed
             case unprintable

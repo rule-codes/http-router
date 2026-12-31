@@ -5,7 +5,7 @@
 
     extension HTTP.Sitemap {
 
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
 
             case route(HTTP.Router.Error)
 

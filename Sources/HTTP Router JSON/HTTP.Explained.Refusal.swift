@@ -8,7 +8,7 @@
 
     extension HTTP.Explained {
 
-        @frozen public struct Refusal: Swift.Hashable, Sendable {
+        @frozen public struct Refusal: Swift.Hashable {
             public init() {}
         }
     }

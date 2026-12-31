@@ -7,7 +7,7 @@
 
     extension HTTP {
 
-        @frozen public enum Explained<Detail: HTTP.Explanation>: Swift.Error, Swift.Hashable, Sendable {
+        @frozen public enum Explained<Detail: HTTP.Explanation>: Swift.Error, Swift.Hashable {
 
             case refused(HTTP.Status, code: Swift.String?, reason: Swift.String?, content: [Byte])
             case unreachable
