@@ -57,6 +57,12 @@
         }
 
         @Test
+        func `a call that is not sent or not read is unreachable or unreadable`() {
+            #expect(HTTP.Explained<Detail>.unreachable(HTTP.Router.Error.mismatch) == .unreachable)
+            #expect(HTTP.Explained<Detail>.unreadable(.mismatch) == .unreadable)
+        }
+
+        @Test
         func `a success is not a refusal, and only a refusal is written`() {
             var response = HTTP.Router.Response(status: .ok)
             #expect(throws: HTTP.Router.Error.mismatch) { try HTTP.Explained<Detail>.refusal.parse(&response) }

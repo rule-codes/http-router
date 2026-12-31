@@ -158,6 +158,20 @@
         }
 
         @Test
+        func `a streaming operation asked for a whole response holds every part`() async throws {
+            let station = Station()
+            station.sending.yield(.init(note: "a"))
+            station.sending.finish()
+            let listened = try await Radio.API.Listen.response(to: .init(), with: station.radio)
+            #expect(listened.status == .ok)
+            #expect(String(decoding: (listened.content ?? []).map(\.bitPattern), as: UTF8.self).contains("\"a\""))
+            let headed = Station()
+            headed.sending.finish()
+            let shown = try await Radio.API.Show.response(to: .init(), with: headed.radio)
+            #expect(shown.status == .created)
+        }
+
+        @Test
         func `a failure that the framing cannot carry cuts the parts, and refuses the whole`() async throws {
             let radio = Station().radio
             let request = try Radio.API.router.request(for: .record(.init(tune: "a")))

@@ -77,6 +77,15 @@
         }
 
         @Test
+        func `a refusal is also the whole response`() async throws {
+            let orders = Self.orders(refusing: .refused(410, "gone"))
+            let response = try await Shop.Orders.Watch.response(to: .init(id: "o1"), with: orders)
+
+            #expect(response.status == HTTP.Status(410))
+            #expect(text(response.content) == "gone")
+        }
+
+        @Test
         func `a stream that is not sent is the failure's unreachable`() async {
             let shop = Shop.Orders(sending: { (_: HTTP.Router.Request) async throws(Down) -> HTTP.Router.Response in throw Down() })
 
