@@ -528,7 +528,11 @@ let package = Package(
                 .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
-                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+                .product(
+                    name: "Standard Library Extensions Test Support",
+                    package: "standard-library-extensions",
+                    condition: .when(traits: ["Interface", "JSON"])
+                ),
             ],
             resources: [.copy("Fixtures")]
         ),
@@ -559,7 +563,11 @@ let package = Package(
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Stream"])),
                 .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Stream"])),
                 .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
-                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+                .product(
+                    name: "Standard Library Extensions Test Support",
+                    package: "standard-library-extensions",
+                    condition: .when(traits: ["Form", "Interface", "JSON", "Multipart", "Stream"])
+                ),
             ]
         ),
         .testTarget(
