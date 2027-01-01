@@ -469,7 +469,6 @@ Each part is made when the reader asks for it, and a reader that goes away cance
 - `HTTP.Reply.Stream.Layout` (struct)
 - `HTTP.Reply.Stream.Layout.Payload` (enum)
 - `HTTP.Reply.Stream.Parts` (struct)
-- `HTTP.Stream` (typealias)
 - `HTTP.Headed` (protocol)
 - `HTTP.Streaming` (protocol)
 
