@@ -8,7 +8,7 @@
     import HTTP_Router
     import IANA_Media_Types
     import IETF_RFC_3986
-    import IETF_RFC_6265
+    import IETF_RFC_10025
     import IETF_RFC_6750
     import IETF_RFC_9110
     import Parser
@@ -85,7 +85,7 @@
 
         static let bearer = made { try IETF.RFC.`6750`.Bearer(token: "abc") }
 
-        static let cookie = made { try IETF.RFC.`6265`.Cookie.Name("token") }
+        static let cookie = made { try IETF.RFC.`10025`.Cookie.Name("token") }
 
         static let target = made { try HTTP.Target("/a") }
 

@@ -7,7 +7,7 @@
     import HTTP_Router
     import IANA_Media_Types
     import IETF_RFC_3986
-    import IETF_RFC_6265
+    import IETF_RFC_10025
     import IETF_RFC_9110
     import Parser
     import Serializer
@@ -201,9 +201,9 @@
         #if Cookie
             @Test
             func `a reply writes and reads a cookie`() throws {
-                let session = try IETF.RFC.`6265`.Cookie.Name("session")
-                let other = try IETF.RFC.`6265`.Cookie.Name("theme")
-                let cookie = HTTP.Cookie.Set(session, Text(), path: try IETF.RFC.`3986`.URI.Path("/"), maxAge: .seconds(60), httpOnly: true, extensions: ["SameSite=Lax"])
+                let session = try IETF.RFC.`10025`.Cookie.Name("session")
+                let other = try IETF.RFC.`10025`.Cookie.Name("theme")
+                let cookie = HTTP.Cookie.Set(session, Text(), path: try IETF.RFC.`3986`.URI.Path("/"), maxAge: .seconds(60), httpOnly: true, sameSite: .lax)
                 var reply = HTTP.Router.Response.blank
                 try HTTP.Cookie.Set(other, Text()).serialize("dark", into: &reply)
                 try cookie.serialize("s1", into: &reply)

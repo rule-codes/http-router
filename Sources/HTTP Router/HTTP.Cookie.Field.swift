@@ -2,7 +2,7 @@
     import Byte
     public import Coder
     public import HTTP
-    public import IETF_RFC_6265
+    public import IETF_RFC_10025
     public import IETF_RFC_9110
     import Parser
     import Serializer
@@ -11,11 +11,11 @@
 
         public struct Field<Coder: HTTP.Body.Coder.`Protocol`>: Sendable where Coder: Sendable {
 
-            public let name: IETF.RFC.`6265`.Cookie.Name
+            public let name: IETF.RFC.`10025`.Cookie.Name
 
             public let coder: Coder
 
-            public init(_ name: IETF.RFC.`6265`.Cookie.Name, _ coder: Coder) {
+            public init(_ name: IETF.RFC.`10025`.Cookie.Name, _ coder: Coder) {
                 self.name = name
                 self.coder = coder
             }
@@ -37,8 +37,8 @@
         public borrowing func parse(_ input: inout Input) throws(Failure) -> Coder.Output {
             let pairs = input.headers
                 .filter { $0.name == .cookie }
-                .flatMap { IETF.RFC.`6265`.Cookie.parse(skippingInvalidPairs: $0.value.text).pairs }
-            guard let value = IETF.RFC.`6265`.Cookie(pairs: pairs).value(named: name) else {
+                .flatMap { IETF.RFC.`10025`.Cookie.parse(skippingInvalidPairs: $0.value.text).pairs }
+            guard let value = IETF.RFC.`10025`.Cookie(pairs: pairs).value(named: name) else {
                 throw .mismatch
             }
             var bytes = value.utf8.map(Byte.init(bitPattern:))
@@ -56,9 +56,9 @@
             } catch {
                 throw .unprintable
             }
-            let pair: IETF.RFC.`6265`.Cookie.Pair
-            do throws(IETF.RFC.`6265`.Cookie.Pair.Error) {
-                pair = try IETF.RFC.`6265`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map { $0.bitPattern }, as: UTF8.self))
+            let pair: IETF.RFC.`10025`.Cookie.Pair
+            do throws(IETF.RFC.`10025`.Cookie.Pair.Error) {
+                pair = try IETF.RFC.`10025`.Cookie.Pair(name: name, value: Swift.String(decoding: bytes.map { $0.bitPattern }, as: UTF8.self))
             } catch {
                 throw .unprintable
             }

@@ -3,7 +3,7 @@
     import Coder
     public import HTTP
     public import HTTP_Router
-    public import IETF_RFC_6265
+    public import IETF_RFC_10025
     public import IETF_RFC_8439
     public import IETF_RFC_9110
     public import Random
@@ -12,14 +12,14 @@
 
         public struct Sealing: Sendable {
 
-            public let name: IETF.RFC.`6265`.Cookie.Name
+            public let name: IETF.RFC.`10025`.Cookie.Name
 
             public let key: IETF.RFC.`8439`.Key
 
             public let fill: @Sendable (inout MutableRawSpan) throws(Random.Error) -> Void
 
             public init(
-                _ name: IETF.RFC.`6265`.Cookie.Name,
+                _ name: IETF.RFC.`10025`.Cookie.Name,
                 key: IETF.RFC.`8439`.Key,
                 fill: @escaping @Sendable (inout MutableRawSpan) throws(Random.Error) -> Void
             ) {
@@ -44,10 +44,10 @@
                     fields.append(field)
                     continue
                 }
-                let pairs = IETF.RFC.`6265`.Cookie.parse(skippingInvalidPairs: field.value.text).pairs.compactMap { pair in
-                    name.matches(pair) ? plain(pair.value).flatMap { self.pair($0) } : pair
+                let pairs = IETF.RFC.`10025`.Cookie.parse(skippingInvalidPairs: field.value.text).pairs.compactMap { pair in
+                    pair.name == name.rawValue ? plain(pair.value).flatMap { self.pair($0) } : pair
                 }
-                guard !pairs.isEmpty, let value = Self.value(IETF.RFC.`6265`.Cookie(pairs: pairs).headerValue) else {
+                guard !pairs.isEmpty, let value = Self.value(IETF.RFC.`10025`.Cookie(pairs: pairs).headerValue) else {
                     continue
                 }
                 fields.append(HTTP.Field(name: .cookie, value: value))
@@ -61,7 +61,7 @@
             var fields: [HTTP.Field] = []
             fields.reserveCapacity(response.headers.count)
             for field in response.headers {
-                guard field.name == .setCookie, var cookie = Self.cookie(field.value.text), name.matches(cookie.pair) else {
+                guard field.name == .setCookie, let cookie = Self.cookie(field.value.text), cookie.pair.name == name.rawValue else {
                     fields.append(field)
                     continue
                 }
@@ -69,8 +69,9 @@
                 do {
                     _ = try sealed.encode(cookie.pair.value.utf8.map(Byte.init(bitPattern:)), into: &bytes)
                     let value = Swift.String(decoding: bytes.map(\.bitPattern), as: UTF8.self)
-                    cookie.pair = try IETF.RFC.`6265`.Cookie.Pair(name: name, value: value)
-                    fields.append(HTTP.Field(name: .setCookie, value: try HTTP.Field.Value(cookie.headerValue)))
+                    let pair = try IETF.RFC.`10025`.Cookie.Pair(name: name, value: value)
+                    let text = pair.serialized + cookie.attributes
+                    fields.append(HTTP.Field(name: .setCookie, value: try HTTP.Field.Value(text)))
                 } catch {
                     throw .unprintable
                 }
@@ -89,17 +90,21 @@
             }
         }
 
-        func pair(_ value: Swift.String) -> IETF.RFC.`6265`.Cookie.Pair? {
+        func pair(_ value: Swift.String) -> IETF.RFC.`10025`.Cookie.Pair? {
             do {
-                return try IETF.RFC.`6265`.Cookie.Pair(name: name, value: value)
+                return try IETF.RFC.`10025`.Cookie.Pair(name: name, value: value)
             } catch {
                 return nil
             }
         }
 
-        static func cookie(_ text: Swift.String) -> IETF.RFC.`6265`.Set.Cookie? {
+        static func cookie(_ text: Swift.String) -> (pair: IETF.RFC.`10025`.Cookie.Pair, attributes: Swift.Substring)? {
+            let end = text.firstIndex(of: ";") ?? text.endIndex
+            var segment = text[..<end]
+            while segment.first == " " || segment.first == "\t" { segment = segment.dropFirst() }
+            while segment.last == " " || segment.last == "\t" { segment = segment.dropLast() }
             do {
-                return try IETF.RFC.`6265`.Set.Cookie(text)
+                return (try IETF.RFC.`10025`.Cookie.Pair(segment), text[end...])
             } catch {
                 return nil
             }

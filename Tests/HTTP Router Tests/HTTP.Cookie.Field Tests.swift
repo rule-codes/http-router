@@ -4,10 +4,11 @@
     import HTTP
     import HTTP_Router
     import IETF_RFC_3986
-    import IETF_RFC_6265
+    import IETF_RFC_10025
     import IETF_RFC_9110
     import Optic_Case_Macro
     import Testing
+    import Time
 
     @Prisms
     @Folds
@@ -131,13 +132,43 @@
             #expect(response.headers.isEmpty)
         }
 
-        @Test(arguments: [Int64.min, 60, .max])
-        func `the age of a cookie is written in seconds, up to the last on either side`(seconds: Int64) throws {
+        @Test(arguments: [Duration.zero, .seconds(-1), .milliseconds(1500), .seconds(Int64.min)])
+        func `a cookie whose age is not a positive number of whole seconds is not written`(age: Duration) throws {
+            var response = HTTP.Router.Response.blank
+
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Cookie.Set(.other, UTF8Text(), maxAge: age).serialize("a", into: &response)
+            }
+            #expect(response.headers.isEmpty)
+        }
+
+        @Test(arguments: [1, 60, Int64.max])
+        func `the age of a cookie is written in seconds, up to the last one`(seconds: Int64) throws {
             var response = HTTP.Router.Response.blank
 
             try HTTP.Cookie.Set(.other, UTF8Text(), maxAge: .seconds(seconds)).serialize("a", into: &response)
 
             #expect(response.headers.map(\.value.text) == ["other=a; Max-Age=\(seconds)"])
+        }
+
+        @Test
+        func `a cookie is written with its expiry and its same-site rule`() throws {
+            var response = HTTP.Router.Response.blank
+
+            let cookie = HTTP.Cookie.Set(.other, UTF8Text(), expires: Time.Instant(secondsSinceUnixEpoch: 0), sameSite: .strict)
+            try cookie.serialize("a", into: &response)
+
+            #expect(response.headers.map(\.value.text) == ["other=a; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict"])
+        }
+
+        @Test
+        func `a cookie that a user agent would reject is not written`() throws {
+            var response = HTTP.Router.Response.blank
+
+            #expect(throws: HTTP.Router.Error.unprintable) {
+                try HTTP.Cookie.Set(.other, UTF8Text(), sameSite: IETF.RFC.`10025`.Set.Cookie.SameSite.none).serialize("a", into: &response)
+            }
+            #expect(response.headers.isEmpty)
         }
     }
 #endif

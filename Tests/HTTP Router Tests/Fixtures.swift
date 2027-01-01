@@ -6,8 +6,8 @@ import HTTP
 import HTTP_Router
 import HTTP_Router_Interface
 import IANA_Media_Types
+import IETF_RFC_10025
 import IETF_RFC_3986
-import IETF_RFC_6265
 import IETF_RFC_9110
 import Interface
 import Operation
@@ -16,7 +16,7 @@ import Optic_Prism_Macro
 import Parser
 import Serializer
 
-extension IETF.RFC.`6265`.Cookie.Name {
+extension IETF.RFC.`10025`.Cookie.Name {
 
     static let accessToken = checked { try Self("access_token") }
 

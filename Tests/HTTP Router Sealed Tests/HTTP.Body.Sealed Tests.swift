@@ -5,7 +5,7 @@
     import HTTP_Router
     import HTTP_Router_Sealed
     import IANA_Media_Types
-    import IETF_RFC_6265
+    import IETF_RFC_10025
     import IETF_RFC_8439
     import IETF_RFC_9110
     import Random
@@ -100,7 +100,7 @@
 
         @Test
         func `a sealed cookie is written and read back`() throws {
-            let cookie = HTTP.Cookie.Set(try IETF.RFC.`6265`.Cookie.Name("session"), Self.sealed(), httpOnly: true)
+            let cookie = HTTP.Cookie.Set(try IETF.RFC.`10025`.Cookie.Name("session"), Self.sealed(), httpOnly: true)
             var reply = HTTP.Router.Response.blank
             try cookie.serialize("member 42", into: &reply)
             #expect(try cookie.parse(&reply) == "member 42")

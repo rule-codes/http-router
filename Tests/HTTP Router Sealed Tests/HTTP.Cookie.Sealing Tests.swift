@@ -3,7 +3,7 @@
     import HTTP
     import HTTP_Router
     import HTTP_Router_Sealed
-    import IETF_RFC_6265
+    import IETF_RFC_10025
     import IETF_RFC_8439
     import IETF_RFC_9110
     import Random
@@ -17,7 +17,7 @@
         static let other = IETF.RFC.`8439`.Key(Swift.Array(repeating: 7, count: 32))!
 
         static func sealing(_ key: IETF.RFC.`8439`.Key = key) throws -> HTTP.Cookie.Sealing {
-            HTTP.Cookie.Sealing(try IETF.RFC.`6265`.Cookie.Name("session"), key: key) { (span: inout MutableRawSpan) throws(Random.Error) in
+            HTTP.Cookie.Sealing(try IETF.RFC.`10025`.Cookie.Name("session"), key: key) { (span: inout MutableRawSpan) throws(Random.Error) in
                 for index in 0..<span.byteCount { span.storeBytes(of: 1, toByteOffset: index, as: Swift.UInt8.self) }
             }
         }
@@ -37,7 +37,7 @@
         }
 
         static func value(of response: HTTP.Router.Response, at index: Swift.Int = 0) throws -> Swift.String {
-            try IETF.RFC.`6265`.Set.Cookie(response.headers[.setCookie][index].text).pair.value
+            try IETF.RFC.`10025`.Set.Cookie.Received(response.headers[.setCookie][index].text).value
         }
 
         @Test
@@ -104,7 +104,7 @@
 
         @Test
         func `a cookie is not sent plain where it cannot be sealed`() throws {
-            let sealing = HTTP.Cookie.Sealing(try IETF.RFC.`6265`.Cookie.Name("session"), key: Self.key) {
+            let sealing = HTTP.Cookie.Sealing(try IETF.RFC.`10025`.Cookie.Name("session"), key: Self.key) {
                 (_: inout MutableRawSpan) throws(Random.Error) in throw .entropyNotReady
             }
             #expect(throws: HTTP.Router.Error.unprintable) { try sealing.sealed(Self.response("session=member42")) }
