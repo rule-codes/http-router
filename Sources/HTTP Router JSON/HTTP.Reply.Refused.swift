@@ -80,10 +80,10 @@
             into buffer: inout HTTP.Router.Response
         ) throws(HTTP.Router.Error) {
             let value = copy output
-            var text: [UInt8] = []
+            let text: [Byte]
             let field: HTTP.Field
             do {
-                try Value.coder.serialize(value, into: &text)
+                text = try Value.coder.serialize(value)
                 field = try HTTP.Field(contentType: .json)
             } catch {
                 throw .unprintable
@@ -91,7 +91,7 @@
             buffer.status = status.map { status in status(value) } ?? .badRequest
             buffer.headers.remove(.contentType)
             buffer.headers.append(field)
-            buffer.content = text.map(Byte.init(bitPattern:))
+            buffer.content = text
         }
     }
 #endif

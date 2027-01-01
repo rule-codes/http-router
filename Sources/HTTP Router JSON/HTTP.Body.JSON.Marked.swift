@@ -30,8 +30,6 @@
 
         public typealias Output = Value.Output
 
-        public typealias Buffer = [UInt8]
-
         public typealias Failure = JSON::JSON.Error
 
         public typealias Body = Never
@@ -46,7 +44,7 @@
             return try coder.parse(json: .object(members.filter { $0.key != name }.map { ($0.key, $0.value) }))
         }
 
-        public func serialize(_ output: borrowing Value.Output, into buffer: inout [UInt8]) throws(JSON::JSON.Error) {
+        public func serialize(_ output: borrowing Value.Output, into buffer: inout Buffer) throws(JSON::JSON.Error) {
             guard let members = try coder.json(output).object else {
                 throw .typeMismatch(expected: "an object", got: "another value")
             }

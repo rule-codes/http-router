@@ -124,8 +124,7 @@
 
             #expect(coder.shape(in: &trail) == coder.shape)
             #expect(try coder.parse(#"{"to":"a"}"#) == Letter(values: ["to": "a"], files: [:]))
-            var written: [UInt8] = []
-            try coder.serialize(try #require(Letter(values: ["to": "a"], files: [:])), into: &written)
+            let written: [Byte] = try coder.serialize(try #require(Letter(values: ["to": "a"], files: [:])))
             #expect(String(decoding: written, as: UTF8.self) == #"{"to":"a"}"#)
         }
 
@@ -133,9 +132,7 @@
         func `the arguments of header fields name each prefix, in order`() throws {
             let coder = HTTP.Header.Arguments<Labels>()
             let labels = Labels(values: [:], prefixed: ["X-Label-": ["a": "1"], "X-Extra-": ["b": "2"]])
-            var written: [UInt8] = []
-
-            try coder.serialize(labels, into: &written)
+            let written: [Byte] = try coder.serialize(labels)
 
             #expect(String(decoding: written, as: UTF8.self) == #"{"X-Extra-":{"b":"2"},"X-Label-":{"a":"1"}}"#)
             guard case .object(let members) = HTTP.Header.Arguments<Tags>().shape.unnamed else {
@@ -154,7 +151,7 @@
         @Test
         func `an upload that holds a file is not written as arguments`() throws {
             let letter = try #require(Letter(values: ["to": "a"], files: ["key": [.init(name: "a.txt", content: [])]]))
-            var written: [UInt8] = []
+            var written: HTTP.Body.Multipart.Arguments<Letter>.Buffer = []
             #expect(throws: JSON.Error.typeMismatch(expected: "a value without files", got: "Letter")) {
                 try HTTP.Body.Multipart.Arguments<Letter>().serialize(letter, into: &written)
             }
@@ -173,8 +170,7 @@
 
         @Test
         func `a prefix without fields is not written`() throws {
-            var written: [UInt8] = []
-            try HTTP.Header.Arguments<Labels>().serialize(Labels(values: [:], prefixed: ["X-Label-": [:]]), into: &written)
+            let written: [Byte] = try HTTP.Header.Arguments<Labels>().serialize(Labels(values: [:], prefixed: ["X-Label-": [:]]))
             #expect(String(decoding: written, as: UTF8.self) == "{}")
         }
 
@@ -187,7 +183,7 @@
 
         @Test
         func `header fields that are one text and no object are not written`() {
-            var written: [UInt8] = []
+            var written: HTTP.Header.Arguments<Bare>.Buffer = []
             #expect(throws: JSON.Error.typeMismatch(expected: "an object", got: #""a""#)) {
                 try HTTP.Header.Arguments<Bare>().serialize(Bare(values: "a", prefixed: [:]), into: &written)
             }

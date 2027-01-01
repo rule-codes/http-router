@@ -26,8 +26,6 @@
 
         public typealias Input = JSON::JSON.Span.Stream
 
-        public typealias Buffer = [UInt8]
-
         public typealias Failure = JSON::JSON.Error
 
         public func parse(_ input: inout Input) throws(Failure) -> Output {
