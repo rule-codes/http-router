@@ -45,7 +45,7 @@
                     continue
                 }
                 let pairs = IETF.RFC.`10025`.Cookie.parse(skippingInvalidPairs: field.value.text).pairs.compactMap { pair in
-                    pair.name == name.rawValue ? plain(pair.value).flatMap { self.pair($0) } : pair
+                    pair.name == name.description ? plain(pair.value).flatMap { self.pair($0) } : pair
                 }
                 guard !pairs.isEmpty, let value = Self.value(IETF.RFC.`10025`.Cookie(pairs: pairs).headerValue) else {
                     continue
@@ -61,7 +61,7 @@
             var fields: [HTTP.Field] = []
             fields.reserveCapacity(response.headers.count)
             for field in response.headers {
-                guard field.name == .setCookie, let cookie = Self.cookie(field.value.text), cookie.pair.name == name.rawValue else {
+                guard field.name == .setCookie, let cookie = Self.cookie(field.value.text), cookie.pair.name == name.description else {
                     fields.append(field)
                     continue
                 }

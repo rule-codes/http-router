@@ -180,7 +180,7 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "Serializer", package: "serializer"),
-                .product(name: "Time", package: "time", condition: .when(traits: ["Cookie", "Time"])),
+                .product(name: "Time", package: "time"),
             ]
         ),
         .target(
@@ -455,7 +455,7 @@ let package = Package(
                 .product(name: "Serializer", package: "serializer"),
                 .product(name: "Interface", package: "interface"),
                 .product(name: "Tagged", package: "tagged"),
-                .product(name: "Time", package: "time", condition: .when(traits: ["Cookie", "Time"])),
+                .product(name: "Time", package: "time"),
             ]
         ),
         .testTarget(

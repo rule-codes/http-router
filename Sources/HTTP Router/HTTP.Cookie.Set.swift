@@ -78,7 +78,7 @@
                 } catch {
                     continue
                 }
-                if cookie.name == name.rawValue {
+                if cookie.name == name.description {
                     found = (offset, cookie.value)
                     break
                 }
