@@ -10,6 +10,7 @@
     import IETF_RFC_9110
     import Interface
     import JSON
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import XML
 
@@ -33,7 +34,7 @@
 
     extension Crate.API: HTTP.Interface {}
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Reply.Stream.Unfit Tests` {
         typealias Streaming = `HTTP.Streaming Tests`
 

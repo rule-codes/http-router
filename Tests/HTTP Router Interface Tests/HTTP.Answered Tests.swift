@@ -6,6 +6,7 @@
     import HTTP_Router_Reply
     import IETF_RFC_9110
     import Interface
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Courier: HTTP.Transport {
@@ -24,7 +25,7 @@
 
     private struct Down: Swift.Error {}
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Answered Tests` {
 
         @Test
@@ -51,7 +52,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Streamed Tests` {
 
         private static func orders(refusing failure: Shop.Failure) -> Shop.Orders {
@@ -116,7 +117,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Law Tests` {
 
         private static let lost = Shop.Orders(

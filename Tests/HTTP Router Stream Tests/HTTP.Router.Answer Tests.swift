@@ -8,9 +8,10 @@
     import HTTP_Router_Reply
     import HTTP_Router_Stream
     import IETF_RFC_9110
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Router.Answer Tests` {
 
         struct Served: HTTP.Transport {

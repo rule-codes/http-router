@@ -6,9 +6,10 @@
     import IETF_RFC_9110
     import Interface
     import Operation
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Router.call Tests` {
         typealias Signs = [String: Maze.Sign]
 

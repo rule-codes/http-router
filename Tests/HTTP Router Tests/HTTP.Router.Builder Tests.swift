@@ -48,7 +48,7 @@ struct `HTTP.Router.Builder Tests` {
         try Marked(.get, "/r31")
     }
 
-    @Test
+    @Test(.bug("https://github.com/rule-codes/Issues/issues/438"))
     func `a router of 32 routes is built, copied and matched within one second`() throws {
         let clock = ContinuousClock()
         let start = clock.now

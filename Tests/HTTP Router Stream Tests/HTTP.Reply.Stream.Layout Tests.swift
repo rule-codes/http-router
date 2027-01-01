@@ -10,10 +10,11 @@
     import IETF_RFC_9110
     import IETF_RFC_9562
     import JSON
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import XML
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Reply.Stream.Layout Tests` {
         typealias Streaming = `HTTP.Streaming Tests`
         typealias Layout = HTTP.Reply.Stream.Layout

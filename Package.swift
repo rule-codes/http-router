@@ -161,6 +161,7 @@ let package = Package(
             branch: "main",
             traits: [.defaults, .trait(name: "BCP47", condition: .when(traits: ["Sitemap"]))]
         ),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -527,6 +528,7 @@ let package = Package(
                 .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Serializer", package: "serializer"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             resources: [.copy("Fixtures")]
         ),
@@ -557,6 +559,7 @@ let package = Package(
                 .product(name: "JSON", package: "json", condition: .when(traits: ["Stream"])),
                 .product(name: "JSON Macros", package: "json", condition: .when(traits: ["Stream"])),
                 .product(name: "XML", package: "xml", condition: .when(traits: ["XML"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(

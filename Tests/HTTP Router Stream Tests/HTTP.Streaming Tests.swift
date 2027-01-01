@@ -11,6 +11,7 @@
     import IETF_RFC_3986
     import IETF_RFC_9110
     import JSON
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Suite struct `HTTP.Streaming Tests` {}
@@ -261,7 +262,7 @@
 
         static let elsewhere = IETF.RFC.`3986`.URI(unchecked: "https://relay.example/beats?key=1")
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an address that is an argument is where the request goes, whole and streamed`() async throws {
             let whole = Wire(chunks: [Self.bytes("{\"note\":\"a\"}")])
             #expect(try await Relay.API(over: whole).fetch(Self.elsewhere) == .init(note: "a"))
@@ -273,7 +274,7 @@
             #expect(await parts.log.requests.map(\.target) == [.resource(Self.elsewhere)])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a stream of a given address that stops before its end throws`() async throws {
             let wire = Wire(chunks: [Self.bytes("event: beat\ndata: {\"note\":\"b\"}\n\n")])
             let read = await Self.read(try await Relay.API(over: wire).tail(Self.elsewhere))
@@ -281,7 +282,7 @@
             #expect(read.failure == .cut)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the data of a text event is text, whatever it looks like`() async throws {
             let text = "event: output\ndata: 12\n\nevent: output\ndata: {\"error\":1}\ndata:  x\n\nevent: done\ndata: {}\n\n"
             let read = await Self.read(try await Relay.API(over: Wire(chunks: [Self.bytes(text)])).words(Self.elsewhere))
@@ -289,7 +290,7 @@
             #expect(read.failure == nil)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `an error event of a text stream is the vendor's refusal, and a cut one throws`() async throws {
             let refused = Wire(chunks: [Self.bytes("event: error\ndata: busy now\n\n")])
             #expect(await Self.read(try await Relay.API(over: refused).words(Self.elsewhere)).failure == .refused(500, "busy now"))
@@ -299,7 +300,7 @@
             #expect(read.failure == .cut)
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: ["/beats", "ftp://relay.example/beats", "urn:beats"])
+        @Test(.hang, arguments: ["/beats", "ftp://relay.example/beats", "urn:beats"])
         func `an address that names no host of the web is not sent`(text: String) async throws {
             let wire = Wire()
             await #expect(throws: Radio.Failure.garbled) {

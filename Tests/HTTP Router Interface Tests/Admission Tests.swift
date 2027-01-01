@@ -8,6 +8,7 @@
     import IETF_RFC_9110
     import Secret
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private enum Denied: Swift.Error, Equatable {
@@ -53,7 +54,7 @@
         let kept = Mutex<[String]>([])
     }
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Admission Tests` {
 
         private func ping(bearer: String?) throws -> HTTP.Router.Request {
@@ -169,7 +170,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Gating Tests` {
 
         private static let pen = Shop.Order(id: "o1", item: "pen", count: 2, giftNote: nil)

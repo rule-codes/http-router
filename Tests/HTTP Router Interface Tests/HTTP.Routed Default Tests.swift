@@ -9,6 +9,7 @@
     import Interface
     import JSON
     import JSON_Macros
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     enum Board {
@@ -145,7 +146,7 @@
             #expect(try Board.Pair.Count.route.call(for: request) == .init())
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a client and a server with default routes answer each other`() async throws {
             let served = Board.Notes(
                 pin: { (input: Board.Notes.Pin.Input) async throws(Board.Refused) -> Board.Note in

@@ -8,10 +8,11 @@
     import HTTP_Router_Stream
     import IETF_RFC_9110
     import JSON
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import XML
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `HTTP.Reply.Stream.Reader Tests` {
         typealias Streaming = `HTTP.Streaming Tests`
 
