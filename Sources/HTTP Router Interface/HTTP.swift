@@ -2,6 +2,7 @@
     import Byte
     public import Either
     import Operation
+    import Serializer
     public import HTTP
     public import HTTP_Router
     public import IETF_RFC_9110
@@ -12,7 +13,7 @@
             _ request: HTTP.Router.Request,
             with implementation: Owner
         ) async -> HTTP.Router.Response {
-            await HTTP.response(gathering: await HTTP.answer(streaming: request, with: implementation))
+            await HTTP.response(gathering: await HTTP.answer(streaming: request, with: implementation), of: Owner.self)
         }
 
         public static func answer<Owner: HTTP.Interface>(
@@ -20,22 +21,50 @@
             with implementation: Owner
         ) async -> HTTP.Router.Answer {
             do throws(HTTP.Router.Error) {
-                return HTTP.answer(answering: try await Owner.answered(to: request, with: implementation))
+                return HTTP.answer(answering: try await Owner.answered(to: request, with: implementation), of: Owner.self)
             } catch {
-                return .left(HTTP.response(failing: error))
+                return .left(HTTP.response(failing: error, of: Owner.self))
             }
         }
 
-        static func answer(answering answer: HTTP.Router.Answer?) -> HTTP.Router.Answer {
-            answer ?? .left(.init(status: .notFound))
+        static func answer<Owner: HTTP.Interface>(
+            answering answer: HTTP.Router.Answer?,
+            of _: Owner.Type
+        ) -> HTTP.Router.Answer {
+            answer ?? .left(HTTP.response(failing: .mismatch, of: Owner.self))
         }
 
-        static func response(gathering answer: HTTP.Router.Answer) async -> HTTP.Router.Response {
+        static func response<Owner: HTTP.Interface>(
+            gathering answer: HTTP.Router.Answer,
+            of _: Owner.Type
+        ) async -> HTTP.Router.Response {
             do throws(HTTP.Router.Error) {
                 return try await answer.whole()
             } catch {
-                return HTTP.response(failing: error)
+                return HTTP.response(failing: error, of: Owner.self)
             }
+        }
+
+        static func response<Owner: HTTP.Interface>(
+            failing error: HTTP.Router.Error,
+            of _: Owner.Type
+        ) -> HTTP.Router.Response {
+            let plain = HTTP.response(failing: error)
+            guard let failure = Owner.failure(answering: error) else { return plain }
+            return HTTP.response(refusing: failure, at: plain.status) ?? plain
+        }
+
+        private static func response<Failure: HTTP.Failure>(
+            refusing failure: Failure,
+            at status: HTTP.Status
+        ) -> HTTP.Router.Response? {
+            var response = HTTP.Router.Response(status: status)
+            do throws(HTTP.Router.Error) {
+                try Failure.refusal.serialize(failure, into: &response)
+            } catch {
+                return nil
+            }
+            return response
         }
 
         static func response(failing error: HTTP.Router.Error) -> HTTP.Router.Response {

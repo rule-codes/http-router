@@ -13,6 +13,8 @@
     import Interface
     import Interface_Test_Support
     import JSON
+    import Parser
+    import Serializer
     import Standard_Library_Extensions_Test_Support
     import Testing
 
@@ -36,6 +38,74 @@
         HTTP.reply {
             HTTP.Reply.Refusal(Shop.Failure.refusal)
             HTTP.Reply.Success(HTTP.Reply.Status(.ok, HTTP.Reply.JSON(Output.coder)))
+        }
+    }
+
+    enum Locker {
+
+        struct Problem: Swift.Error, Hashable, Sendable {
+            var status: HTTP.Status
+            var detail: String
+        }
+
+        @Interface(inputConformances: ["Swift.Hashable", "Swift.Sendable"])
+        struct API: API.Interface, Sendable {
+            protocol Interface {
+                func enter() async throws(Locker.Problem) -> Shop.Receipt
+            }
+        }
+    }
+
+    extension Locker.Problem: HTTP.Failure {
+
+        struct Refusal: Coding {
+
+            typealias Input = HTTP.Router.Response
+
+            typealias Output = Locker.Problem
+
+            typealias Buffer = HTTP.Router.Response
+
+            typealias Failure = HTTP.Router.Error
+
+            typealias Body = Never
+
+            func parse(_ input: inout HTTP.Router.Response) throws(HTTP.Router.Error) -> Locker.Problem {
+                let detail = text(input.content)
+                input.content = nil
+                return .init(status: input.status, detail: detail)
+            }
+
+            func serialize(_ output: Locker.Problem, into buffer: inout HTTP.Router.Response) throws(HTTP.Router.Error) {
+                buffer.status = output.status
+                buffer.headers.append(HTTP.Field(name: .contentType, value: .init(unchecked: "application/problem+json")))
+                buffer.content = bytes(output.detail)
+            }
+        }
+
+        static var refusal: Refusal { Refusal() }
+
+        static func unreachable(_ error: any Swift.Error) -> Self { .init(status: .serviceUnavailable, detail: "unreachable") }
+
+        static func unreadable(_ error: HTTP.Router.Error) -> Self { .init(status: .badGateway, detail: "unreadable") }
+    }
+
+    extension Locker.API.Enter: HTTP.Operation {
+        static var route: HTTP.Route<Input> {
+            .post
+            Maze.Door(name: "enter")
+        }
+    }
+
+    extension Locker.API: HTTP.Interface {
+
+        static func failure(answering error: HTTP.Router.Error) -> (any HTTP.Failure)? {
+            switch error {
+            case .mismatch: Locker.Problem(status: .notFound, detail: "no route")
+            case .refused(let refusal): Locker.Problem(status: .badRequest, detail: refusal.description)
+            case .malformed: Locker.Problem(status: .badRequest, detail: "malformed")
+            case .unprintable: nil
+            }
         }
     }
 
@@ -439,6 +509,27 @@
             }
 
             #expect(lines == ["placed o1", "shipped o1"])
+        }
+
+        static let unrouted: [(signs: [String: Maze.Sign], status: HTTP.Status, detail: String)] = [
+            ([:], .notFound, "no route"),
+            (["enter": .refused], .badRequest, "header enter: expected an open door"),
+            (["enter": .malformed], .badRequest, "malformed"),
+        ]
+
+        @Test(.hang, arguments: unrouted)
+        func `a router error is answered by the interface's own failure`(
+            signs: [String: Maze.Sign],
+            status: HTTP.Status,
+            detail: String
+        ) async {
+            let api = Locker.API(enter: { _ in .init(number: "enter") })
+
+            let answer = await HTTP.answer(Maze.request(signs), with: api)
+
+            #expect(answer.status == status)
+            #expect(answer.headers[.contentType].map(\.text) == ["application/problem+json"])
+            #expect(text(answer.content) == detail)
         }
     }
 

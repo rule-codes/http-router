@@ -16,12 +16,16 @@
             Router == HTTP.Router.Calls<Self>
         {
             static var segments: HTTP.Segments { get }
+
+            static func failure(answering error: HTTP.Router.Error) -> (any HTTP.Failure)?
         }
     }
 
     extension HTTP.Interface {
 
         public static var segments: HTTP.Segments { .init([]) }
+
+        public static func failure(answering error: HTTP.Router.Error) -> (any HTTP.Failure)? { nil }
     }
 
     extension HTTP.Interface {

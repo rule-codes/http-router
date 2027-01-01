@@ -31,7 +31,8 @@
                     admitting: admit,
                     refusing: reason,
                     with: implementation
-                )
+                ),
+                of: Owner.self
             )
         }
 
@@ -75,7 +76,8 @@
                     admitting: admit,
                     refusing: reason,
                     with: implementation
-                )
+                ),
+                of: Owner.self
             )
         }
 
@@ -124,7 +126,8 @@
                     otherwise: refused,
                     refusing: refusal,
                     with: implementation
-                )
+                ),
+                of: Owner.self
             )
         }
 
@@ -169,7 +172,8 @@
                     admitting: admit,
                     refusing: refusal,
                     with: implementation
-                )
+                ),
+                of: Owner.self
             )
         }
 
@@ -219,7 +223,7 @@
             do throws(HTTP.Router.Error) {
                 call = try Owner.router.parse(&request)
             } catch {
-                return .left(HTTP.response(failing: error.placed(in: original)))
+                return .left(HTTP.response(failing: error.placed(in: original), of: Owner.self))
             }
             let identity: Identity
             do throws(Refusal.Output) {
@@ -234,9 +238,9 @@
                 return .left(response)
             }
             do throws(HTTP.Router.Error) {
-                return HTTP.answer(answering: try await Owner.answer(to: call, with: implementation(identity)))
+                return HTTP.answer(answering: try await Owner.answer(to: call, with: implementation(identity)), of: Owner.self)
             } catch {
-                return .left(HTTP.response(failing: error))
+                return .left(HTTP.response(failing: error, of: Owner.self))
             }
         }
     }
