@@ -60,6 +60,26 @@
         }
 
         @Test
+        func `a binary part without a file name is read and written back unchanged`() throws {
+            var content = [Byte](
+                utf8: "--form-data-boundary\r\nContent-Disposition: form-data; name=\"source-archive\"\r\n"
+                    + "Content-Type: application/zip\r\n\r\n"
+            )
+            content += [0x50, 0x4B, 0xFF, 0x00].map { Byte(bitPattern: $0) }
+            content += [Byte](utf8: "\r\n--form-data-boundary--\r\n")
+            let type = try HTTP.MediaType("multipart/form-data; boundary=form-data-boundary")
+            var input = content
+
+            let form = try HTTP.Body.Multipart().decode(&input, as: type)
+
+            #expect(form.file(named: "source-archive")?.filename == nil)
+            #expect(form.file(named: "source-archive")?.content == [0x50, 0x4B, 0xFF, 0x00])
+            var written: [Byte] = []
+            _ = try HTTP.Body.Multipart().encode(form, into: &written)
+            #expect(written == content)
+        }
+
+        @Test
         func `form data is written as bytes and not read without the content type that names its boundary`() throws {
             var content: [Byte] = []
             try HTTP.Body.Multipart().serialize(.init(fields: [try .init(name: "id", value: "logo")], files: []), into: &content)

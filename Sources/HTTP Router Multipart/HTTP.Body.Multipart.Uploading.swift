@@ -57,7 +57,7 @@
             for file in decoded.files {
                 files[file.fieldName, default: []].append(
                     .init(
-                        name: file.filename.value,
+                        name: file.filename?.value,
                         type: file.contentType?.mediaType,
                         content: file.content.map(Byte.init(bitPattern:))
                     )
@@ -88,10 +88,12 @@
                     for file in attached {
                         var type: IETF.RFC.`2045`.ContentType?
                         if let declared = file.type { type = try IETF.RFC.`2045`.ContentType(declared) }
+                        var filename: IETF.RFC.`2183`.Filename?
+                        if let name = file.name { filename = try IETF.RFC.`2183`.Filename(name) }
                         files.append(
                             try IETF.RFC.`7578`.Form.Data.File(
                                 fieldName: field,
-                                filename: try IETF.RFC.`2183`.Filename(file.name),
+                                filename: filename,
                                 contentType: type,
                                 content: file.content.map(\.bitPattern)
                             )

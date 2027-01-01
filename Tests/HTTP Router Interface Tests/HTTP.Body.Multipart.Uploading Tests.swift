@@ -59,6 +59,20 @@
             #expect(try HTTP.Body.multipart(Upload.self).parse(&request) == upload)
         }
 
+        @Test
+        func `an upload keeps a file without a file name`() throws {
+            let upload = Upload(
+                file: .init(type: .zip, content: [0, 255].map { Byte(bitPattern: $0) }),
+                purpose: "publication"
+            )
+            var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
+
+            try HTTP.Body.multipart(Upload.self).serialize(upload, into: &request)
+
+            #expect(!String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self).contains("filename="))
+            #expect(try HTTP.Body.multipart(Upload.self).parse(&request) == upload)
+        }
+
         struct Uploads: HTTP.Body.Multipart.Upload, Hashable {
 
             var attached: [HTTP.Body.Multipart.File]
