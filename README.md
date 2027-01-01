@@ -86,7 +86,7 @@ extension Radio.API.Play: HTTP.Streaming {
 for try await beat in try await radio.play(request) { print(beat.note) }
 ```
 
-The call sends the request once, and a refusal throws from the call. While the parts are read, a stream that stops before its end throws `unreachable(HTTP.Reply.Stream.Cut())`, and a part that does not parse throws `unreadable`. An event named `error`, and a part with a member `error`, throws what the failure type makes of it in `interrupted(by:)`: by default its refusal, read as if the reply had status 500. Nothing connects again by itself.
+The call sends the request once, and a refusal throws from the call. While the parts are read, a stream that stops before its end throws `unreachable(HTTP.Reply.Stream.Cut())`, and a part that does not parse throws `unreadable`. An event named `error`, and a part with a member `error`, throws what the failure type makes of it in `interrupted(by:)`: by default its refusal, read as if the reply had status 500. A failure read by `HTTP.Reply.Refused` is the failure itself, whatever status it states. Nothing connects again by itself.
 
 An operation whose streamed reply also says something in its status or its headers conforms to `HTTP.Headed` in place of `HTTP.Streaming`, and states `static var headers`, the coder of those headers (`HTTP.Header.reply(_:)`, or `HTTP.Reply.Nothing()` where the status alone counts). The call gives an `HTTP.Reply.Message`: its `status` and `headers` are there before the first part, and its `body` is the stream.
 

@@ -5,6 +5,7 @@
     import HTTP_Router
     import HTTP_Router_Interface
     import HTTP_Router_JSON
+    import HTTP_Router_Reply
     import IETF_RFC_9110
     import Interface
     import JSON
@@ -33,6 +34,18 @@
 
         static func unreadable(_ error: HTTP.Router.Error) -> Self { .init() }
     }
+
+    private enum Closed: String, HTTP.Failure, JSON.Coded, CaseIterable {
+        case full
+        case away
+
+        static var refusal: HTTP.Reply.Refused<Self> { .init { closed in closed == .full ? .conflict : .serviceUnavailable } }
+
+        static func unreachable(_ error: any Swift.Error) -> Self { .away }
+
+        static func unreadable(_ error: HTTP.Router.Error) -> Self { .away }
+    }
+
     @Suite
     struct `HTTP.Reply.Refused Tests` {
 
@@ -70,6 +83,12 @@
             var response = HTTP.Router.Response(status: .badRequest)
             response.content = text.map { $0.utf8.map(Byte.init(bitPattern:)) }
             #expect(throws: HTTP.Router.Error.malformed) { try Rejected.refusal.parse(&response) }
+        }
+
+        @Test
+        func `a failure that interrupts a stream is itself, whatever status it states`() {
+            #expect(Closed.interrupted(by: "\"full\"".utf8.map(Byte.init(bitPattern:))) == .full)
+            #expect(Closed.interrupted(by: "<html>".utf8.map(Byte.init(bitPattern:))) == .away)
         }
 
         @Test

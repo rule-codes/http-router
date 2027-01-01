@@ -1,4 +1,5 @@
 #if JSON && Interface
+    public import Byte
     public import Coder
     public import HTTP
     public import HTTP_Router
@@ -7,13 +8,23 @@
     import IANA_Media_Types
     public import IETF_RFC_9110
     public import JSON
-    import Byte
     import Parser
     import Serializer
 
     extension HTTP.Failure where Self: JSON::JSON.Coded {
 
         public static var refusal: HTTP.Reply.Refused<Self> { .init() }
+    }
+
+    extension HTTP.Failure where Self: JSON::JSON.Coded, Refusal == HTTP.Reply.Refused<Self> {
+
+        public static func interrupted(by error: [Byte]) -> Self {
+            do throws(JSON::JSON.Error) {
+                return try coder.parse(error.span)
+            } catch {
+                return .unreadable(.malformed)
+            }
+        }
     }
 
     extension HTTP.Reply {
