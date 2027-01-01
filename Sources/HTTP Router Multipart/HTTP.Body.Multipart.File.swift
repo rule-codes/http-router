@@ -8,13 +8,13 @@
 
         public struct File: Hashable, Sendable {
 
-            public var name: String
+            public var name: String?
 
             public var type: HTTP.MediaType?
 
             public var content: [Byte]
 
-            public init(name: String, type: HTTP.MediaType? = nil, content: [Byte]) {
+            public init(name: String? = nil, type: HTTP.MediaType? = nil, content: [Byte]) {
                 self.name = name
                 self.type = type
                 self.content = content

@@ -4,6 +4,7 @@
     public import Coder
     public import HTTP
     public import HTTP_Router
+    import Serializer
 
     extension HTTP {
 
@@ -25,6 +26,8 @@
             static func interrupted(by error: [Byte]) -> Self
 
             static func interrupted(by error: HTTP.Router.Response) -> Self
+
+            func response(at status: HTTP.Status) -> HTTP.Router.Response?
         }
     }
 
@@ -41,6 +44,16 @@
             } catch {
                 return .unreadable(error)
             }
+        }
+
+        public func response(at status: HTTP.Status) -> HTTP.Router.Response? {
+            var response = HTTP.Router.Response(status: status)
+            do throws(HTTP.Router.Error) {
+                try Self.refusal.serialize(self, into: &response)
+            } catch {
+                return nil
+            }
+            return response
         }
     }
 #endif

@@ -2,7 +2,6 @@
     import Byte
     public import Either
     import Operation
-    import Serializer
     public import HTTP
     public import HTTP_Router
     public import IETF_RFC_9110
@@ -51,20 +50,7 @@
         ) -> HTTP.Router.Response {
             let plain = HTTP.response(failing: error)
             guard let failure = Owner.failure(answering: error) else { return plain }
-            return HTTP.response(refusing: failure, at: plain.status) ?? plain
-        }
-
-        private static func response<Failure: HTTP.Failure>(
-            refusing failure: Failure,
-            at status: HTTP.Status
-        ) -> HTTP.Router.Response? {
-            var response = HTTP.Router.Response(status: status)
-            do throws(HTTP.Router.Error) {
-                try Failure.refusal.serialize(failure, into: &response)
-            } catch {
-                return nil
-            }
-            return response
+            return failure.response(at: plain.status) ?? plain
         }
 
         static func response(failing error: HTTP.Router.Error) -> HTTP.Router.Response {
