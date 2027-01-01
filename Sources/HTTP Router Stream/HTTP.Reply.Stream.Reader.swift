@@ -102,9 +102,9 @@
                     data
                 }
             if case .part(let property, let values) = stream.end, values.contains(json[property]) { isEnded = true }
-            guard case .json(let read, _) = parts.form else { throw .unreadable(.malformed) }
+            guard case .json(let coding) = parts.form else { throw .unreadable(.malformed) }
             do throws(JSON::JSON.Error) {
-                return try read(json)
+                return try coding.read(json)
             } catch {
                 throw .unreadable(.malformed)
             }

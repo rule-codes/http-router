@@ -16,9 +16,9 @@
 
         func read(_ name: Swift.String, _ message: Amazon.EventStream.Message, _ layout: Layout) throws(HTTP.Router.Error) -> Part {
             switch form {
-            case .json(let read, _):
+            case .json(let coding):
                 do throws(JSON::JSON.Error) {
-                    return try read(.object([(name, try layout.json(message))]))
+                    return try coding.read(.object([(name, try layout.json(message))]))
                 } catch {
                     throw .malformed
                 }
@@ -38,9 +38,9 @@
 
         func event(_ part: Part, _ layouts: [Swift.String: Layout]) throws(HTTP.Router.Error) -> Amazon.EventStream.Event {
             switch form {
-            case .json(_, let write):
+            case .json(let coding):
                 do throws(JSON::JSON.Error) {
-                    guard let member = try write(part).object?.first else { throw .unknown }
+                    guard let member = try coding.write(part).object?.first else { throw .unknown }
                     return try (layouts[member.key] ?? Layout()).event(member.key, member.value)
                 } catch {
                     throw .unprintable

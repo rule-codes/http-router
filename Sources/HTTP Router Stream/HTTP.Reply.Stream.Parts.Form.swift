@@ -11,10 +11,7 @@
 
         enum Form: Sendable {
 
-            case json(
-                read: @Sendable (JSON::JSON) throws(JSON::JSON.Error) -> Part,
-                write: @Sendable (Part) throws(JSON::JSON.Error) -> JSON::JSON
-            )
+            case json(any HTTP.Reply.Stream.Coding<Part>.Type)
 
             case bytes(
                 read: @Sendable ([Byte]) -> Part,

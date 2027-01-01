@@ -80,10 +80,10 @@
                 guard case .bytes(_, let write) = parts.form else { throw .unprintable }
                 return write(part)
             }
-            guard case .json(_, let write) = parts.form else { throw .unprintable }
+            guard case .json(let coding) = parts.form else { throw .unprintable }
             let json: JSON::JSON
             do throws(JSON::JSON.Error) {
-                json = try write(part)
+                json = try coding.write(part)
             } catch {
                 throw .unprintable
             }

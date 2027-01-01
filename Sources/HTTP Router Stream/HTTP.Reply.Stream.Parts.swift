@@ -17,13 +17,7 @@
 
     extension HTTP.Reply.Stream.Parts where Part: JSON::JSON.Coded & Sendable {
 
-        public static var json: Self { .init(form: .json(read: read, write: write)) }
-
-        @Sendable
-        private static func read(_ json: JSON::JSON) throws(JSON::JSON.Error) -> Part { try Part.coder.parse(json: json) }
-
-        @Sendable
-        private static func write(_ part: Part) throws(JSON::JSON.Error) -> JSON::JSON { try Part.coder.json(part) }
+        public static var json: Self { .init(form: .json(HTTP.Reply.Stream.Coded<Part>.self)) }
     }
 
     extension HTTP.Reply.Stream.Parts where Part == [Byte] {
