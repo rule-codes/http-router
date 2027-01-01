@@ -116,7 +116,7 @@
         }
 
         @Test
-        func `lines are gathered as text, turned into bytes and appended`() {
+        func `each line is written, gathered and appended`() {
             Self.record("HTTP.Body.Lines.serialize(_:into:)", expected: 3) {
                 var buffer: [Byte] = []
                 do {
