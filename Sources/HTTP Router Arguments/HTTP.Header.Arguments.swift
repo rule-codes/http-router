@@ -20,8 +20,6 @@
 
         public typealias Output = Value
 
-        public typealias Buffer = [UInt8]
-
         public typealias Failure = JSON::JSON.Error
 
         public var shape: JSON::JSON.Shape {

@@ -106,7 +106,7 @@
         @Test
         func `a marked body writes its object again with the mark in it`() {
             Self.record("HTTP.Body.JSON.Marked.serialize(_:into:)", expected: 9) {
-                var buffer: [UInt8] = []
+                var buffer: JSON.String.Buffer = []
                 do {
                     try HTTP.Body.JSON<[Swift.String: Int].Codec>.Marked([Swift.String: Int].coder, marking: "kind", as: true)
                         .serialize(["a": 1], into: &buffer)

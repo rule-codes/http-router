@@ -32,7 +32,7 @@
                 Benchmark.consume(HTTP.Reply.Named<Int>(reading: { _, _ in 1 }, writing: { _ throws(JSON.Error) in ("ok", JSON(true)) }))
             }
             Self.record("HTTP.Reply.Named.serialize(_:into:)", expected: 2) {
-                var buffer: [UInt8] = []
+                var buffer: JSON.String.Buffer = []
                 do {
                     try Fixture.named.serialize(1, into: &buffer)
                 } catch {}

@@ -56,17 +56,17 @@
             _ output: borrowing Value.Output,
             into buffer: inout HTTP.Router.Response
         ) throws(HTTP.Router.Error) {
-            var text: [UInt8] = []
+            let text: [Byte]
             let field: HTTP.Field
             do {
-                try coder.serialize(output, into: &text)
+                text = try coder.serialize(output)
                 field = try HTTP.Field(contentType: .json)
             } catch {
                 throw .unprintable
             }
             buffer.headers.remove(.contentType)
             buffer.headers.append(field)
-            buffer.content = text.map(Byte.init(bitPattern:))
+            buffer.content = text
         }
     }
 

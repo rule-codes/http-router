@@ -40,7 +40,7 @@
         func `a value that is no object is read as it is, and is not written, for it can hold no mark`() throws {
             let coder = HTTP.Body.JSON<String.Codec>.Marked(String.coder, marking: "kind", as: "note")
             #expect(try coder.parse(#""a""#) == "a")
-            var written: [UInt8] = []
+            var written: HTTP.Body.JSON<String.Codec>.Marked.Buffer = []
             #expect(throws: JSON.Error.typeMismatch(expected: "an object", got: "another value")) {
                 try coder.serialize("a", into: &written)
             }

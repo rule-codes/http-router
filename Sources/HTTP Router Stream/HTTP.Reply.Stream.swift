@@ -67,7 +67,7 @@
                     if let part { return try written(part, as: parts) }
                     isEnded = true
                     guard case .word(let word) = end else { return nil }
-                    return try frame(word.utf8, named: nil)
+                    return try frame([Byte](utf8: word), named: nil)
                 }
             }
         }
@@ -87,12 +87,12 @@
             } catch {
                 throw .unprintable
             }
-            guard framing == .named || framing == .text else { return try frame(json.serialize(as: [UInt8].self), named: nil) }
+            guard framing == .named || framing == .text else { return try frame(json.serialize(as: [Byte].self), named: nil) }
             let name: Swift.String
-            let data: [UInt8]
+            let data: [Byte]
             do throws(JSON::JSON.Error) {
                 name = try Swift.String.coder.parse(json: json["event"])
-                data = framing == .text ? Array(try Swift.String.coder.parse(json: json["data"]).utf8) : json["data"].serialize(as: [UInt8].self)
+                data = framing == .text ? [Byte](utf8: try Swift.String.coder.parse(json: json["data"])) : json["data"].serialize(as: [Byte].self)
             } catch {
                 throw .unprintable
             }
@@ -111,7 +111,7 @@
             #endif
             let content = refused.content ?? []
             guard framing.isEvents || !content.isEmpty else { throw .unprintable }
-            return try frame([UInt8](bitPatterns: content), named: "error")
+            return try frame(content, named: "error")
         }
 
         #if AmazonEventStream
@@ -124,11 +124,11 @@
             }
         #endif
 
-        private func frame(_ data: some Swift.Collection<UInt8>, named name: Swift.String?) throws(HTTP.Router.Error) -> [Byte] {
+        private func frame(_ data: [Byte], named name: Swift.String?) throws(HTTP.Router.Error) -> [Byte] {
             var frame: [Byte] = []
             frame.reserveCapacity(data.count + 64)
             guard framing.isEvents else {
-                frame.append(bitPatterns: data)
+                frame.append(contentsOf: data)
                 frame.append(Byte(bitPattern: 0x0A))
                 return frame
             }
@@ -136,7 +136,7 @@
                 let type = try name.map { name throws(WHATWG.HTML.Event.Stream.Event.Error) in
                     try WHATWG.HTML.Event.Stream.Event.Name(validating: name)
                 }
-                WHATWG.HTML.Event.Stream.Event.Serializer().serialize(.init(type: type), data: data, into: &frame)
+                WHATWG.HTML.Event.Stream.Event.Serializer().serialize(.init(type: type), data: data.lazy.map(\.bitPattern), into: &frame)
                 return frame
             } catch {
                 throw .unprintable

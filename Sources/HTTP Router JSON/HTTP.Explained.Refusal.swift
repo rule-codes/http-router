@@ -50,13 +50,13 @@
                 buffer.content = content.isEmpty ? nil : content
                 return
             }
-            var text: [UInt8] = []
+            let text: [Byte]
             do throws(JSON::JSON.Error) {
-                try Detail.coder.serialize(Detail(code: code, reason: reason), into: &text)
+                text = try Detail.coder.serialize(Detail(code: code, reason: reason))
             } catch {
                 throw .unprintable
             }
-            buffer.content = text.map(Byte.init(bitPattern:))
+            buffer.content = text
         }
     }
 #endif
