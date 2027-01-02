@@ -107,9 +107,6 @@
             } catch {
                 throw .unprintable
             }
-            if let maxAge {
-                guard maxAge >= .seconds(Swift.Int64.min), maxAge <= .seconds(Swift.Int64.max) else { throw .unprintable }
-            }
             let field: HTTP.Field
             do {
                 let cookie = try IETF.RFC.`10025`.Set.Cookie(
