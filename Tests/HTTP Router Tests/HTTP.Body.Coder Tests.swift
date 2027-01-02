@@ -2,6 +2,7 @@ import Byte
 import Coder
 import HTTP
 import HTTP_Router
+import HTTP_Router_Test_Support
 import IANA_Media_Types
 import IETF_RFC_9110
 import Testing
@@ -16,13 +17,13 @@ struct UTF8Text: HTTP.Body.Coder.`Protocol` {
     static var contentType: HTTP.MediaType { .plain.utf8 }
 
     func parse(_ input: inout [Byte]) -> String {
-        let text = String(decoding: input.map(\.bitPattern), as: UTF8.self)
+        let text = String(decoding: input, as: UTF8.self)
         input = []
         return text
     }
 
     func serialize(_ output: String, into buffer: inout [Byte]) {
-        buffer.append(contentsOf: output.utf8.map(Byte.init(bitPattern:)))
+        buffer.append(utf8: output)
     }
 }
 
@@ -44,7 +45,7 @@ struct Refusing: HTTP.Body.Coder.`Protocol` {
     }
 
     func serialize(_ output: String, into buffer: inout [Byte]) throws(Refused) {
-        buffer.append(contentsOf: output.utf8.map(Byte.init(bitPattern:)))
+        buffer.append(utf8: output)
         if output == "refuse" { throw Refused(value: output) }
     }
 }
@@ -53,10 +54,15 @@ struct Refusing: HTTP.Body.Coder.`Protocol` {
 struct `HTTP.Body.Coder Tests` {
 
     @Test
+    func `a body coder reads back what it writes`() {
+        #expect(HTTP.Router.Laws.encodes(UTF8Text(), "held"))
+    }
+
+    @Test
     func `a coded body writes the encoded bytes and the coder's content type`() throws {
         var request = HTTP.Router.Request(method: .post, target: .asterisk)
         try HTTP.Body.Coded(UTF8Text()).serialize("héllo", into: &request)
-        #expect(request.content == "héllo".utf8.map(Byte.init(bitPattern:)))
+        #expect(request.content == [Byte](utf8: "héllo"))
         #expect(request.headers[.contentType].map(\.text) == [UTF8Text.contentType.description])
         #expect(UTF8Text.contentType.description.contains("charset=utf-8"))
     }

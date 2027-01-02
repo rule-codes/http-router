@@ -6,6 +6,7 @@
     import HTTP
     import HTTP_Router
     import HTTP_Router_Multipart
+    import HTTP_Router_Test_Support
     import IANA_Media_Types
     import IETF_RFC_7578
     import IETF_RFC_9110
@@ -13,6 +14,12 @@
 
     @Suite
     struct `HTTP.Body.Multipart.Uploading Tests` {
+
+        @Test
+        func `an upload is rebuilt from its values and files`() {
+            let file = HTTP.Body.Multipart.File(name: "a.txt", content: [])
+            #expect(HTTP.Router.Laws.rebuilds(Upload(file: file, purpose: "p")))
+        }
 
         @Form
         struct Values: Hashable, Sendable {
@@ -40,19 +47,19 @@
             var files: [String: [HTTP.Body.Multipart.File]] { ["file": [file]] }
         }
 
-        static func bytes(_ text: String) -> [Byte] { text.utf8.map(Byte.init(bitPattern:)) }
+        static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
         @Test
         func `an upload is written as a part for each field and file and read back`() throws {
             let upload = Upload(
-                file: .init(name: "a.png", type: .octetStream, content: [0, 13, 10, 255].map { Byte(bitPattern: $0) }),
+                file: .init(name: "a.png", type: .octetStream, content: [Byte](bitPatterns: [0, 13, 10, 255])),
                 purpose: "dispute_evidence"
             )
             var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
 
             try HTTP.Body.multipart(Upload.self).serialize(upload, into: &request)
 
-            let content = String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+            let content = String(decoding: request.content ?? [], as: UTF8.self)
             #expect(content.contains(#"name="purpose""#))
             #expect(content.contains(#"filename="a.png""#))
             #expect(content.contains("Content-Type: application/octet-stream"))
@@ -62,14 +69,14 @@
         @Test
         func `an upload keeps a file without a file name`() throws {
             let upload = Upload(
-                file: .init(type: .zip, content: [0, 255].map { Byte(bitPattern: $0) }),
+                file: .init(type: .zip, content: [Byte](bitPatterns: [0, 255])),
                 purpose: "publication"
             )
             var request = HTTP.Router.Request(method: .post, target: try HTTP.Target("/files"))
 
             try HTTP.Body.multipart(Upload.self).serialize(upload, into: &request)
 
-            #expect(!String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self).contains("filename="))
+            #expect(!String(decoding: request.content ?? [], as: UTF8.self).contains("filename="))
             #expect(try HTTP.Body.multipart(Upload.self).parse(&request) == upload)
         }
 
@@ -116,7 +123,7 @@
 
             try HTTP.Body.multipart(Typed.self).serialize(upload, into: &request)
 
-            let content = String(decoding: (request.content ?? []).map(\.bitPattern), as: UTF8.self)
+            let content = String(decoding: request.content ?? [], as: UTF8.self)
             #expect(content.contains("Content-Type: application/json"))
             #expect(!content.contains("text/plain"))
             #expect(try HTTP.Body.multipart(Typed.self).parse(&request) == upload)
@@ -176,7 +183,7 @@
 
             try coder.serialize(pair, into: &buffer)
 
-            let content = String(decoding: buffer.map(\.bitPattern), as: UTF8.self)
+            let content = String(decoding: buffer, as: UTF8.self)
             let back = try #require(content.range(of: #"filename="b.txt""#))
             let front = try #require(content.range(of: #"filename="f.txt""#))
             #expect(back.lowerBound < front.lowerBound)

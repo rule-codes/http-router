@@ -2,6 +2,7 @@ import Byte
 import Coder
 import HTTP
 import HTTP_Router
+import HTTP_Router_Test_Support
 import IETF_RFC_9110
 import Optic_Case_Macro
 import Parser
@@ -75,6 +76,20 @@ private struct Started: Coding {
 
 @Suite
 struct `HTTP.Router.Trying Tests` {
+
+    @Test
+    func `the laws of a router, a tried route and a blank message hold`() throws {
+        let tried = Coder.Choice.Balanced.Leaf(
+            Coder.Witness(HTTP.Router.Request.self, HTTP.Router.Request.self) {
+                "tried"
+                HTTP.Segments.Value<String>()
+            }
+        )
+        #expect(try HTTP.Router.Laws.reads(Rejects.self, .first("a")))
+        #expect(try HTTP.Router.Laws.tries(tried, ["a"]))
+        #expect(HTTP.Router.Laws.blank(HTTP.Router.Request.self))
+        #expect(HTTP.Router.Laws.blank(HTTP.Router.Response.self))
+    }
 
     @Test(arguments: ["first", "second", "third"])
     func `a route that matched and cannot read its body ends the search`(name: String) throws {

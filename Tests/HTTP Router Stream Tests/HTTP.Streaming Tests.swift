@@ -8,13 +8,24 @@
     import HTTP_Router_Multipart
     import HTTP_Router_Reply
     import HTTP_Router_Stream
+    import HTTP_Router_Test_Support
     import IETF_RFC_3986
     import IETF_RFC_9110
     import JSON
     import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite struct `HTTP.Streaming Tests` {}
+    @Suite struct `HTTP.Streaming Tests` {
+
+        @Test
+        func `a streamed and a headed answer are read as they are run`() async throws {
+            let chunks = [Self.bytes("data: {\"note\":\"a\"}\n\n")]
+            let radio = Radio.API(over: Wire(chunks: chunks, headers: [("X-Host", "h")]))
+
+            #expect(try await HTTP.Router.Laws.streams(streaming: Radio.API.Listen.self, .init(), with: radio))
+            #expect(try await HTTP.Router.Laws.heads(Radio.API.Show.self, .init(), with: radio))
+        }
+    }
 
     extension `HTTP.Streaming Tests` {
 
@@ -54,9 +65,9 @@
             }
         }
 
-        static func bytes(_ text: String) -> [Byte] { text.utf8.map(Byte.init(bitPattern:)) }
+        static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
-        static func text(_ content: [Byte]?) -> String { String(decoding: (content ?? []).map(\.bitPattern), as: UTF8.self) }
+        static func text(_ content: [Byte]?) -> String { String(decoding: content ?? [], as: UTF8.self) }
 
         static func read<Part>(_ stream: Async.Sequence.Witness<Part, Radio.Failure>) async -> (parts: [Part], failure: Radio.Failure?) {
             var parts: [Part] = []

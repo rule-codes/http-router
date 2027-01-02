@@ -6,6 +6,7 @@
     import HTTP_Router_Form
     import HTTP_Router_Interface
     import HTTP_Router_JSON
+    import HTTP_Router_Test_Support
     import IETF_RFC_3986
     import IETF_RFC_9110
     import Interface
@@ -46,6 +47,11 @@
     }
     @Suite
     struct `HTTP.Queried Tests` {
+
+        @Test
+        func `the address of a queried operation is one its route reads`() throws {
+            #expect(try HTTP.Router.Laws.addresses(Lookup.Catalogue.Search.self, Lookup.Asking(term: "ada", page: nil)))
+        }
 
         static func route<Route: HTTP.Routed>(of _: Route.Type) -> HTTP.Route<Route.Input> {
             Route.route

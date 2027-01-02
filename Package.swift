@@ -17,6 +17,10 @@ let package = Package(
             targets: ["HTTP Router"]
         ),
         .library(
+            name: "HTTP Router Test Support",
+            targets: ["HTTP Router Test Support"]
+        ),
+        .library(
             name: "HTTP Router Reply",
             targets: ["HTTP Router Reply"]
         ),
@@ -378,6 +382,29 @@ let package = Package(
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110", condition: .when(traits: ["Dependency"])),
             ]
         ),
+        .target(
+            name: "HTTP Router Test Support",
+            dependencies: [
+                .target(name: "HTTP Router Reply"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
+                .target(name: "HTTP Router"),
+                .target(name: "HTTP Router Form"),
+                .target(name: "HTTP Router Interface"),
+                .target(name: "HTTP Router JSON"),
+                .target(name: "HTTP Router Multipart"),
+                .target(name: "HTTP Router Stream"),
+                .product(name: "Byte Test Support", package: "byte"),
+                .product(name: "Coder", package: "coder"),
+                .product(name: "HTTP", package: "http"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "Serializer", package: "serializer"),
+                .product(name: "Async Sequence", package: "async-sequence", condition: .when(traits: ["Interface"])),
+                .product(name: "Either", package: "either", condition: .when(traits: ["Interface"])),
+                .product(name: "Interface", package: "interface", condition: .when(traits: ["Interface"])),
+                .product(name: "Operation Test Support", package: "operation", condition: .when(traits: ["Interface"])),
+                .product(name: "Form", package: "form", condition: .when(traits: ["Form"])),
+            ]
+        ),
         .testTarget(
             name: "HTTP Router Arguments Tests",
             dependencies: [
@@ -428,6 +455,7 @@ let package = Package(
         .testTarget(
             name: "HTTP Router Tests",
             dependencies: [
+                .target(name: "HTTP Router Test Support"),
                 .product(name: "Parser", package: "parser"),
                 .target(name: "HTTP Router"),
                 .target(name: "HTTP Router Foundation Integration", condition: .when(traits: ["Foundation"])),
@@ -461,6 +489,7 @@ let package = Package(
         .testTarget(
             name: "HTTP Router Interface Tests",
             dependencies: [
+                .target(name: "HTTP Router Test Support"),
                 .target(name: "HTTP Router Interface"),
                 .target(name: "HTTP Router Form"),
                 .target(name: "HTTP Router JSON"),
@@ -539,6 +568,7 @@ let package = Package(
         .testTarget(
             name: "HTTP Router Stream Tests",
             dependencies: [
+                .target(name: "HTTP Router Test Support"),
                 .target(name: "HTTP Router Stream"),
                 .target(name: "HTTP Router Form"),
                 .target(name: "HTTP Router Interface"),

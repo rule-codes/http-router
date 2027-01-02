@@ -4,6 +4,7 @@
     import HTTP_Router
     import HTTP_Router_Interface
     import HTTP_Router_Reply
+    import HTTP_Router_Test_Support
     import IETF_RFC_9110
     import Interface
     import Standard_Library_Extensions_Test_Support
@@ -27,6 +28,47 @@
 
     @Suite(.hang)
     struct `HTTP.Answered Tests` {
+
+        @Test
+        func `the laws of operations and their answers hold`() async throws {
+            let pen = Shop.Order(id: "o1", item: "pen", count: 2, giftNote: nil)
+            let orders = Shop.Orders.holding([pen])
+            let shop = Shop.API.holding([pen])
+
+            #expect(await HTTP.Router.Laws.sends(Courier(), .blank))
+            #expect(HTTP.Router.Laws.refuses(Shop.Failure.refused(410, "gone"), at: .init(410)))
+            #expect(try HTTP.Router.Laws.replies(Shop.Receipt(number: "7")))
+            #expect(try HTTP.Router.Laws.replies(Shop.Orders.Retrieve.self, pen))
+            #expect(try HTTP.Router.Laws.reads(interface: Shop.Orders.self, .retrieve(id: "o1", expand: [])))
+            #expect(try HTTP.Router.Laws.routes(Shop.Ledger.Line.self, .init(account: "a", number: 1)))
+            #expect(try HTTP.Router.Laws.reads(operations: Shop.Orders.Structure.Operations.self, .cancel(id: "o1")))
+            #expect(try HTTP.Router.Laws.reads(members: Shop.API.Structure.Members.self, .orders(.cancel(id: "o1"))))
+            #expect(
+                try await HTTP.Router.Laws.answers(
+                    operations: Shop.Orders.Structure.Operations.self,
+                    .retrieve(id: "o1", expand: []),
+                    with: orders
+                )
+            )
+            #expect(
+                try await HTTP.Router.Laws.answers(
+                    members: Shop.API.Structure.Members.self,
+                    .orders(.retrieve(id: "o1", expand: [])),
+                    in: shop
+                )
+            )
+            #expect(try await HTTP.Router.Laws.responds(Shop.Orders.Retrieve.self, .init(id: "o1", expand: []), with: orders))
+            #expect(try await HTTP.Router.Laws.acknowledges(Shop.Orders.Cancel.self, .init(id: "o1"), with: orders))
+            #expect(
+                try await HTTP.Router.Laws.streams(Shop.Orders.Watch.self) {
+                    AsyncThrowingStream { continuation in
+                        continuation.yield("packed")
+                        continuation.yield("sent")
+                        continuation.finish()
+                    }
+                }
+            )
+        }
 
         @Test
         func `only an operation whose request names its address is sent by the addressed transport`() async throws {

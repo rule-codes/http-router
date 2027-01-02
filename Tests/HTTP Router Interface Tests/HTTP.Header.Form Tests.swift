@@ -5,12 +5,22 @@
     import HTTP
     import HTTP_Router
     import HTTP_Router_Form
+    import HTTP_Router_Test_Support
     import IETF_RFC_3986
     import IETF_RFC_9110
     import Testing
 
     @Suite
     struct `HTTP.Header.Form Tests` {
+
+        @Test
+        func `a header record keeps its prefixed fields`() throws {
+            let record = Publish(
+                values: .init(cron: "* * * * *", retries: 2, callback: nil, tags: nil),
+                prefixed: ["Upstash-Callback-": ["X": "y"]]
+            )
+            #expect(HTTP.Router.Laws.keeps(record))
+        }
 
         struct Publish: HTTP.Header.Record, Hashable {
 
